@@ -7,10 +7,9 @@
  * @param {import('@opentelemetry/api').Attributes} attribs
  * @param {string | undefined} serviceName
  * @param {string | undefined} serviceVersion
- * @param {boolean} [collectScreenSize=true]
  * @returns {import('@opentelemetry/api').Attributes}
  */
-export function detectResource(attribs: import("@opentelemetry/api").Attributes, serviceName: string | undefined, serviceVersion: string | undefined, collectScreenSize?: boolean): import("@opentelemetry/api").Attributes;
+export function detectResource(attribs: import("@opentelemetry/api").Attributes, serviceName: string | undefined, serviceVersion: string | undefined): import("@opentelemetry/api").Attributes;
 /**
  * @param {string} userAgent
  * @returns {{name: string; version: string | undefined} | undefined}

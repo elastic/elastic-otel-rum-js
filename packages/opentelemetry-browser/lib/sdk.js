@@ -22,7 +22,7 @@ import {createActionApi} from './action.js';
 import {AsyncApisContextManager} from './context.js';
 import {createLogger} from './logging.js';
 import {detectResource} from './detector.js';
-import {ViewportLogRecordProcessor} from './viewport.js';
+import {BrowserDimensionsLogRecordProcessor} from './browser-dimensions.js';
 import {
     RequestSpanProcessor,
     resolveFrustrationConfig,
@@ -85,7 +85,7 @@ import {EDOT_VERSION, OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
 /**
  * Configuration properties that are only in EDOT
  * @typedef {Object} EdotConfig
- * @property {boolean} [collectScreenSize] Collect screen dimensions as resource attributes. Defaults to true.
+ * @property {boolean} [collectScreenSize] Collect screen dimensions on navigation log records. Defaults to true.
  * @property {Partial<InstrumentationsConfigMap>} [instrumentations]
  * @property {import('./session.js').SessionConfig} [session]
  * @property {import('./page-route.js').PageRouteResolver | false} [pageRoute] // defaults to `inferPageRoute`
@@ -209,8 +209,7 @@ export function startBrowserSdk(cfg = {}) {
                 config.resourceAttributes?.['data_stream.dataset'] ?? 'browser',
         },
         serviceName,
-        serviceVersion,
-        config.collectScreenSize !== false
+        serviceVersion
     );
 
     // Before disabling our logger so their config warnings are shown
@@ -300,7 +299,9 @@ export function startBrowserSdk(cfg = {}) {
     const logProcessors = [
         new UserLogRecordProcessor(userManager),
         new PageRouteLogRecordProcessor(pageRouteManager),
-        new ViewportLogRecordProcessor(),
+        new BrowserDimensionsLogRecordProcessor(
+            config.collectScreenSize !== false
+        ),
     ];
 
     // Some of the logs configuration depend if we can provide sessions. If so:

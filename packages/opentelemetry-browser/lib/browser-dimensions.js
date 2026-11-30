@@ -4,6 +4,8 @@
  */
 
 import {
+    ATTR_BROWSER_SCREEN_WIDTH,
+    ATTR_BROWSER_SCREEN_HEIGHT,
     ATTR_BROWSER_VIEWPORT_WIDTH,
     ATTR_BROWSER_VIEWPORT_HEIGHT,
 } from './semconv.js';
@@ -11,11 +13,16 @@ import {
 /** @typedef {import('@opentelemetry/sdk-logs').LogRecordProcessor} LogRecordProcessor */
 
 /**
- * Adds the current layout viewport to page-load and SPA navigation records
+ * Adds the current screen and layout viewport to page-load and SPA navigation records
  * when they are emitted, before they are buffered for export.
  * @implements {LogRecordProcessor}
  */
-export class ViewportLogRecordProcessor {
+export class BrowserDimensionsLogRecordProcessor {
+    /** @param {boolean} [collectScreenSize=true] */
+    constructor(collectScreenSize = true) {
+        this._collectScreenSize = collectScreenSize;
+    }
+
     /** @param {import('@opentelemetry/sdk-logs').ReadWriteLogRecord} logRecord */
     onEmit(logRecord) {
         if (
@@ -24,6 +31,16 @@ export class ViewportLogRecordProcessor {
             typeof window === 'undefined'
         ) {
             return;
+        }
+
+        if (this._collectScreenSize && window.screen) {
+            const {width, height} = window.screen;
+            if (Number.isFinite(width) && width > 0) {
+                logRecord.setAttribute(ATTR_BROWSER_SCREEN_WIDTH, width);
+            }
+            if (Number.isFinite(height) && height > 0) {
+                logRecord.setAttribute(ATTR_BROWSER_SCREEN_HEIGHT, height);
+            }
         }
 
         const {innerWidth, innerHeight} = window;

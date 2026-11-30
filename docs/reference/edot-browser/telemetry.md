@@ -116,14 +116,14 @@ EDOT Browser reports raw numeric dimensions in CSS pixels, without device-pixel-
 
 | Attribute | Location | Source and capture time |
 |-----------|----------|-------------------------|
-| `browser.screen.width` | Resource on traces and logs | `window.screen.width` at SDK startup. |
-| `browser.screen.height` | Resource on traces and logs | `window.screen.height` at SDK startup. |
+| `browser.screen.width` | `browser.navigation` and `browser.navigation_timing` log records | `window.screen.width` when the record is emitted. |
+| `browser.screen.height` | `browser.navigation` and `browser.navigation_timing` log records | `window.screen.height` when the record is emitted. |
 | `browser.viewport.width` | `browser.navigation` and `browser.navigation_timing` log records | `window.innerWidth` when the record is emitted. |
 | `browser.viewport.height` | `browser.navigation` and `browser.navigation_timing` log records | `window.innerHeight` when the record is emitted. |
 
-Screen dimensions describe the device display and remain fixed on the resource for the SDK's lifetime. Viewport dimensions describe the page's layout viewport, including scrollbars. Initial navigation records capture the page-load viewport; later SPA navigation records capture the current viewport after any resizing or rotation. Resizing alone does not emit a record. If the SDK starts after the page has loaded, dimensions reflect the viewport at that time. Missing, non-finite, and non-positive dimensions are omitted.
+Screen dimensions describe the device display. Viewport dimensions describe the page's layout viewport, including scrollbars. Initial navigation records and later SPA navigation records capture the current screen and viewport dimensions. Resizing, rotation, or moving to another display alone does not emit a record; the next navigation captures the updated dimensions. If the SDK starts after the page has loaded, dimensions reflect their values at emission. Missing, non-finite, and non-positive dimensions are omitted.
 
-These attribute names are EDOT extensions and are not yet part of the OpenTelemetry semantic conventions. In {{kib}}, use the numeric attributes for range filters and breakdowns. Prefer viewport width when comparing responsive layouts; use screen width to compare device displays. Choose ranges appropriate for your application rather than relying on SDK-defined phone, tablet, or desktop buckets.
+These attribute names are EDOT extensions and are not yet part of the OpenTelemetry semantic conventions. The attributes are attached only to navigation records, not automatically to resources, other logs, or spans. Session summaries can derive dimensions from these events; filtering other telemetry by those dimensions requires correlation. Sessions without a navigation event have no automatically collected dimensions. Use the numeric attributes for range filters and breakdowns on navigation records. Prefer viewport width when comparing responsive layouts; use screen width to compare device displays. Choose ranges appropriate for your application rather than relying on SDK-defined phone, tablet, or desktop buckets.
 
 Screen dimensions can contribute to browser fingerprinting. Set [`collectScreenSize: false`](configuration.md#supported-configuration-settings) to disable automatic screen-size detection. This does not remove attributes explicitly supplied through `resourceAttributes`, and viewport dimensions continue to be collected on navigation records.
 
