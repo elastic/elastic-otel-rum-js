@@ -306,8 +306,8 @@ Apply top to bottom; each block should leave `npm run lint:unit` (or the listed 
 
 ### 0 — Prep
 
-- [ ] Add `rrweb` to `packages/opentelemetry-browser/package.json` `dependencies` (pinned 2.x); run `npm install`; update `NOTICE.md` if the license script requires it.
-- [ ] Add replay attribute/event constants in `lib/semconv.js` (or `lib/replay/semconv.js` re-exported from `lib/semconv.js`).
+- [x] Add `rrweb` to `packages/opentelemetry-browser/package.json` `dependencies` (pinned 2.x); run `npm install`; update `NOTICE.md` if the license script requires it.
+- [x] Add replay attribute/event constants in `lib/semconv.js` (or `lib/replay/semconv.js` re-exported from `lib/semconv.js`).
 
 ### 1 — Config module (no SDK wiring yet)
 
