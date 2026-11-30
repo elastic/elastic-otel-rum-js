@@ -299,3 +299,114 @@ packages/opentelemetry-browser/
 2. **PR B:** Phases 4–6 (IIFE, smoke, docs) — or single PR if team prefers one review.
 
 Either way, keep default `npm run build` artefact free of rrweb.
+
+## Incremental code checklist
+
+Apply top to bottom; each block should leave `npm run lint:unit` (or the listed gate) green before the next. Check boxes as you land commits.
+
+### 0 — Prep
+
+- [ ] Add `rrweb` to `packages/opentelemetry-browser/package.json` `dependencies` (pinned 2.x); run `npm install`; update `NOTICE.md` if the license script requires it.
+- [ ] Add replay attribute/event constants in `lib/semconv.js` (or `lib/replay/semconv.js` re-exported from `lib/semconv.js`).
+
+### 1 — Config module (no SDK wiring yet)
+
+- [ ] Create `lib/replay/types.js` with JSDoc `ReplayConfig`, `ReplayPrivacyConfig`, `NormalizedReplayConfig`.
+- [ ] Create `lib/replay/config.js` with `normalizeReplayConfig(unknown)`:
+  - [ ] Default `enabled: false`, `privacy.maskAllInputs: true`.
+  - [ ] Normalize `sampleRate` / `errorSampleRate` like session sampler (clamp, 4 dp, warn).
+  - [ ] Validate `privacy` object and known subfields; warn on invalid.
+- [ ] Create `lib/replay/privacy.js` with `resolveRrwebRecordOptions(privacy)` (data-attribute selectors + config selectors/classes).
+- [ ] Create `lib/replay.js` barrel: export config/types only (optional, match `session.js` pattern).
+- [ ] Add `test/unit/replay-config.spec.js` covering defaults, invalid types, clamping, privacy parsing.
+- [ ] **Gate:** `npm run test:unit -- test/unit/replay-config.spec.js`
+
+### 2 — Emit helpers (pure, no rrweb)
+
+- [ ] Create `lib/replay/emit.js` (or fold into `capture.js`):
+  - [ ] `buildReplayStartRecord({ segmentId, timestamp, trigger, format })`.
+  - [ ] `buildReplayEventRecord({ segmentId, sequence, event })` → body string, attributes, hrTime.
+- [ ] Add `test/unit/replay-emit.spec.js` (or tests inside `replay-capture.spec.js`) for JSON body and attribute keys.
+- [ ] **Gate:** unit tests for emit helpers.
+
+### 3 — Capture orchestration (mock recorder)
+
+- [ ] Create `lib/replay/capture.js`:
+  - [ ] `createReplayCapture({ logger, config, recorderFactory })` → `{ start, stop }`.
+  - [ ] Segment: new UUID per `start()`; increment `elastic.replay.sequence`; emit `elastic.replay.start` then events.
+  - [ ] Define internal `Recorder` interface: `start(emitEvent)`, `stop()`.
+- [ ] Add `test/unit/replay-capture.spec.js` with fake `recorderFactory` and mock `logger.emit`.
+- [ ] **Gate:** `npm run test:unit -- test/unit/replay-capture.spec.js`
+
+### 4 — SDK integration: config + core warning (still no rrweb)
+
+- [ ] Extend `EdotConfig` in `lib/sdk.js` with `replay?: ReplayConfig`.
+- [ ] Change `startBrowserSdk(cfg, deps?)` signature; default `deps = {}`.
+- [ ] After session/pageRoute resolution, call `normalizeReplayConfig(cfg.replay)`.
+- [ ] If normalized `enabled` && !`deps.recorderFactory`: `diag.warn(...)`, force `enabled: false`.
+- [ ] If `replay` present but disabled, ensure recorder is never constructed (no-op path).
+- [ ] Export updated types: run `npm run gen:types`; fix `types/sdk.d.ts` if needed.
+- [ ] Add `test/unit/replay-sdk-warn.spec.js`: import `startBrowserSdk` from `lib/sdk.js`, stub diag, assert warn + no `recorderFactory` call.
+- [ ] **Gate:** `npm run test:unit` (existing + new).
+
+### 5 — Dedicated replay logs pipeline in `sdk.js`
+
+- [ ] After main `logsSdk` setup, when `replayConfig.enabled` && `deps.recorderFactory` && `sessionManager` (or exports-without-session rule):
+  - [ ] `replayLogsSdk = startLogsSdk({ logLevel, resourceAttributes, exportConfig, setGlobals: false, processors: [new SessionLogRecordProcessor({ manager: sessionManager })] })`.
+  - [ ] Patch `replayLogsSdk.loggerProvider.getLogger` with the same `enabled()` session logic as main provider.
+  - [ ] `replayLogger = replayLogsSdk.loggerProvider.getLogger(REPLAY_SCOPE_NAME, EDOT_VERSION)`.
+- [ ] Store `replayLogsSdk` and capture handle on closure for `shutdown()`.
+- [ ] **Gate:** manual or unit test with in-memory processors if added later; at minimum `npm run test:unit`.
+
+### 6 — Wire capture + shutdown
+
+- [ ] In `sdk.js`, if replay enabled: `createReplayCapture({ logger: replayLogger, config: replayConfig, recorderFactory: deps.recorderFactory })` then `start()` after session/instrumentations ready (document call site in code comment).
+- [ ] Extend `shutdown()`: `capture.stop()` → `replayLogsSdk.shutdown()` (await alongside traces/main logs).
+- [ ] Extend `test/unit/replay-capture.spec.js` or add integration-style test importing sdk with mock factory (minimal DOM skip if `sdkStarted` — prefer testing capture in isolation + thin sdk test).
+- [ ] **Gate:** `npm run test:unit`
+
+### 7 — rrweb adapter (isolated import)
+
+- [ ] Create `lib/replay/rrweb-recorder.js` — **only file** that `import`s `rrweb`.
+- [ ] Implement factory matching `Recorder` interface: `record({ emit, ...options })`, `stop` on teardown.
+- [ ] Map `resolveRrwebRecordOptions` into rrweb `record()` args; default rrweb quality internally.
+- [ ] **Gate:** smoke or manual browser check deferred to step 9; unit tests still use mock factory.
+
+### 8 — Replay entry (npm path, optional before #154)
+
+- [ ] Create `lib/replay-entry.js`: import `createRrwebRecorder`, re-export `startBrowserSdk` wrapper calling `startBrowserSdk(cfg, { recorderFactory: createRrwebRecorder })`.
+- [ ] If doing partial #154 in same effort: add `package.json` `exports["./replay"]` → `lib/replay-entry.js` + types; skip until #154 if following split PR strategy.
+
+### 9 — IIFE + build scripts
+
+- [ ] Create `lib/bundle-replay.js`: set `globalThis.startBrowserSdk` from `replay-entry.js`.
+- [ ] Add `build:replay-iife` and `build:replay-min` scripts in `package.json`; hook into `build` or separate `build:replay` target.
+- [ ] Update `scripts/report-bundle-size.js` invocation in `report:bundle-size` to include replay artifacts **and** assert default IIFE size unchanged (baseline comparison).
+- [ ] **Gate:** `npm run build` && `npm run report:bundle-size`
+
+### 10 — Smoke tests
+
+- [ ] Update `test:smoke` script to copy replay build artifacts into `test/smoke/assets`.
+- [ ] Add `test/smoke/fixtures/use-replay.html` (replay IIFE + collector snippet).
+- [ ] Add `test/smoke/replay.spec.js`: enabled → `elastic.replay.start` / `elastic.replay.event` + `session.id`.
+- [ ] Add negative case (default IIFE + `replay.enabled: true`) → no replay scope logs.
+- [ ] **Gate:** `npm run test:smoke`
+
+### 11 — Documentation
+
+- [ ] `docs/reference/edot-browser/configuration.md` — experimental `replay` section (privacy only).
+- [ ] `docs/reference/edot-browser/telemetry.md` — brief pointer to replay data stream (optional).
+- [ ] `docs/release-notes/index.md` — experimental replay note.
+- [ ] **Gate:** docs build / link check if CI has one.
+
+### 12 — Lint and types (final)
+
+- [ ] `npm run lint` in `packages/opentelemetry-browser`.
+- [ ] `npm run gen:types` && `npm run lint:types`.
+- [ ] Verify `lib/index.js` still exports only core `startBrowserSdk` (no rrweb re-export).
+
+### Follow-up (#154, not #141)
+
+- [ ] `package.json` `sideEffects` for tree-shaking.
+- [ ] `test/bundle/*` — app not importing `/replay` has no rrweb symbols.
+- [ ] Publish `elastic-otel-browser-replay.min.js` in release docs / CDN pipeline.
