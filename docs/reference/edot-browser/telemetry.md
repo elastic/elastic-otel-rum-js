@@ -110,6 +110,23 @@ In addition, your application can emit its own records:
 Automatic capture of `console` methods (for example `console.log`, `console.error`) is not provided by EDOT Browser. To send application logs to {{product.observability}}, use the OpenTelemetry Logs API from your application code. Automatic console instrumentation might be considered in the future.
 :::
 
+## Screen and viewport dimensions [screen-and-viewport]
+
+EDOT Browser reports raw numeric dimensions in CSS pixels, without device-pixel-ratio scaling or size buckets:
+
+| Attribute | Location | Source and capture time |
+|-----------|----------|-------------------------|
+| `browser.screen.width` | Resource on traces and logs | `window.screen.width` at SDK startup. |
+| `browser.screen.height` | Resource on traces and logs | `window.screen.height` at SDK startup. |
+| `browser.viewport.width` | `browser.navigation` and `browser.navigation_timing` log records | `window.innerWidth` when the record is emitted. |
+| `browser.viewport.height` | `browser.navigation` and `browser.navigation_timing` log records | `window.innerHeight` when the record is emitted. |
+
+Screen dimensions describe the device display and remain fixed on the resource for the SDK's lifetime. Viewport dimensions describe the page's layout viewport, including scrollbars. Initial navigation records capture the page-load viewport; later SPA navigation records capture the current viewport after any resizing or rotation. Resizing alone does not emit a record. If the SDK starts after the page has loaded, dimensions reflect the viewport at that time. Missing, non-finite, and non-positive dimensions are omitted.
+
+These attribute names are EDOT extensions and are not yet part of the OpenTelemetry semantic conventions. In {{kib}}, use the numeric attributes for range filters and breakdowns. Prefer viewport width when comparing responsive layouts; use screen width to compare device displays. Choose ranges appropriate for your application rather than relying on SDK-defined phone, tablet, or desktop buckets.
+
+Screen dimensions can contribute to browser fingerprinting. Set [`collectScreenSize: false`](configuration.md#supported-configuration-settings) to disable automatic screen-size detection. This does not remove attributes explicitly supplied through `resourceAttributes`, and viewport dimensions continue to be collected on navigation records.
+
 ## Sessions [sessions]
 
 EDOT Browser groups telemetry from the same user into sessions. For **sampled** sessions, exported spans and log records include these attributes (whether from automatic instrumentation or your application code):

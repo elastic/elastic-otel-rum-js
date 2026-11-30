@@ -10,6 +10,8 @@ import {
     ATTR_BROWSER_LANGUAGE,
     ATTR_BROWSER_MOBILE,
     ATTR_BROWSER_PLATFORM,
+    ATTR_BROWSER_SCREEN_WIDTH,
+    ATTR_BROWSER_SCREEN_HEIGHT,
     ATTR_USER_AGENT_ORIGINAL,
 } from './semconv.js';
 import {EDOT_VERSION} from './version.js';
@@ -24,9 +26,15 @@ import {EDOT_VERSION} from './version.js';
  * @param {import('@opentelemetry/api').Attributes} attribs
  * @param {string | undefined} serviceName
  * @param {string | undefined} serviceVersion
+ * @param {boolean} [collectScreenSize=true]
  * @returns {import('@opentelemetry/api').Attributes}
  */
-export function detectResource(attribs, serviceName, serviceVersion) {
+export function detectResource(
+    attribs,
+    serviceName,
+    serviceVersion,
+    collectScreenSize = true
+) {
     if (typeof serviceName === 'string' && serviceName) {
         attribs['service.name'] = serviceName;
     }
@@ -64,12 +72,19 @@ export function detectResource(attribs, serviceName, serviceVersion) {
     attribs['telemetry.distro.name'] = 'elastic';
     attribs['telemetry.distro.version'] = EDOT_VERSION;
 
+    if (collectScreenSize && typeof window !== 'undefined' && window.screen) {
+        const {width, height} = window.screen;
+        if (Number.isFinite(width) && width > 0) {
+            attribs[ATTR_BROWSER_SCREEN_WIDTH] = width;
+        }
+        if (Number.isFinite(height) && height > 0) {
+            attribs[ATTR_BROWSER_SCREEN_HEIGHT] = height;
+        }
+    }
+
     // This might be usefull info
     // ['browser.touch_screen_enabled']: navigator.maxTouchPoints > 0,
     // ['network.effective_type']: navigator['networkInformation']?.effectiveType || 'unknown',
-    // ['screen.width']: window.screen.width,
-    // ['screen.height']: window.screen.height,
-    // ['screen.size']: computeScreenSize(window.screen.width),
 
     return {...attribs, ...SDK_INFO};
 }
@@ -202,15 +217,3 @@ export function getBrowserInfo(userAgent) {
         }
     }
 }
-
-// /**
-//  * @param {number} screenWidth
-//  * @returns {'small' | 'medium' | 'large' | 'unknown'}
-//  */
-// function computeScreenSize (screenWidth) {
-//     if (screenWidth <= 768) return 'small';
-//     else if (screenWidth > 768 && screenWidth <= 1024) return 'medium';
-//     else if (screenWidth > 1024) return 'large';
-
-//     return 'unknown';
-// };

@@ -35,6 +35,10 @@ export type SdkConfig = {
  * Configuration properties that are only in EDOT
  */
 export type EdotConfig = {
+    /**
+     * Collect screen dimensions as resource attributes. Defaults to true.
+     */
+    collectScreenSize?: boolean | undefined;
     instrumentations?: Partial<InstrumentationsConfigMap> | undefined;
     session?: import("./session/config.js").SessionConfig | undefined;
     pageRoute?: false | import("./page-route.js").PageRouteResolver | undefined;
