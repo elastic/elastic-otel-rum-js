@@ -311,15 +311,15 @@ Apply top to bottom; each block should leave `npm run lint:unit` (or the listed 
 
 ### 1 — Config module (no SDK wiring yet)
 
-- [ ] Create `lib/replay/types.js` with JSDoc `ReplayConfig`, `ReplayPrivacyConfig`, `NormalizedReplayConfig`.
-- [ ] Create `lib/replay/config.js` with `normalizeReplayConfig(unknown)`:
-  - [ ] Default `enabled: false`, `privacy.maskAllInputs: true`.
-  - [ ] Normalize `sampleRate` / `errorSampleRate` like session sampler (clamp, 4 dp, warn).
-  - [ ] Validate `privacy` object and known subfields; warn on invalid.
-- [ ] Create `lib/replay/privacy.js` with `resolveRrwebRecordOptions(privacy)` (data-attribute selectors + config selectors/classes).
-- [ ] Create `lib/replay.js` barrel: export config/types only (optional, match `session.js` pattern).
-- [ ] Add `test/unit/replay-config.spec.js` covering defaults, invalid types, clamping, privacy parsing.
-- [ ] **Gate:** `npm run test:unit -- test/unit/replay-config.spec.js`
+- [x] Create `lib/replay/types.js` with JSDoc `ReplayConfig`, `ReplayPrivacyConfig`, `NormalizedReplayConfig`.
+- [x] Create `lib/replay/config.js` with `normalizeReplayConfig(unknown)`:
+  - [x] Default `enabled: false`, `privacy.maskAllInputs: true`.
+  - [x] Normalize `sampleRate` / `errorSampleRate` like session sampler (clamp, 4 dp, warn).
+  - [x] Validate `privacy` object and known subfields; warn on invalid.
+- [x] Create `lib/replay/privacy.js` with `resolveRrwebRecordOptions(privacy)` (data-attribute selectors + config selectors/classes).
+- [x] Create `lib/replay.js` barrel: export config/types only (optional, match `session.js` pattern).
+- [x] Add `test/unit/replay-config.spec.js` covering defaults, invalid types, clamping, privacy parsing.
+- [x] **Gate:** `npm run test:unit -- test/unit/replay-config.spec.js`
 
 ### 2 — Emit helpers (pure, no rrweb)
 
