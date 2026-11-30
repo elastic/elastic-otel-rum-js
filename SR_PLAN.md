@@ -323,11 +323,11 @@ Apply top to bottom; each block should leave `npm run lint:unit` (or the listed 
 
 ### 2 — Emit helpers (pure, no rrweb)
 
-- [ ] Create `lib/replay/emit.js` (or fold into `capture.js`):
-  - [ ] `buildReplayStartRecord({ segmentId, timestamp, trigger, format })`.
-  - [ ] `buildReplayEventRecord({ segmentId, sequence, event })` → body string, attributes, hrTime.
-- [ ] Add `test/unit/replay-emit.spec.js` (or tests inside `replay-capture.spec.js`) for JSON body and attribute keys.
-- [ ] **Gate:** unit tests for emit helpers.
+- [x] Create `lib/replay/emit.js` (or fold into `capture.js`):
+  - [x] `buildReplayStartRecord({ segmentId, timestamp, trigger, format })`.
+  - [x] `buildReplayEventRecord({ segmentId, sequence, event })` → body string, attributes, hrTime.
+- [x] Add `test/unit/replay-emit.spec.js` (or tests inside `replay-capture.spec.js`) for JSON body and attribute keys.
+- [x] **Gate:** unit tests for emit helpers.
 
 ### 3 — Capture orchestration (mock recorder)
 

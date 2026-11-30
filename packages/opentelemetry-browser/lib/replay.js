@@ -20,3 +20,9 @@ export {
     DATA_ELASTIC_REPLAY_MASK,
     resolveRrwebRecordOptions,
 } from './replay/privacy.js';
+export {
+    DEFAULT_REPLAY_FORMAT,
+    buildReplayEventRecord,
+    buildReplayStartRecord,
+    replayTimestampMsToHrTime,
+} from './replay/emit.js';
