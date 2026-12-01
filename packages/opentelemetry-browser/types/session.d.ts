@@ -1,6 +1,7 @@
-export { createSessionApi } from "./session/api.js";
-export { resolveSessionTimeouts } from "./session/config.js";
-export { generateUUID } from "./session/id.js";
+/**
+ * @returns {import('./sdk/feature.js').SdkFeature<SessionConfig | undefined, SessionApi>}
+ */
+export function createSessionFeature(): import("./sdk/feature.js").SdkFeature<SessionConfig | undefined, SessionApi>;
 export type SessionConfig = import("./session/config.js").SessionConfig;
 export type SessionInfo = import("./session/state.js").SessionInfo;
 export type SessionState = import("./session/state.js").SessionState;
@@ -11,8 +12,3 @@ export type SpanProcessor = import("./session/processors.js").SpanProcessor;
 export type SessionSpanProcessorOptions = import("./session/processors.js").SessionSpanProcessorOptions;
 export type LogRecordProcessor = import("./session/processors.js").LogRecordProcessor;
 export type SessionLogRecordProcessorOptions = import("./session/processors.js").SessionLogRecordProcessorOptions;
-export { DEFAULT_ACTIVITY_EVENTS, resolveActivityEvents, trackUserActivity } from "./session/activity.js";
-export { createSessionManager, SessionManager } from "./session/manager.js";
-export { SessionLogRecordProcessor, SessionSpanProcessor } from "./session/processors.js";
-export { SamplingDecision, SessionSampler } from "./session/sampler.js";
-export { SESSION_STORAGE_KEY, TAB_STORAGE_KEY } from "./session/storage.js";

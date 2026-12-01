@@ -31,13 +31,13 @@ import {toSessionInfo} from './state.js';
 /**
  * Public session API. A no-op when sessions are unavailable so callers
  * don't need to check.
- * @param {SessionManager | undefined} manager
+ * @param {()=> SessionManager | undefined} resolveManager
  * @returns {SessionApi}
  */
-export function createSessionApi(manager) {
+export function createSessionApi(resolveManager) {
     return {
         getSession() {
-            const session = manager?.getSession();
+            const session = resolveManager()?.getSession();
             return session && toSessionInfo(session);
         },
         /**
@@ -51,6 +51,7 @@ export function createSessionApi(manager) {
                 );
                 return () => {};
             }
+            const manager = resolveManager();
             if (eventName === 'session:start') {
                 return manager
                     ? manager.addObserver({onSessionStarted: handler})
@@ -65,7 +66,7 @@ export function createSessionApi(manager) {
             return () => {};
         },
         endSession() {
-            manager?.endSession();
+            resolveManager()?.endSession();
         },
     };
 }

@@ -12,7 +12,7 @@ import {setup} from './session-utils.js';
 test('createSessionApi - exposes the current session without internals', () => {
     const {createStarted} = setup();
     const manager = createStarted();
-    const api = createSessionApi(manager);
+    const api = createSessionApi(() => manager);
 
     const session = api.getSession();
     assert.deepStrictEqual(Object.keys(session ?? {}).sort(), [
@@ -28,7 +28,7 @@ test('createSessionApi - reports no session once it ended', () => {
     const {create, advance} = setup();
     const manager = create();
     manager.start();
-    const api = createSessionApi(manager);
+    const api = createSessionApi(() => manager);
 
     advance(61_000);
     assert.strictEqual(api.getSession(), undefined);
@@ -37,7 +37,7 @@ test('createSessionApi - reports no session once it ended', () => {
 test('createSessionApi - does not count reads as activity', () => {
     const {create, clock} = setup();
     const manager = create();
-    const api = createSessionApi(manager);
+    const api = createSessionApi(() => manager);
     api.getSession();
 
     clock.now += 40_000;
@@ -51,7 +51,7 @@ test('createSessionApi - forwards observers without internals and their unsubscr
     const {create, advance} = setup();
     const manager = create();
     manager.start();
-    const api = createSessionApi(manager);
+    const api = createSessionApi(() => manager);
     /** @type {unknown[]} */
     const started = [];
     /** @type {unknown[]} */
@@ -81,7 +81,7 @@ test('createSessionApi - forwards observers without internals and their unsubscr
 });
 
 test('createSessionApi - is a no-op without a session manager', () => {
-    const api = createSessionApi(undefined);
+    const api = createSessionApi(() => undefined);
     assert.strictEqual(api.getSession(), undefined);
     assert.doesNotThrow(() => api.observe('session:start', () => {})());
     assert.doesNotThrow(() => api.observe('session:end', () => {})());
@@ -89,7 +89,7 @@ test('createSessionApi - is a no-op without a session manager', () => {
 });
 
 test('createSessionApi - rejects non-function handlers and unknown events', () => {
-    const api = createSessionApi(undefined);
+    const api = createSessionApi(() => undefined);
     assert.doesNotThrow(() =>
         api.observe('session:start', /** @type {any} */ ({}))()
     );
@@ -101,7 +101,7 @@ test('createSessionApi - rejects non-function handlers and unknown events', () =
 test('createSessionApi - ends the session', () => {
     const {createStarted} = setup();
     const manager = createStarted();
-    const api = createSessionApi(manager);
+    const api = createSessionApi(() => manager);
 
     api.endSession();
 

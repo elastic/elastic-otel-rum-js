@@ -15,10 +15,13 @@ test('should add session attributes to logs and emit session.start', async ({
     const collector = createCollector(page);
     await page.goto(FIXTURE);
 
-    const logs = await collector.getLogs();
+    const [start, ...logs] = await collector.getLogs();
+
+    expect(start.eventName).toEqual('session.start');
+    expect(start.attributes['session.previous_id']).toBeUndefined();
+
     const sessionId = logs[0].attributes['session.id'];
     const tabId = logs[0].attributes['browser.tab.id'];
-
     expect(sessionId).toMatch(/^[0-9a-f-]{36}$/);
     expect(tabId).toMatch(/^[0-9a-f-]{36}$/);
     for (const log of logs) {
@@ -26,10 +29,6 @@ test('should add session attributes to logs and emit session.start', async ({
         expect(log.attributes['browser.tab.id']).toStrictEqual(tabId);
         expect(log.resource.attributes['session.id']).toBeUndefined();
     }
-
-    const starts = logs.filter((l) => l.eventName === 'session.start');
-    expect(starts.length).toStrictEqual(1);
-    expect(starts[0].attributes['session.previous_id']).toBeUndefined();
 });
 
 test('should keep session and tab ids across reloads and share session between tabs', async ({
@@ -38,7 +37,9 @@ test('should keep session and tab ids across reloads and share session between t
 }) => {
     const collector = createCollector(page);
     await page.goto(FIXTURE);
-    const [first] = await collector.getLogs();
+
+    // Skip the `session.start` event because it does not have tab ID
+    const [_, first] = await collector.getLogs();
 
     collector.clear();
     await page.reload();

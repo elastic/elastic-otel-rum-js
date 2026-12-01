@@ -21,18 +21,15 @@ import {WebVitalsInstrumentation} from '@opentelemetry/browser-instrumentation/e
 import {AsyncApisContextManager} from './context.js';
 import {createLogger} from './logging.js';
 import {detectResource} from './detector.js';
-import {
-    ATTR_SESSION_ID,
-    ATTR_SESSION_PREVIOUS_ID,
-    EVENT_SESSION_START,
-} from './semconv.js';
-import {
-    sessionFeature,
-} from './session.js';
+import {createSessionApi} from './session/api.js';
 import {isValidArray, resolveExportUrls} from './utils.js';
-import {EDOT_VERSION, OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
-import { createSdkSampler } from './sdk/sampler.js';
-import { createSdkSpanProcessor } from './sdk/processors.js';
+import {OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
+import {createSdkFeatures} from './sdk/features.js';
+import {createSdkSampler} from './sdk/sampler.js';
+import {
+    createSdkLogRecordProcessor,
+    createSdkSpanProcessor,
+} from './sdk/processors.js';
 
 /**
  * @typedef {{
@@ -48,19 +45,6 @@ import { createSdkSpanProcessor } from './sdk/processors.js';
  *  "web-vitals": import('@opentelemetry/browser-instrumentation/experimental/web-vitals').WebVitalsInstrumentationConfig;
  * }} InstrumentationsConfigMap
  */
-
-/** @typedef {import('@opentelemetry/sdk-trace').Sampler} Sampler */
-/** @typedef {import('@opentelemetry/sdk-trace').SpanProcessor} SpanProcessor */
-/** @typedef {import('@opentelemetry/sdk-logs').LogRecordProcessor} LogRecordProcessor */
-/**
- * @template T
- * @template R
- * @typedef {Object} SdkFeature
- * @property {R} api
- * @property {(config: T) => {traces?: { processors?: SpanProcessor[], sampler?: Sampler }, logs?: {processors?: LogRecordProcessor[]}}} start
- * @property {() => void} shutdown
- */
-
 
 /**
  * Configuration that is defined in upstream SDK
@@ -85,7 +69,6 @@ import { createSdkSpanProcessor } from './sdk/processors.js';
  * @typedef {SdkConfig & EdotConfig} BrowserSdkConfiguration
  */
 
-
 /**
  * @typedef {Object} BrowserSdk
  * @property {() => Promise<void>} shutdown
@@ -101,11 +84,13 @@ import { createSdkSpanProcessor } from './sdk/processors.js';
 const instrumentationDocsUrl = (version) =>
     `https://github.com/open-telemetry/opentelemetry-browser/tree/browser-instrumentation-v${version}/packages/instrumentation#readme`;
 
+const NOOP_SESSION_API = createSessionApi(() => undefined);
+
 // SDK returned when invalid config or some error happens at start
 /** @type {BrowserSdk} */
 const NOOP_SDK = {
     shutdown: () => Promise.resolve(),
-    ...createSessionApi(undefined),
+    ...NOOP_SESSION_API,
 };
 
 // To control multiple calls to `startBrowserSdk`
@@ -187,31 +172,11 @@ export function startBrowserSdk(cfg = {}) {
     // we could get rid of this
     diag.disable();
 
-    // const edotLogger = logs.getLogger(EDOT_SCOPE_NAME, EDOT_VERSION);
-    // const sessionManager = createSessionManager(config.session);
-    // sessionManager?.addObserver({
-    //     onSessionStarted(session) {
-    //         // Tabs sharing the session are told too, only its creator reports it
-    //         if (!session.sampled || !sessionManager.isCreatedHere(session.id)) {
-    //             return;
-    //         }
-    //         /** @type {import('@opentelemetry/api').Attributes} */
-    //         const attributes = {[ATTR_SESSION_ID]: session.id};
-    //         if (session.previousId) {
-    //             attributes[ATTR_SESSION_PREVIOUS_ID] = session.previousId;
-    //         }
-    //         edotLogger.emit({
-    //             eventName: EVENT_SESSION_START,
-    //             attributes,
-    //         });
-    //     },
-    // });
-
     /** @type {import('@opentelemetry/sdk-trace').SpanProcessor[]} */
     const spanProcessors = [];
     // Base state is one Sampler always on
     /** @type {import('@opentelemetry/sdk-trace').Sampler[]} */
-    const samplers = [{ shouldSample: () => ({decision: 2}) }];
+    const samplers = [{shouldSample: () => ({decision: 2})}];
 
     // NOTE: export payloads can be seen in DevTools network tab in JSON format
     // so IMHO it would be redundant to use console exporters in traces signal
@@ -226,49 +191,31 @@ export function startBrowserSdk(cfg = {}) {
             headers: config.exportConfig.headers,
         },
     });
-    
+
     /** @type {import('@opentelemetry/sdk-logs').LogRecordProcessor[]} */
     const logProcessors = [];
-    
+
     const logsSdk = startLogsSdk({
         logLevel,
         resourceAttributes,
-        processors: logProcessors,
+        processors: [createSdkLogRecordProcessor(logProcessors)],
         exportConfig: {
             url: logsUrl,
             headers: config.exportConfig.headers,
         },
     });
-    
-    // if (sessionManager) {
-    //     const loggers = new WeakSet();
-    //     const loggerFn = loggerProvider.getLogger;
-    //     loggerProvider.getLogger = function (name, version, options) {
-    //         const logger = loggerFn.call(this, name, version, options);
-    //         if (loggers.has(logger)) {
-    //             return logger;
-    //         }
 
-    //         logger.enabled = function () {
-    //             const session = sessionManager.getSession();
-    //             return session
-    //                 ? session.sampled
-    //                 : sessionManager.exportsWithoutSession();
-    //         };
-    //         loggers.add(logger);
-    //         return logger;
-    //     };
-    // }
-
-    // Start eagerly so `session.start` is emitted on load rather than with
-    // the first piece of telemetry.
-    // sessionManager?.start();
-    // const stopActivityTracking =
-    //     sessionManager &&
-    //     trackUserActivity(
-    //         sessionManager,
-    //         resolveActivityEvents(config.session)
-    //     );
+    const features = createSdkFeatures();
+    const sessionComponents = features.session.start(config.session);
+    if (sessionComponents.traces?.sampler) {
+        samplers.push(sessionComponents.traces.sampler);
+    }
+    if (sessionComponents.traces?.processors) {
+        spanProcessors.push(...sessionComponents.traces.processors);
+    }
+    if (sessionComponents.logs?.processors) {
+        logProcessors.push(...sessionComponents.logs.processors);
+    }
 
     // NOTE: metrics is different in semantics. depending on the user's inent:
     // - there could be metrics that outlive session limits
@@ -382,10 +329,9 @@ export function startBrowserSdk(cfg = {}) {
     sdkStarted = true;
 
     return {
-        // ...createSessionApi(sessionManager),
+        ...features.session.api,
         shutdown() {
-            // stopActivityTracking?.();
-            // sessionManager?.shutdown();
+            features.shutdown();
             instrEntries.forEach((e) => e.instr.disable());
             return Promise.allSettled([
                 tracesSdk.shutdown(),
