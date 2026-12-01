@@ -26,13 +26,15 @@ const server = createServer((req, res) => {
             const origHtml = readFileSync(fileUrl, {encoding: 'utf-8'});
             const config = url.searchParams.get('config') || '{}';
             const jsSync = url.searchParams.get('sync') === 'true';
+            const bundle = url.searchParams.get('bundle') === 'replay' ? 'replay' : 'core';
 
             // inject the EDOT with config
             res.end(
                 injectSdk(
                     origHtml,
                     JSON.parse(decodeURIComponent(config)),
-                    jsSync
+                    jsSync,
+                    bundle
                 )
             );
             return;
@@ -89,24 +91,29 @@ console.log(`server listening to http://localhost:3000`);
  * @param {string} html
  * @param {Record<string, any>} config
  * @param {boolean} jsSync
+ * @param {'core' | 'replay'} bundle
  * @returns
  */
-function injectSdk(html, config, jsSync) {
+function injectSdk(html, config, jsSync, bundle) {
     const placeholder = '<!-- EDOT_PLACEHOLDER (DO NOT REMOVE)-->';
+    const script =
+        bundle === 'replay'
+            ? 'elastic-otel-browser-replay.min.js'
+            : 'elastic-otel-browser.min.js';
     const codeAsync = `
         <script>
         // Same pattern as https://www.elastic.co/docs/reference/apm/agents/rum-js/install-agent#_asynchronous_non_blocking_pattern
         ;(function(d, s, c) {
             var j = d.createElement(s),
                 t = d.getElementsByTagName(s)[0];
-            j.src = '/assets/elastic-otel-browser.min.js';
+            j.src = '/assets/${script}';
             j.onload = function() { globalThis.edotBrowser = startBrowserSdk(c); };
             t.parentNode.insertBefore(j, t);
         })(document, 'script', ${JSON.stringify(config)})
         </script>
     `;
     const codeSync = `
-        <script src="/assets/elastic-otel-browser.min.js"></script>
+        <script src="/assets/${script}"></script>
         <script>
             globalThis.edotBrowser = startBrowserSdk(${JSON.stringify(config)});
         </script>
