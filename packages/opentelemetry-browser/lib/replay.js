@@ -24,5 +24,4 @@ export {
     DEFAULT_REPLAY_FORMAT,
     buildReplayEventRecord,
     buildReplayStartRecord,
-    replayTimestampMsToHrTime,
 } from './replay/emit.js';

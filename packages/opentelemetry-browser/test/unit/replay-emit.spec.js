@@ -10,7 +10,6 @@ import {
     buildReplayEventRecord,
     buildReplayStartRecord,
     DEFAULT_REPLAY_FORMAT,
-    replayTimestampMsToHrTime,
 } from '../../lib/replay/emit.js';
 import {
     ATTR_REPLAY_EVENT_TYPE,
@@ -23,14 +22,6 @@ import {
 } from '../../lib/semconv.js';
 
 const SEGMENT_ID = '9d8c7b6a-5e4f-4a3b-9c2d-1e0f9a8b7c6d';
-
-test('replayTimestampMsToHrTime converts epoch ms to HrTime', () => {
-    assert.deepStrictEqual(replayTimestampMsToHrTime(1_000), [1, 0]);
-    assert.deepStrictEqual(replayTimestampMsToHrTime(1_793_551_234_567), [
-        1_793_551_234,
-        567_000_000,
-    ]);
-});
 
 test('buildReplayStartRecord carries segment metadata and timestamps', () => {
     const timestampMs = 1_793_551_230_001;
@@ -49,12 +40,7 @@ test('buildReplayStartRecord carries segment metadata and timestamps', () => {
         [ATTR_REPLAY_FORMAT]: DEFAULT_REPLAY_FORMAT,
     });
     assert.strictEqual(record.timestamp, timestampMs);
-    assert.deepStrictEqual(record.hrTime, replayTimestampMsToHrTime(timestampMs));
     assert.strictEqual(record.observedTimestamp, observedMs);
-    assert.deepStrictEqual(
-        record.observedHrTime,
-        replayTimestampMsToHrTime(observedMs)
-    );
 });
 
 test('buildReplayEventRecord json body and replay attributes', () => {
@@ -76,10 +62,6 @@ test('buildReplayEventRecord json body and replay attributes', () => {
         [ATTR_REPLAY_EVENT_TYPE]: 3,
     });
     assert.strictEqual(record.timestamp, event.timestamp);
-    assert.deepStrictEqual(
-        record.hrTime,
-        replayTimestampMsToHrTime(event.timestamp)
-    );
     assert.deepStrictEqual(JSON.parse(record.body), event);
 });
 

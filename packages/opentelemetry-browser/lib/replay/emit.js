@@ -3,8 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {millisToHrTime} from '@opentelemetry/core';
-
 import {
     ATTR_REPLAY_EVENT_TYPE,
     ATTR_REPLAY_FORMAT,
@@ -30,18 +28,8 @@ export const DEFAULT_REPLAY_FORMAT = 'rrweb/2';
  * @property {import('@opentelemetry/api').Attributes} attributes
  * @property {string} [body]
  * @property {number} timestamp rrweb time, epoch ms (for `Logger.emit`)
- * @property {import('@opentelemetry/api').HrTime} hrTime same instant as `timestamp`
  * @property {number} [observedTimestamp] epoch ms when the SDK built the record
- * @property {import('@opentelemetry/api').HrTime} [observedHrTime]
  */
-
-/**
- * @param {number} timestampMs
- * @returns {import('@opentelemetry/api').HrTime}
- */
-export function replayTimestampMsToHrTime(timestampMs) {
-    return millisToHrTime(timestampMs);
-}
 
 /**
  * @param {Object} options
@@ -68,11 +56,9 @@ export function buildReplayStartRecord({
             [ATTR_REPLAY_FORMAT]: format,
         },
         timestamp: timestampMs,
-        hrTime: replayTimestampMsToHrTime(timestampMs),
     };
     if (observedMs !== undefined) {
         record.observedTimestamp = observedMs;
-        record.observedHrTime = replayTimestampMsToHrTime(observedMs);
     }
     return record;
 }
@@ -96,11 +82,9 @@ export function buildReplayEventRecord({segmentId, sequence, event, observedMs})
             [ATTR_REPLAY_EVENT_TYPE]: event.type,
         },
         timestamp: event.timestamp,
-        hrTime: replayTimestampMsToHrTime(event.timestamp),
     };
     if (observedMs !== undefined) {
         record.observedTimestamp = observedMs;
-        record.observedHrTime = replayTimestampMsToHrTime(observedMs);
     }
     return record;
 }
