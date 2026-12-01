@@ -52,8 +52,11 @@ import {
     UserManager,
     UserSpanProcessor,
 } from './user.js';
+import {resolveReplayConfig} from './replay/config.js';
 import {isValidArray, resolveExportUrls} from './utils.js';
 import {EDOT_VERSION, OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
+
+/** @typedef {import('./replay/capture.js').ReplayRecorderFactory} ReplayRecorderFactory */
 
 /**
  * @typedef {{
@@ -90,9 +93,15 @@ import {EDOT_VERSION, OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
  * @property {boolean | import('./frustration.js').FrustrationConfig} [frustration] // rage, dead and error clicks, defaults to `true`
  * @property {Array<string | RegExp>} [ignoreFetchUrls]
  * @property {Array<keyof InstrumentationsConfigMap>} [disableInstrumentations]
+ * @property {import('./replay/types.js').ReplayConfig} [replay]
  */
 /**
  * @typedef {SdkConfig & EdotConfig} BrowserSdkConfiguration
+ */
+
+/**
+ * @typedef {Object} StartBrowserSdkDeps
+ * @property {ReplayRecorderFactory} [recorderFactory] injected by the replay bundle; not public configuration
  */
 
 const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
@@ -148,9 +157,10 @@ const defaultConfig = {
 
 /**
  * @param {BrowserSdkConfiguration} cfg
+ * @param {StartBrowserSdkDeps} [deps]
  * @returns {BrowserSdk}
  */
-export function startBrowserSdk(cfg = {}) {
+export function startBrowserSdk(cfg = {}, deps = {}) {
     if (sdkStarted || cfg.disabled) {
         return NOOP_SDK;
     }
@@ -215,6 +225,17 @@ export function startBrowserSdk(cfg = {}) {
     pageRouteManager.setResolver(resolvePageRouteConfig(config.pageRoute));
     const sessionManager = createSessionManager(config.session);
     const frustrationConfig = resolveFrustrationConfig(config.frustration);
+    const replayConfig = resolveReplayConfig(
+        config.replay,
+        deps.recorderFactory
+    );
+    const canRecordReplay =
+        replayConfig.enabled &&
+        deps.recorderFactory &&
+        typeof globalThis.window !== 'undefined';
+    if (canRecordReplay) {
+        // Steps 5–6: dedicated replay logs pipeline and createReplayCapture().
+    }
 
     // Disable our logger to let the upstream take its place
     // TODO: if upstream exports its method to register a logger

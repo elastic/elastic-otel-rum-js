@@ -1,8 +1,10 @@
 /**
  * @param {BrowserSdkConfiguration} cfg
+ * @param {StartBrowserSdkDeps} [deps]
  * @returns {BrowserSdk}
  */
-export function startBrowserSdk(cfg?: BrowserSdkConfiguration): BrowserSdk;
+export function startBrowserSdk(cfg?: BrowserSdkConfiguration, deps?: StartBrowserSdkDeps): BrowserSdk;
+export type ReplayRecorderFactory = import("./replay/capture.js").ReplayRecorderFactory;
 export type InstrumentationsConfigMap = {
     "document-load": import("@opentelemetry/browser-instrumentation/experimental/document-load").DocumentLoadInstrumentationConfig;
     "long-animation-frame": import("@opentelemetry/browser-instrumentation/experimental/long-animation-frame").LongAnimationFrameInstrumentationConfig;
@@ -41,8 +43,15 @@ export type EdotConfig = {
     frustration?: boolean | import("./frustration/config.js").FrustrationConfig | undefined;
     ignoreFetchUrls?: (string | RegExp)[] | undefined;
     disableInstrumentations?: (keyof InstrumentationsConfigMap)[] | undefined;
+    replay?: import("./replay/types.js").ReplayConfig | undefined;
 };
 export type BrowserSdkConfiguration = SdkConfig & EdotConfig;
+export type StartBrowserSdkDeps = {
+    /**
+     * injected by the replay bundle; not public configuration
+     */
+    recorderFactory?: import("./replay/capture.js").ReplayRecorderFactory | undefined;
+};
 export type BrowserSdk = {
     shutdown: () => Promise<void>;
     getSession: import("./session.js").SessionApi["getSession"];

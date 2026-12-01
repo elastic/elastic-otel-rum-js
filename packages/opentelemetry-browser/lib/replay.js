@@ -11,7 +11,9 @@
 export {
     DEFAULT_REPLAY_ERROR_SAMPLE_RATE,
     DEFAULT_REPLAY_SAMPLE_RATE,
+    REPLAY_REQUIRES_BUNDLE_MSG,
     defaultReplayPrivacy,
+    resolveReplayConfig,
     normalizeReplayConfig,
 } from './replay/config.js';
 export {

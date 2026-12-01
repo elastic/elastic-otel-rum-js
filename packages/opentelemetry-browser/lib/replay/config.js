@@ -201,3 +201,22 @@ function resolveMaskInputOptions(value) {
         ...value,
     });
 }
+
+export const REPLAY_REQUIRES_BUNDLE_MSG =
+    'Session replay is enabled but the replay bundle is not loaded; replay recording has been disabled. Use the replay npm export or replay IIFE to enable recording.';
+
+/**
+ * Normalizes replay config and applies core-entry policy when no recorder is injected.
+ *
+ * @param {unknown} replay
+ * @param {unknown} recorderFactory
+ * @returns {NormalizedReplayConfig}
+ */
+export function resolveReplayConfig(replay, recorderFactory) {
+    const config = normalizeReplayConfig(replay);
+    if (config.enabled && !recorderFactory) {
+        diag.warn(REPLAY_REQUIRES_BUNDLE_MSG);
+        return {...config, enabled: false};
+    }
+    return config;
+}
