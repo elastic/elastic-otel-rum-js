@@ -10,10 +10,11 @@
  * @returns {string}
  */
 export function generateUUID() {
-    if (typeof crypto.randomUUID === 'function') {
-        return crypto.randomUUID();
+    const cryptoObj = globalThis.crypto;
+    if (typeof cryptoObj?.randomUUID === 'function') {
+        return cryptoObj.randomUUID();
     }
-    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    const bytes = cryptoObj.getRandomValues(new Uint8Array(16));
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
     bytes[8] = (bytes[8] & 0x3f) | 0x80;
     const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0'));
