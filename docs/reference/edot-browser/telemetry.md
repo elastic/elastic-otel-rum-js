@@ -94,6 +94,7 @@ Automatic log records include:
 - **Core Web Vitals**: Core Web Vitals (for example LCP, CLS, and INP) are captured as log records, with the measurements in `browser.web_vital.*` attributes. The values are aggregated in {{product.observability}} rather than in the browser.
 - **Errors**: Uncaught errors and unhandled promise rejections are captured as `exception` log records.
 - **Frustration signals**: Rage, dead, and error clicks are captured as `elastic.frustration.*` log records. Refer to [Frustration signals](#frustration-signals).
+- **Session replay (experimental)**: When enabled via the replay bundle, rrweb DOM events are captured as `elastic.replay.event` log records and segment metadata as `elastic.replay.start`, under scope `@elastic/opentelemetry-browser/replay`. Refer to [Session replay](#session-replay).
 
 In addition, your application can emit its own records:
 
@@ -222,6 +223,14 @@ Limits protect the page and the export payload. Anything outside them is ignored
 - Attribute names starting with `session.`, `user.`, `url.`, `elastic.`, or `event.` (in any letter case) are reserved and ignored.
 
 Actions are only exported for sampled sessions, like other telemetry. Don't pass personal data, such as the text a user typed in a form, unless you're allowed to collect it.
+
+## Session replay [session-replay]
+
+:::{note}
+Session replay is **experimental**. Refer to [`replay` configuration](configuration.md#otel_browser_replay-details) for setup (replay bundle, privacy options, and session sampling).
+:::
+
+Replay data is exported on a dedicated logs pipeline with the same OTLP endpoint as other browser logs. Records include `session.id` and `browser.tab.id` when session tracking is active. Large full snapshots can produce very large log bodies in this release (chunking is not implemented yet).
 
 ## Frustration signals [frustration-signals]
 
