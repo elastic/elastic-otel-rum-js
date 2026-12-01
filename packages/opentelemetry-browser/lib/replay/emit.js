@@ -71,7 +71,12 @@ export function buildReplayStartRecord({
  * @param {number} [options.observedMs]
  * @returns {ReplayBuiltLogRecord}
  */
-export function buildReplayEventRecord({segmentId, sequence, event, observedMs}) {
+export function buildReplayEventRecord({
+    segmentId,
+    sequence,
+    event,
+    observedMs,
+}) {
     /** @type {ReplayBuiltLogRecord} */
     const record = {
         eventName: EVENT_REPLAY_EVENT,

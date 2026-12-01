@@ -7,7 +7,10 @@ import assert from 'node:assert';
 import {test} from 'node:test';
 
 import {createReplayCapture} from '../../lib/replay/capture.js';
-import {defaultReplayPrivacy, normalizeReplayConfig} from '../../lib/replay/config.js';
+import {
+    defaultReplayPrivacy,
+    normalizeReplayConfig,
+} from '../../lib/replay/config.js';
 import {resolveRrwebRecordOptions} from '../../lib/replay/privacy.js';
 import {
     ATTR_REPLAY_EVENT_TYPE,
@@ -142,7 +145,11 @@ test('createReplayCapture emits start then events with monotonic sequence', () =
     assert.strictEqual(logger.emits.length, 0);
 
     /** @type {ReplayRrwebEvent} */
-    const event0 = {type: 4, timestamp: 1_000, data: {href: 'https://example.test/'}};
+    const event0 = {
+        type: 4,
+        timestamp: 1_000,
+        data: {href: 'https://example.test/'},
+    };
     /** @type {ReplayRrwebEvent} */
     const event1 = {type: 3, timestamp: 1_010, data: {source: 1}};
 
@@ -168,7 +175,10 @@ test('createReplayCapture emits start then events with monotonic sequence', () =
 
     assert.strictEqual(first.eventName, EVENT_REPLAY_EVENT);
     assert.strictEqual(first.body, JSON.stringify(event0));
-    assert.strictEqual(firstAttrs[ATTR_REPLAY_SEGMENT_ID], startAttrs[ATTR_REPLAY_SEGMENT_ID]);
+    assert.strictEqual(
+        firstAttrs[ATTR_REPLAY_SEGMENT_ID],
+        startAttrs[ATTR_REPLAY_SEGMENT_ID]
+    );
     assert.strictEqual(firstAttrs[ATTR_REPLAY_SEQUENCE], 0);
     assert.strictEqual(firstAttrs[ATTR_REPLAY_EVENT_TYPE], 4);
 
