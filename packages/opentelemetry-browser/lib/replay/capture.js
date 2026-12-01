@@ -5,13 +5,17 @@
 
 import {diag} from '@opentelemetry/api';
 
+import {patchLoggerProviderForSessionSampling} from '../session/logger-provider.js';
+import {REPLAY_SCOPE_NAME} from '../semconv.js';
 import {generateUUID} from '../session/id.js';
+import {EDOT_VERSION} from '../version.js';
 import {buildReplayEventRecord, buildReplayStartRecord} from './emit.js';
 import {resolveRrwebRecordOptions} from './privacy.js';
 
 /** @typedef {import('./emit.js').ReplayRrwebEvent} ReplayRrwebEvent */
 /** @typedef {import('./emit.js').ReplayBuiltLogRecord} ReplayBuiltLogRecord */
 /** @typedef {import('./types.js').NormalizedReplayConfig} NormalizedReplayConfig */
+/** @typedef {import('../session/manager.js').SessionManager} SessionManager */
 
 /**
  * @typedef {Object} ReplayRecorder
@@ -24,10 +28,25 @@ import {resolveRrwebRecordOptions} from './privacy.js';
  */
 
 /**
+ * @typedef {Object} ReplayLogsSdk
+ * @property {{ getLogger: Function }} loggerProvider
+ * @property {() => Promise<void>} shutdown
+ */
+
+/**
  * @typedef {Object} ReplayCapture
  * @property {() => void} start
- * @property {() => void} stop
+ * @property {() => Promise<void>} stop
  */
+
+/**
+ * @param {SessionManager} sessionManager
+ * @returns {boolean}
+ */
+function shouldRecordReplay(sessionManager) {
+    const session = sessionManager.getSession();
+    return session ? session.sampled : sessionManager.exportsWithoutSession();
+}
 
 /**
  * @param {import('@opentelemetry/api').Logger} logger
@@ -52,18 +71,32 @@ function emitReplayRecord(logger, record) {
 
 /**
  * @param {Object} options
- * @param {import('@opentelemetry/api').Logger} options.logger
  * @param {NormalizedReplayConfig} options.config
  * @param {ReplayRecorderFactory} options.recorderFactory
+ * @param {SessionManager} options.sessionManager
+ * @param {ReplayLogsSdk} options.replayLogsSdk
  * @returns {ReplayCapture}
  */
-export function createReplayCapture({logger, config, recorderFactory}) {
+export function createReplayCapture({
+    config,
+    recorderFactory,
+    sessionManager,
+    replayLogsSdk,
+}) {
+    const replayLoggerProvider = replayLogsSdk.loggerProvider;
+    patchLoggerProviderForSessionSampling(replayLoggerProvider, sessionManager);
+    const logger = replayLoggerProvider.getLogger(
+        REPLAY_SCOPE_NAME,
+        EDOT_VERSION
+    );
+
     /** @type {ReplayRecorder | undefined} */
     let recorder;
     /** @type {string | undefined} */
     let segmentId;
     let sequence = 0;
     let startEmitted = false;
+    let replayLogsShutDown = false;
 
     /** @param {ReplayRrwebEvent} event */
     const onRrwebEvent = (event) => {
@@ -99,6 +132,9 @@ export function createReplayCapture({logger, config, recorderFactory}) {
             if (!config.enabled) {
                 return;
             }
+            if (!shouldRecordReplay(sessionManager)) {
+                return;
+            }
             recorder?.stop();
             segmentId = generateUUID();
             sequence = 0;
@@ -111,6 +147,11 @@ export function createReplayCapture({logger, config, recorderFactory}) {
             recorder?.stop();
             recorder = undefined;
             segmentId = undefined;
+            if (replayLogsSdk && !replayLogsShutDown) {
+                replayLogsShutDown = true;
+                return replayLogsSdk.shutdown();
+            }
+            return Promise.resolve();
         },
     };
 }

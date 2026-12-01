@@ -38,6 +38,7 @@ import {
     ATTR_SESSION_PREVIOUS_ID,
     EVENT_SESSION_START,
 } from './semconv.js';
+import {patchLoggerProviderForSessionSampling} from './session/logger-provider.js';
 import {
     createSessionApi,
     createSessionManager,
@@ -52,6 +53,7 @@ import {
     UserManager,
     UserSpanProcessor,
 } from './user.js';
+import {createReplayCapture} from './replay/capture.js';
 import {resolveReplayConfig} from './replay/config.js';
 import {isValidArray, resolveExportUrls} from './utils.js';
 import {EDOT_VERSION, OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
@@ -229,14 +231,6 @@ export function startBrowserSdk(cfg = {}, deps = {}) {
         config.replay,
         deps.recorderFactory
     );
-    const canRecordReplay =
-        replayConfig.enabled &&
-        deps.recorderFactory &&
-        typeof globalThis.window !== 'undefined';
-    if (canRecordReplay) {
-        // Steps 5–6: dedicated replay logs pipeline and createReplayCapture().
-    }
-
     // Disable our logger to let the upstream take its place
     // TODO: if upstream exports its method to register a logger
     // we could get rid of this
@@ -347,25 +341,55 @@ export function startBrowserSdk(cfg = {}, deps = {}) {
     // Solution for now is to wrap the `getLogger` method and patch the `enabled` method
     // so is aware of the session when called.
     if (sessionManager) {
-        const loggers = new WeakSet();
-        const loggerFn = loggerProvider.getLogger;
-        loggerProvider.getLogger = function (name, version, options) {
-            const logger = loggerFn.call(this, name, version, options);
-            if (loggers.has(logger)) {
-                return logger;
-            }
-
-            logger.enabled = function () {
-                const session = sessionManager.getSession();
-                return session
-                    ? session.sampled
-                    : sessionManager.exportsWithoutSession();
-            };
-            loggers.add(logger);
-            return logger;
-        };
+        patchLoggerProviderForSessionSampling(loggerProvider, sessionManager);
     }
 
+    const shouldStartReplayPipeline =
+        replayConfig.enabled &&
+        deps.recorderFactory &&
+        sessionManager &&
+        typeof globalThis.window !== 'undefined';
+    /** @type {ReturnType<typeof startLogsSdk> | undefined} */
+    let replayLogsSdk;
+    if (shouldStartReplayPipeline) {
+        const startedReplayLogs = startLogsSdk({
+            logLevel,
+            resourceAttributes,
+            setGlobals: false,
+            processors: [
+                new SessionLogRecordProcessor({
+                    manager: sessionManager,
+                }),
+            ],
+            exportConfig: {
+                url: logsUrl,
+                headers: config.exportConfig.headers,
+            },
+        });
+        const replayLoggerProvider = startedReplayLogs.loggerProvider;
+        if (replayLoggerProvider) {
+            replayLogsSdk = startedReplayLogs;
+        } else {
+            diag.warn('Replay logs pipeline did not start.');
+        }
+    }
+    /** @type {ReturnType<typeof createReplayCapture> | undefined} */
+    let replayCapture;
+    if (
+        deps.recorderFactory &&
+        sessionManager &&
+        replayLogsSdk?.loggerProvider
+    ) {
+        replayCapture = createReplayCapture({
+            config: replayConfig,
+            recorderFactory: deps.recorderFactory,
+            sessionManager,
+            replayLogsSdk:
+                /** @type {import('./replay/capture.js').ReplayLogsSdk} */ (
+                    replayLogsSdk
+                ),
+        });
+    }
     // After the patch above so the logger honors the session sampling
     const actionApi = createActionApi(
         loggerProvider.getLogger(EDOT_SCOPE_NAME, EDOT_VERSION)
@@ -380,6 +404,7 @@ export function startBrowserSdk(cfg = {}, deps = {}) {
     // Start eagerly so `session.start` is emitted on load rather than with
     // the first piece of telemetry.
     sessionManager?.start();
+    replayCapture?.start();
     const stopActivityTracking =
         sessionManager &&
         trackUserActivity(
@@ -508,10 +533,11 @@ export function startBrowserSdk(cfg = {}, deps = {}) {
             stopActivityTracking?.();
             sessionManager?.shutdown();
             instrEntries.forEach((e) => e.instr.disable());
-            return Promise.allSettled([
-                tracesSdk.shutdown(),
-                logsSdk.shutdown(),
-            ]).then((results) => {
+            const shutdowns = [tracesSdk.shutdown(), logsSdk.shutdown()];
+            if (replayCapture) {
+                shutdowns.push(replayCapture.stop());
+            }
+            return Promise.allSettled(shutdowns).then((results) => {
                 for (const res of results) {
                     if (res.status === 'rejected') {
                         diag.warn(

@@ -26,7 +26,7 @@ import {UUID_V4, ensureSessionStorageWindow} from './session-utils.js';
 ensureSessionStorageWindow();
 
 /** @typedef {import('../../lib/replay/emit.js').ReplayRrwebEvent} ReplayRrwebEvent */
-/** @typedef {import('@opentelemetry/api').LogRecord} EmitLogRecord */
+/** @typedef {import('@opentelemetry/api/logs').LogRecord} EmitLogRecord */
 /** @typedef {ReturnType<typeof resolveRrwebRecordOptions>} RrwebRecordOptions */
 
 /**
@@ -47,6 +47,18 @@ ensureSessionStorageWindow();
  * @property {() => RrwebRecordOptions | undefined} lastRecordOptions
  * @property {(event: ReplayRrwebEvent) => void} emitEvent
  */
+
+/**
+ * @param {{ sampled?: boolean, exportsWithoutSession?: boolean, session?: unknown }} [opts]
+ */
+function mockSessionManager(opts = {}) {
+    const sampled = opts.sampled ?? true;
+    const session = opts.session ?? {id: 'session-1', sampled, samplingRate: 1};
+    return {
+        getSession: () => /** @type {any} */ (session),
+        exportsWithoutSession: () => opts.exportsWithoutSession ?? false,
+    };
+}
 
 /**
  * @param {{ enabled?: () => boolean }} [options]
@@ -111,34 +123,80 @@ function mockRecorderFactory() {
  */
 function requireAttributes(record) {
     assert.ok(record.attributes);
-    // @ts-expect-error - the assert above ensures attribs are defined
     return record.attributes;
 }
 
 /**
  * @param {ReplayCaptureTestLogger} logger
- * @param {import('../../lib/replay/types.js').NormalizedReplayConfig} config
- * @param {MockReplayer['factory']} recorderFactory
+ * @param {{ shutdown?: () => Promise<void> }} [opts]
  */
-function startCapture(logger, config, recorderFactory) {
-    return createReplayCapture({logger, config, recorderFactory});
+function mockReplayLogsSdk(logger, opts = {}) {
+    return {
+        loggerProvider: {
+            getLogger: () => logger,
+        },
+        shutdown: opts.shutdown ?? (async () => {}),
+    };
+}
+
+/**
+ * @param {Object} input
+ * @param {ReplayCaptureTestLogger} input.logger
+ * @param {import('../../lib/replay/types.js').NormalizedReplayConfig} input.config
+ * @param {MockReplayer['factory']} input.recorderFactory
+ * @param {ReturnType<typeof mockSessionManager>} [input.sessionManager]
+ * @param {ReturnType<typeof mockReplayLogsSdk>} [input.replayLogsSdk]
+ */
+function startCapture(input) {
+    const sessionManager =
+        input.sessionManager ?? mockSessionManager({sampled: true});
+    const replayLogsSdk =
+        input.replayLogsSdk ?? mockReplayLogsSdk(input.logger);
+    return createReplayCapture({
+        config: input.config,
+        recorderFactory: input.recorderFactory,
+        sessionManager: /** @type {any} */ (sessionManager),
+        replayLogsSdk: /** @type {any} */ (replayLogsSdk),
+    });
 }
 
 test('createReplayCapture does not start recorder when disabled', () => {
     const logger = mockLogger();
     const recorder = mockRecorderFactory();
     const config = normalizeReplayConfig({enabled: false});
-    const capture = startCapture(logger, config, recorder.factory);
+    const capture = startCapture({
+        logger,
+        config,
+        recorderFactory: recorder.factory,
+    });
     capture.start();
     assert.strictEqual(recorder.calls(), 0);
     assert.strictEqual(logger.emits.length, 0);
+});
+
+test('createReplayCapture does not start recorder when session is unsampled', () => {
+    const logger = mockLogger();
+    const recorder = mockRecorderFactory();
+    const config = normalizeReplayConfig({enabled: true});
+    const capture = startCapture({
+        logger,
+        config,
+        recorderFactory: recorder.factory,
+        sessionManager: mockSessionManager({sampled: false}),
+    });
+    capture.start();
+    assert.strictEqual(recorder.calls(), 0);
 });
 
 test('createReplayCapture emits start then events with monotonic sequence', () => {
     const logger = mockLogger();
     const recorder = mockRecorderFactory();
     const config = normalizeReplayConfig({enabled: true});
-    const capture = startCapture(logger, config, recorder.factory);
+    const capture = startCapture({
+        logger,
+        config,
+        recorderFactory: recorder.factory,
+    });
     capture.start();
     assert.strictEqual(recorder.calls(), 1);
     assert.ok(recorder.lastRecordOptions());
@@ -187,26 +245,64 @@ test('createReplayCapture emits start then events with monotonic sequence', () =
     assert.strictEqual(second.timestamp, event1.timestamp);
 });
 
-test('createReplayCapture respects logger.enabled', () => {
-    const logger = mockLogger({enabled: () => false});
-    const recorder = mockRecorderFactory();
-    const config = normalizeReplayConfig({enabled: true});
-    const capture = startCapture(logger, config, recorder.factory);
-    capture.start();
-    recorder.emitEvent({type: 2, timestamp: 500});
-    assert.strictEqual(logger.emits.length, 0);
-});
-
-test('createReplayCapture stop tears down recorder', () => {
+test('createReplayCapture does not emit after session becomes unsampled', () => {
     const logger = mockLogger();
     const recorder = mockRecorderFactory();
     const config = normalizeReplayConfig({enabled: true});
-    const capture = startCapture(logger, config, recorder.factory);
+    let sampled = true;
+    const capture = createReplayCapture({
+        config,
+        recorderFactory: recorder.factory,
+        sessionManager: /** @type {any} */ ({
+            getSession: () => ({id: 's', sampled, samplingRate: 1}),
+            exportsWithoutSession: () => false,
+        }),
+        replayLogsSdk: /** @type {any} */ (mockReplayLogsSdk(logger)),
+    });
     capture.start();
-    capture.stop();
+    recorder.emitEvent({type: 2, timestamp: 500});
+    assert.strictEqual(logger.emits.length, 2);
+    sampled = false;
+    recorder.emitEvent({type: 3, timestamp: 600});
+    assert.strictEqual(logger.emits.length, 2);
+});
+
+test('createReplayCapture stop tears down recorder', async () => {
+    const logger = mockLogger();
+    const recorder = mockRecorderFactory();
+    const config = normalizeReplayConfig({enabled: true});
+    const capture = startCapture({
+        logger,
+        config,
+        recorderFactory: recorder.factory,
+    });
+    capture.start();
+    await capture.stop();
     assert.strictEqual(recorder.stopCalls(), 1);
     recorder.emitEvent({type: 2, timestamp: 100});
     assert.strictEqual(logger.emits.length, 0);
+});
+
+test('createReplayCapture stop shuts down replay logs sdk once', async () => {
+    const logger = mockLogger();
+    const recorder = mockRecorderFactory();
+    const config = normalizeReplayConfig({enabled: true});
+    let shutdownCalls = 0;
+    const replayLogsSdk = mockReplayLogsSdk(logger, {
+        shutdown: async () => {
+            shutdownCalls += 1;
+        },
+    });
+    const capture = startCapture({
+        logger,
+        config,
+        recorderFactory: recorder.factory,
+        replayLogsSdk,
+    });
+    capture.start();
+    await capture.stop();
+    await capture.stop();
+    assert.strictEqual(shutdownCalls, 1);
 });
 
 test('createReplayCapture passes privacy options to recorder factory', () => {
@@ -218,7 +314,11 @@ test('createReplayCapture passes privacy options to recorder factory', () => {
         blockClass: 'secret',
     };
     const config = normalizeReplayConfig({enabled: true, privacy});
-    const capture = startCapture(logger, config, recorder.factory);
+    const capture = startCapture({
+        logger,
+        config,
+        recorderFactory: recorder.factory,
+    });
     capture.start();
     const recordOptions = recorder.lastRecordOptions();
     assert.ok(recordOptions);
@@ -226,11 +326,15 @@ test('createReplayCapture passes privacy options to recorder factory', () => {
     assert.strictEqual(recordOptions.blockClass, 'secret');
 });
 
-test('createReplayCapture start again begins a new segment', () => {
+test('createReplayCapture start again begins a new segment when session is sampled', () => {
     const logger = mockLogger();
     const recorder = mockRecorderFactory();
     const config = normalizeReplayConfig({enabled: true});
-    const capture = startCapture(logger, config, recorder.factory);
+    const capture = startCapture({
+        logger,
+        config,
+        recorderFactory: recorder.factory,
+    });
     capture.start();
     recorder.emitEvent({type: 2, timestamp: 100});
     const firstEmit = /** @type {EmitLogRecord} */ (logger.emits[0]);
@@ -245,4 +349,21 @@ test('createReplayCapture start again begins a new segment', () => {
         firstSegmentId
     );
     assert.strictEqual(requireAttributes(fourthEmit)[ATTR_REPLAY_SEQUENCE], 0);
+});
+
+test('createReplayCapture records when no session but exportsWithoutSession', () => {
+    const logger = mockLogger();
+    const recorder = mockRecorderFactory();
+    const config = normalizeReplayConfig({enabled: true});
+    const capture = startCapture({
+        logger,
+        config,
+        recorderFactory: recorder.factory,
+        sessionManager: mockSessionManager({
+            session: undefined,
+            exportsWithoutSession: true,
+        }),
+    });
+    capture.start();
+    assert.strictEqual(recorder.calls(), 1);
 });
