@@ -8,6 +8,9 @@ import {test} from 'node:test';
 
 import {generateUUID} from '../../lib/session/id.js';
 import {SamplingDecision, SessionSampler} from '../../lib/session/sampler.js';
+import {installUnitTestGlobals} from './session-utils.js';
+
+installUnitTestGlobals();
 
 test('SessionSampler - uses default ratio if gets incorrect param', () => {
     const badImputs = [NaN, true, 'string', () => null, {}];

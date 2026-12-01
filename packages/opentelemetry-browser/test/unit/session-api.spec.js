@@ -80,6 +80,18 @@ test('createSessionApi - forwards observers without internals and their unsubscr
     assert.strictEqual(previous.id, /** @type {any} */ (ended[0]).id);
 });
 
+test('createSessionApi - resolves the manager lazily through the getter', () => {
+    /** @type {import('../../lib/session/manager.js').SessionManager | undefined} */
+    let manager;
+    const api = createSessionApi(() => manager);
+
+    assert.strictEqual(api.getSession(), undefined);
+
+    const {createStarted} = setup();
+    manager = createStarted();
+    assert.strictEqual(api.getSession()?.id, manager.getSessionId());
+});
+
 test('createSessionApi - is a no-op without a session manager', () => {
     const api = createSessionApi(() => undefined);
     assert.strictEqual(api.getSession(), undefined);

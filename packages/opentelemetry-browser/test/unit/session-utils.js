@@ -115,10 +115,27 @@ export class MemoryStorage {
 }
 
 /**
+ * Browser-like globals for Node unit tests (`crypto`, `window`, web storage).
+ * Idempotent; safe to call from individual specs or from `setup()`.
+ */
+export function installUnitTestGlobals() {
+    if (!globalThis.crypto) {
+        globalThis.crypto = nodeCrypto.webcrypto;
+    }
+    ensureSessionStorageWindow();
+    if (!globalThis.localStorage) {
+        globalThis.localStorage = new MemoryStorage();
+    }
+    if (!globalThis.sessionStorage) {
+        globalThis.sessionStorage = new MemoryStorage();
+    }
+}
+
+/**
  * @param {Partial<import('../../lib/session/manager.js').SessionManagerOptions>} [opts]
  */
 export function setup(opts = {}) {
-    ensureSessionStorageWindow();
+    installUnitTestGlobals();
     const clock = {now: 1_000_000};
     /** @type {import('../../lib/session/state.js').SessionInfo[]} */
     const started = [];

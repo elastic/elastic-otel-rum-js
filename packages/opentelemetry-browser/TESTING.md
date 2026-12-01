@@ -47,7 +47,7 @@ npm run test:unit
 Running just one unit test file:
 
 ```
-node --test test/unit/detector.test.js
+node --test test/unit/detector.spec.js
 ```
 
 
