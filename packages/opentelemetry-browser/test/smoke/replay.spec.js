@@ -53,12 +53,8 @@ test('replay bundle exports replay start and events with session attributes', as
 
     const event = replay.find((l) => l.eventName === EVENT_REPLAY_EVENT);
     expect(event).toBeDefined();
-    expect(event?.attributes['session.id']).toMatch(
-        /^[0-9a-f-]{36}$/
-    );
-    expect(event?.attributes['browser.tab.id']).toMatch(
-        /^[0-9a-f-]{36}$/
-    );
+    expect(event?.attributes['session.id']).toMatch(/^[0-9a-f-]{36}$/);
+    expect(event?.attributes['browser.tab.id']).toMatch(/^[0-9a-f-]{36}$/);
     expect(event?.attributes['elastic.replay.sequence']).toBeGreaterThanOrEqual(
         0
     );

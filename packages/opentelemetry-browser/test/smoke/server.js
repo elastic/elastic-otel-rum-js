@@ -26,7 +26,8 @@ const server = createServer((req, res) => {
             const origHtml = readFileSync(fileUrl, {encoding: 'utf-8'});
             const config = url.searchParams.get('config') || '{}';
             const jsSync = url.searchParams.get('sync') === 'true';
-            const bundle = url.searchParams.get('bundle') === 'replay' ? 'replay' : 'core';
+            const bundle =
+                url.searchParams.get('bundle') === 'replay' ? 'replay' : 'core';
 
             // inject the EDOT with config
             res.end(
