@@ -14,7 +14,7 @@
  * @property {Sampler} [traces.sampler]
  * @property {Object} [logs]
  * @property {LogRecordProcessor[]} [logs.processors] enrichment in the logs SDK pipeline
- * @property {LogSampler} [logs.sampler] drop/allow at API `emit`; see {@link LogSampler}
+ * @property {LogSampler} [logs.sampler] drop/allow via patched `enabled` / `emit`; see {@link LogSampler}
  */
 
 /**

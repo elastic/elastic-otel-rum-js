@@ -1,7 +1,7 @@
 /**
- * Patches `LoggerProvider.getLogger` so each logger's `emit` consults the composed
- * {@link import('./sampler.js').LogSampler} before calling the delegate. See {@link LogSampler}
- * for when sampling runs and what implementers should expect.
+ * Patches `LoggerProvider.getLogger` so each logger's `enabled` consults the composed
+ * {@link import('./sampler.js').LogSampler} and `emit` defers to `enabled` before the delegate.
+ * See {@link LogSampler} for the sampling contract.
  * @param {import('./sampler.js').LogSampler} sampler
  * @returns {() => void} restores the original `getLogger`
  */

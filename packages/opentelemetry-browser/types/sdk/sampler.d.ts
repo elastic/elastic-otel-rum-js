@@ -11,12 +11,13 @@ export function createSdkTraceSampler(samplers: import("@opentelemetry/sdk-trace
  * {@link import('./logger-patch.js').patchLoggerEmit}. OpenTelemetry Logs has no standard
  * sampler in the export pipeline yet; this type anticipates that model.
  *
- * **When it runs:** at API `Logger.emit` time, on the {@link import('@opentelemetry/api').LogRecord}
- * passed to `emit`. It does not gate `Logger.enabled()`.
+ * **When it runs:** on patched API loggers, via `Logger.enabled` (including when `emit` calls
+ * `this.enabled(record)` before delegating). `shouldSample` receives a {@link import('@opentelemetry/api').LogRecord}
+ * or the subset passed to `enabled`.
  *
- * **Contract:** `shouldSample` receives the full log record. Implementations may ignore fields
- * today (e.g. session-wide on/off) but should accept `record` so per-event rules can be added later.
- * Return `true` to forward to the delegate `emit`, `false` to drop the record.
+ * **Contract:** Implementations may ignore fields today (e.g. session-wide on/off) but should
+ * accept `record` so per-event rules can be added later. Return `true` to allow the delegate,
+ * `false` to treat the logger as disabled for that record.
  *
  * **Loggers:** only instances returned from `logs.getLogger()` after `startBrowserSdk` applies
  * `patchLoggerEmit` are wrapped. Loggers cached before startup are not filtered.
@@ -36,12 +37,13 @@ export function createSdkLogSampler(samplers: LogSampler[]): LogSampler;
  * {@link import ('./logger-patch.js').patchLoggerEmit}. OpenTelemetry Logs has no standard
  * sampler in the export pipeline yet; this type anticipates that model.
  *
- * **When it runs:** at API `Logger.emit` time, on the {@link import ('@opentelemetry/api').LogRecord}
- * passed to `emit`. It does not gate `Logger.enabled()`.
+ * **When it runs:** on patched API loggers, via `Logger.enabled` (including when `emit` calls
+ * `this.enabled(record)` before delegating). `shouldSample` receives a {@link import ('@opentelemetry/api').LogRecord}
+ * or the subset passed to `enabled`.
  *
- * **Contract:** `shouldSample` receives the full log record. Implementations may ignore fields
- * today (e.g. session-wide on/off) but should accept `record` so per-event rules can be added later.
- * Return `true` to forward to the delegate `emit`, `false` to drop the record.
+ * **Contract:** Implementations may ignore fields today (e.g. session-wide on/off) but should
+ * accept `record` so per-event rules can be added later. Return `true` to allow the delegate,
+ * `false` to treat the logger as disabled for that record.
  *
  * **Loggers:** only instances returned from `logs.getLogger()` after `startBrowserSdk` applies
  * `patchLoggerEmit` are wrapped. Loggers cached before startup are not filtered.

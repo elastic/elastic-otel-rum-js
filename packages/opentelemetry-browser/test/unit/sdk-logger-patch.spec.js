@@ -34,7 +34,7 @@ test('patchLoggerEmit - does not forward emit when the sampler rejects', (t) => 
     const underlyingGetLogger = provider.getLogger;
     // @ts-ignore
     provider.getLogger = function () {
-        return {emit: innerEmit};
+        return {emit: innerEmit, enabled: () => true};
     };
 
     const restore = patchLoggerEmit(
@@ -46,6 +46,7 @@ test('patchLoggerEmit - does not forward emit when the sampler rejects', (t) => 
     });
 
     const logger = logs.getLogger('test-scope');
+    assert.strictEqual(logger.enabled({eventName: 'blocked'}), false);
     logger.emit({eventName: 'blocked'});
 
     assert.strictEqual(innerEmit.mock.callCount(), 0);
@@ -59,7 +60,7 @@ test('patchLoggerEmit - forwards emit when the sampler accepts', (t) => {
     const underlyingGetLogger = provider.getLogger;
     // @ts-ignore
     provider.getLogger = function () {
-        return {emit: innerEmit};
+        return {emit: innerEmit, enabled: () => true};
     };
 
     const restore = patchLoggerEmit(
@@ -73,6 +74,34 @@ test('patchLoggerEmit - forwards emit when the sampler accepts', (t) => {
     const logger = logs.getLogger('test-scope');
     logger.emit({eventName: 'allowed'});
 
+    assert.strictEqual(logger.enabled({eventName: 'allowed'}), true);
     assert.strictEqual(innerEmit.mock.callCount(), 1);
+    mock.reset();
+});
+
+// @ts-ignore
+test('patchLoggerEmit - does not call emit when enabled is checked first', (t) => {
+    const provider = logs.getLoggerProvider();
+    const innerEmit = mock.fn(() => undefined);
+    const underlyingGetLogger = provider.getLogger;
+    // @ts-ignore
+    provider.getLogger = function () {
+        return {emit: innerEmit, enabled: () => true};
+    };
+
+    const restore = patchLoggerEmit(
+        createSdkLogSampler([{shouldSample: () => false}])
+    );
+    t.after(() => {
+        restore();
+        provider.getLogger = underlyingGetLogger;
+    });
+
+    const logger = logs.getLogger('test-scope');
+    if (logger.enabled({eventName: 'blocked'})) {
+        logger.emit({eventName: 'blocked'});
+    }
+
+    assert.strictEqual(innerEmit.mock.callCount(), 0);
     mock.reset();
 });

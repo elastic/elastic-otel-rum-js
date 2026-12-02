@@ -16,7 +16,7 @@ export type SdkComponents = {
          */
         processors?: import("@opentelemetry/sdk-logs").LogRecordProcessor[] | undefined;
         /**
-         * drop/allow at API `emit`; see {@link LogSampler}
+         * drop/allow via patched `enabled` / `emit`; see {@link LogSampler}
          */
         sampler?: import("./sampler.js").LogSampler | undefined;
     } | undefined;
