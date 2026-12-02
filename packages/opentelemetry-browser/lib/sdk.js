@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {diag, DiagLogLevel, logs, trace} from '@opentelemetry/api';
+import {diag, DiagLogLevel} from '@opentelemetry/api';
 import {startLogsSdk} from '@opentelemetry/browser-sdk/logs';
 import {startTracesSdk} from '@opentelemetry/browser-sdk/traces';
 
@@ -30,6 +30,7 @@ import {
     createSdkLogRecordProcessor,
     createSdkSpanProcessor,
 } from './sdk/processors.js';
+import {patchLoggerEmit} from './sdk/logger-patch.js';
 
 /**
  * @typedef {{
@@ -208,25 +209,7 @@ export function startBrowserSdk(cfg = {}) {
         },
     });
 
-    // Loggers should emit only sampled logs
-    const loggerProvider = logs.getLoggerProvider();
-    const loggers = new WeakSet();
-    const loggerFn = loggerProvider.getLogger;
-    loggerProvider.getLogger = function (name, version, options) {
-        const logger = loggerFn.call(this, name, version, options);
-        if (loggers.has(logger)) {
-            return logger;
-        }
-
-        const emitFn = logger.emit;
-        logger.emit = function (record) {
-            if (sdkLogSampler.shouldSample(record)) {
-                emitFn.call(this, record);
-            }
-        };
-        loggers.add(logger);
-        return logger;
-    };
+    const restoreLoggerProvider = patchLoggerEmit(sdkLogSampler);
 
     const features = createSdkFeatures();
     const sessionComponents = features.session.start(config.session);
@@ -359,6 +342,7 @@ export function startBrowserSdk(cfg = {}) {
         shutdown() {
             features.shutdown();
             instrEntries.forEach((e) => e.instr.disable());
+            restoreLoggerProvider();
             return Promise.allSettled([
                 tracesSdk.shutdown(),
                 logsSdk.shutdown(),

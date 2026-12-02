@@ -93,13 +93,11 @@ export function createSessionFeature() {
                         ? session.sampled
                         : sessionManager?.exportsWithoutSession();
                     return !!isSampled;
-                }
-            }
+                },
+            };
             const logProcessor = new SessionLogRecordProcessor({
                 manager: sessionManager,
             });
-
-            
 
             sessionManager.start();
             stopActivityTracking = trackUserActivity(

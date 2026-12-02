@@ -6,8 +6,6 @@
 import assert from 'node:assert';
 import {test} from 'node:test';
 
-import {logs} from '@opentelemetry/api';
-
 import {createSessionFeature} from '../../lib/session.js';
 import {installUnitTestGlobals, MemoryStorage} from './session-utils.js';
 
@@ -27,6 +25,7 @@ test('createSessionFeature - start contributes session trace and log components'
 
     assert.ok(components.traces?.sampler);
     assert.strictEqual(components.traces?.processors?.length, 1);
+    assert.ok(components.logs?.sampler);
     assert.strictEqual(components.logs?.processors?.length, 1);
     assert.ok(feature.api.getSession()?.id);
 });
@@ -67,21 +66,6 @@ test('createSessionFeature - shutdown on one instance does not clear another', (
     assert.ok(right.api.getSession());
 });
 
-test('createSessionFeature - restores the logger provider on shutdown', (t) => {
-    clearWebStorage();
-    const feature = createSessionFeature();
-    t.after(() => feature.shutdown());
-
-    const provider = logs.getLoggerProvider();
-    const originalGetLogger = provider.getLogger;
-
-    feature.start({sampleRate: 1});
-    assert.notStrictEqual(provider.getLogger, originalGetLogger);
-
-    feature.shutdown();
-    assert.strictEqual(provider.getLogger, originalGetLogger);
-});
-
 test('createSessionFeature - returns no components when web storage is missing', (t) => {
     const originals = [globalThis.localStorage, globalThis.sessionStorage];
     // @ts-expect-error - simulate unavailable storage
@@ -119,6 +103,21 @@ test('createSessionFeature - session sampler drops spans when the session is not
         []
     );
     assert.strictEqual(decision?.decision, 0);
+});
+
+test('createSessionFeature - session log sampler drops logs when the session is not sampled', (t) => {
+    clearWebStorage();
+    const feature = createSessionFeature();
+    t.after(() => feature.shutdown());
+
+    const components = feature.start({sampleRate: 0});
+    assert.strictEqual(feature.api.getSession()?.sampled, false);
+    assert.strictEqual(
+        components.logs?.sampler?.shouldSample({
+            eventName: 'test.event',
+        }),
+        false
+    );
 });
 
 test('createSessionFeature - isolates state across starts in one instance', (t) => {
