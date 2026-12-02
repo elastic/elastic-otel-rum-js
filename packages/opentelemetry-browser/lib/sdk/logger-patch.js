@@ -6,8 +6,9 @@
 import {logs} from '@opentelemetry/api';
 
 /**
- * Wraps loggers from the global provider so `emit` respects the composed sampler.
- * Instrumentation should obtain loggers via `getLogger` after the SDK applies this patch.
+ * Patches `LoggerProvider.getLogger` so each logger's `emit` consults the composed
+ * {@link import('./sampler.js').LogSampler} before calling the delegate. See {@link LogSampler}
+ * for when sampling runs and what implementers should expect.
  * @param {import('./sampler.js').LogSampler} sampler
  * @returns {() => void} restores the original `getLogger`
  */

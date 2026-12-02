@@ -10,11 +10,11 @@
 /**
  * @typedef {Object} SdkComponents
  * @property {Object} [traces]
- * @property {SpanProcessor[]} [traces.processors]
+ * @property {SpanProcessor[]} [traces.processors] enrichment in the trace SDK pipeline
  * @property {Sampler} [traces.sampler]
  * @property {Object} [logs]
- * @property {LogRecordProcessor[]} [logs.processors]
- * @property {LogSampler} [logs.sampler]
+ * @property {LogRecordProcessor[]} [logs.processors] enrichment in the logs SDK pipeline
+ * @property {LogSampler} [logs.sampler] drop/allow at API `emit`; see {@link LogSampler}
  */
 
 /**

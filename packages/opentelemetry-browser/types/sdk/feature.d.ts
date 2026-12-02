@@ -8,7 +8,13 @@ export type SdkComponents = {
         sampler?: import("@opentelemetry/sdk-trace").Sampler | undefined;
     } | undefined;
     logs?: {
+        /**
+         * enrichment in the logs SDK pipeline
+         */
         processors?: import("@opentelemetry/sdk-logs").LogRecordProcessor[] | undefined;
+        /**
+         * drop/allow at API `emit`; see {@link LogSampler}
+         */
         sampler?: import("./sampler.js").LogSampler | undefined;
     } | undefined;
 };
