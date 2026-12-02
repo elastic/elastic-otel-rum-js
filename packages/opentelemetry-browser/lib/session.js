@@ -31,6 +31,7 @@ import {
     SessionSpanProcessor,
 } from './session/processors.js';
 import {createSessionApi} from './session/api.js';
+import {shouldExportSessionTelemetry} from './session/telemetry.js';
 
 const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
 
@@ -76,11 +77,10 @@ export function createSessionFeature() {
 
             const spanSampler = {
                 shouldSample() {
-                    const session = sessionManager?.getSession();
-                    const isSampled = session
-                        ? session.sampled
-                        : sessionManager?.exportsWithoutSession();
-                    return {decision: isSampled ? 2 : 0};
+                    const exportTelemetry =
+                        sessionManager &&
+                        shouldExportSessionTelemetry(sessionManager);
+                    return {decision: exportTelemetry ? 2 : 0};
                 },
             };
             const spanProcessor = new SessionSpanProcessor({
@@ -88,11 +88,10 @@ export function createSessionFeature() {
             });
             const logSampler = {
                 shouldSample() {
-                    const session = sessionManager?.getSession();
-                    const isSampled = session
-                        ? session.sampled
-                        : sessionManager?.exportsWithoutSession();
-                    return !!isSampled;
+                    return (
+                        !!sessionManager &&
+                        shouldExportSessionTelemetry(sessionManager)
+                    );
                 },
             };
             const logProcessor = new SessionLogRecordProcessor({

@@ -209,6 +209,8 @@ export function startBrowserSdk(cfg = {}) {
         },
     });
 
+    // We might want to sample logs but there is no options in upstream yet
+    // Example: EDOT sessio sampling decides if signals should be exported
     const restoreLoggerProvider = patchLoggerEmit(sdkLogSampler);
 
     const features = createSdkFeatures();
@@ -342,11 +344,11 @@ export function startBrowserSdk(cfg = {}) {
         shutdown() {
             features.shutdown();
             instrEntries.forEach((e) => e.instr.disable());
-            restoreLoggerProvider();
             return Promise.allSettled([
                 tracesSdk.shutdown(),
                 logsSdk.shutdown(),
             ]).then((results) => {
+                restoreLoggerProvider();
                 for (const res of results) {
                     if (res.status === 'rejected') {
                         diag.warn(
