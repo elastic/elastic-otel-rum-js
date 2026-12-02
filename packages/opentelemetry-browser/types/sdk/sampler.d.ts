@@ -1,6 +1,8 @@
 /**
  * Returns a Sampler that checks all samplers in the array. It works like a logical
- * AND operation being record_and_sampled decision `true` and not record `false`
+ * AND on {@link NOT_RECORD}: any child that does not record drops the span. Among
+ * accepting children, the strictest decision wins (`RECORD` over `RECORD_AND_SAMPLED`),
+ * and `attributes` are shallow-merged.
  * @param {import('@opentelemetry/sdk-trace').Sampler[]} samplers
  * @returns {import('@opentelemetry/sdk-trace').Sampler}
  */

@@ -64,7 +64,68 @@ test('createSdkTraceSampler - samples when children return non-not-record decisi
     // @ts-expect-error -- partial args for testing
     const result = composite.shouldSample(...sampleArgs);
 
+    assert.strictEqual(result.decision, RECORD);
+    mock.reset();
+});
+
+test('createSdkTraceSampler - uses the strictest accepting decision', () => {
+    const samplers = [
+        createSamplerMock(RECORD_AND_SAMPLED),
+        createSamplerMock(RECORD),
+    ];
+    const composite = createSdkTraceSampler(samplers);
+
+    // @ts-expect-error -- partial args for testing
+    const result = composite.shouldSample(...sampleArgs);
+
+    assert.strictEqual(result.decision, RECORD);
+    mock.reset();
+});
+
+test('createSdkTraceSampler - merges attributes from accepting children', () => {
+    const samplers = [
+        {
+            shouldSample: mock.fn(() => ({
+                decision: RECORD_AND_SAMPLED,
+                attributes: {'feature.a': '1'},
+            })),
+        },
+        {
+            shouldSample: mock.fn(() => ({
+                decision: RECORD_AND_SAMPLED,
+                attributes: {'feature.b': '2'},
+            })),
+        },
+    ];
+    const composite = createSdkTraceSampler(samplers);
+
+    // @ts-expect-error -- partial args for testing
+    const result = composite.shouldSample(...sampleArgs);
+
     assert.strictEqual(result.decision, RECORD_AND_SAMPLED);
+    assert.deepStrictEqual(result.attributes, {
+        'feature.a': '1',
+        'feature.b': '2',
+    });
+    mock.reset();
+});
+
+test('createSdkTraceSampler - returns the child result when it does not record', () => {
+    const childResult = {
+        decision: NOT_RECORD,
+        attributes: {'rejected.by': 'session'},
+    };
+    const samplers = [
+        {
+            shouldSample: mock.fn(() => childResult),
+        },
+    ];
+    const composite = createSdkTraceSampler(samplers);
+
+    // @ts-expect-error -- partial args for testing
+    const result = composite.shouldSample(...sampleArgs);
+
+    assert.strictEqual(result, childResult);
     mock.reset();
 });
 

@@ -7,17 +7,23 @@
  * Values form upstream
  */
 const NOT_RECORD = 0;
+const RECORD = 1;
 const RECORD_AND_SAMPLED = 2;
 
 /**
  * Returns a Sampler that checks all samplers in the array. It works like a logical
- * AND operation being record_and_sampled decision `true` and not record `false`
+ * AND on {@link NOT_RECORD}: any child that does not record drops the span. Among
+ * accepting children, the strictest decision wins (`RECORD` over `RECORD_AND_SAMPLED`),
+ * and `attributes` are shallow-merged.
  * @param {import('@opentelemetry/sdk-trace').Sampler[]} samplers
  * @returns {import('@opentelemetry/sdk-trace').Sampler}
  */
 export function createSdkTraceSampler(samplers) {
     return {
         shouldSample(context, traceId, spanName, spanKind, attributes, links) {
+            /** @type {import('@opentelemetry/sdk-trace').SamplingResult} */
+            let merged = {decision: RECORD_AND_SAMPLED};
+
             for (const s of samplers) {
                 const result = s.shouldSample(
                     context,
@@ -28,10 +34,22 @@ export function createSdkTraceSampler(samplers) {
                     links
                 );
                 if (result.decision === NOT_RECORD) {
-                    return {decision: NOT_RECORD};
+                    return result;
+                }
+
+                merged.decision = Math.min(merged.decision, result.decision);
+
+                if (result.attributes) {
+                    merged.attributes = {
+                        ...(merged.attributes ?? {}),
+                        ...result.attributes,
+                    };
+                }
+                if (result.traceState) {
+                    merged.traceState = result.traceState;
                 }
             }
-            return {decision: RECORD_AND_SAMPLED};
+            return merged;
         },
     };
 }
