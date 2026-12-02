@@ -4,8 +4,9 @@
  */
 
 import {createSessionFeature} from '../session/feature.js';
+import {resolveFeatureConfig} from './feature-config.js';
 
-/** @typedef {import('./feature.js').SdkFeature<any, any>} AnySdkFeature */
+/** @typedef {import('./feature.js').SdkFeature<any>} AnySdkFeature */
 
 /**
  * @typedef {Object} SdkFeatureBundle
@@ -14,11 +15,16 @@ import {createSessionFeature} from '../session/feature.js';
  */
 
 /**
+ * @param {import('../sdk.js').BrowserSdkConfiguration} config
  * @returns {SdkFeatureBundle}
  */
-export function createSdkFeatures() {
+export function createSdkFeatures(config) {
+    const sessionConfig =
+        /** @type {import('../session/config.js').SessionConfig | undefined} */ (
+            resolveFeatureConfig('sessions', config)
+        );
     /** @type {AnySdkFeature[]} */
-    const features = [createSessionFeature()];
+    const features = [createSessionFeature(sessionConfig)];
 
     return {
         features,

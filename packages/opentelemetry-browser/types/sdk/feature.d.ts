@@ -24,7 +24,7 @@ export type SdkComponents = {
 /**
  * Pluggable browser SDK feature (session, future metrics, etc.).
  */
-export type SdkFeature<ConfigType, ApiType> = {
+export type SdkFeature<ApiType> = {
     /**
      * stable feature identifier (e.g. `"sessions"`)
      */
@@ -34,9 +34,9 @@ export type SdkFeature<ConfigType, ApiType> = {
      */
     api: ApiType;
     /**
-     * prepares feature state and returns trace/log samplers and processors before {@link SdkFeature.start}
+     * trace/log samplers and processors wired into the SDK
      */
-    getComponents: (config: ConfigType) => SdkComponents;
+    components: SdkComponents;
     /**
      * runs feature lifecycle after components are registered in the SDK
      */

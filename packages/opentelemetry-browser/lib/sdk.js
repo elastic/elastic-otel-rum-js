@@ -25,7 +25,6 @@ import {createSessionApi} from './session/api.js';
 import {isValidArray, resolveExportUrls} from './utils.js';
 import {OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
 import {createSdkFeatures} from './sdk/features.js';
-import {resolveFeatureConfig} from './sdk/feature-config.js';
 import {registerSdkComponents} from './sdk/register-components.js';
 import {createSdkLogSampler, createSdkTraceSampler} from './sdk/sampler.js';
 import {
@@ -215,7 +214,7 @@ export function startBrowserSdk(cfg = {}) {
     // Example: EDOT sessio sampling decides if signals should be exported
     const restoreLoggerProvider = patchLoggerEmit(sdkLogSampler);
 
-    const features = createSdkFeatures();
+    const features = createSdkFeatures(config);
     const sessionsFeature = features.features.find(
         (f) => f.name === 'sessions'
     );
@@ -229,11 +228,7 @@ export function startBrowserSdk(cfg = {}) {
         logProcessors,
     };
     for (const feature of features.features) {
-        const featureConfig = resolveFeatureConfig(feature.name, config);
-        registerSdkComponents(
-            feature.getComponents(featureConfig),
-            componentRegistries
-        );
+        registerSdkComponents(feature.components, componentRegistries);
     }
     for (const feature of features.features) {
         feature.start();

@@ -19,13 +19,11 @@
 
 /**
  * Pluggable browser SDK feature (session, future metrics, etc.).
- * @template ConfigType
  * @template ApiType
  * @typedef {Object} SdkFeature
  * @property {string} name stable feature identifier (e.g. `"sessions"`)
  * @property {ApiType} api public API to be exposed in the returned SDK
- * @property {(config: ConfigType) => SdkComponents} getComponents
- * prepares feature state and returns trace/log samplers and processors before {@link SdkFeature.start}
+ * @property {SdkComponents} components trace/log samplers and processors wired into the SDK
  * @property {() => void} start
  * runs feature lifecycle after components are registered in the SDK
  * @property {() => void} shutdown

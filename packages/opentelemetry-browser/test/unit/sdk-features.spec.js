@@ -24,7 +24,7 @@ function getSessionsFeature(bundle) {
 }
 
 test('createSdkFeatures - registers the sessions feature', () => {
-    const features = createSdkFeatures();
+    const features = createSdkFeatures({session: {sampleRate: 1}});
 
     assert.strictEqual(features.features.length, 1);
     /** @type {import('../../lib/sdk/features.js').AnySdkFeature} */
@@ -32,7 +32,7 @@ test('createSdkFeatures - registers the sessions feature', () => {
     const session = getSessionsFeature(features);
     assert.ok(session);
     assert.strictEqual(session.name, 'sessions');
-    assert.strictEqual(typeof session.getComponents, 'function');
+    assert.ok(session.components.traces?.sampler);
     assert.strictEqual(typeof session.start, 'function');
     assert.strictEqual(typeof session.shutdown, 'function');
     assert.strictEqual(typeof session.api.getSession, 'function');
@@ -41,13 +41,12 @@ test('createSdkFeatures - registers the sessions feature', () => {
 
 test('createSdkFeatures - shutdown stops every feature', (t) => {
     clearWebStorage();
-    const features = createSdkFeatures();
+    const features = createSdkFeatures({session: {sampleRate: 1}});
     t.after(() => features.shutdown());
 
     const session = getSessionsFeature(features);
-    session?.getComponents({sampleRate: 1});
     session?.start();
-    assert.ok(getSessionsFeature(features)?.api.getSession());
+    assert.ok(session?.api.getSession());
 
     features.shutdown();
     assert.strictEqual(
@@ -57,8 +56,8 @@ test('createSdkFeatures - shutdown stops every feature', (t) => {
 });
 
 test('createSdkFeatures - each bundle owns an isolated sessions feature', () => {
-    const first = createSdkFeatures();
-    const second = createSdkFeatures();
+    const first = createSdkFeatures({session: {sampleRate: 1}});
+    const second = createSdkFeatures({session: {sampleRate: 1}});
 
     const firstSession = getSessionsFeature(first);
     const secondSession = getSessionsFeature(second);

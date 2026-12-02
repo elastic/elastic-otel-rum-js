@@ -78,19 +78,17 @@ function captureSessionLogsThroughProcessors(components) {
     };
 }
 
-test('createSessionFeature - getComponents returns session trace and log components', (t) => {
+test('createSessionFeature - exposes session trace and log components', (t) => {
     clearWebStorage();
-    const feature = createSessionFeature();
+    const feature = createSessionFeature({sampleRate: 1});
     t.after(() => feature.shutdown());
 
     assert.strictEqual(feature.name, 'sessions');
 
-    const components = feature.getComponents({sampleRate: 1});
-
-    assert.ok(components.traces?.sampler);
-    assert.strictEqual(components.traces?.processors?.length, 1);
-    assert.ok(components.logs?.sampler);
-    assert.strictEqual(components.logs?.processors?.length, 1);
+    assert.ok(feature.components.traces?.sampler);
+    assert.strictEqual(feature.components.traces?.processors?.length, 1);
+    assert.ok(feature.components.logs?.sampler);
+    assert.strictEqual(feature.components.logs?.processors?.length, 1);
     assert.strictEqual(feature.api.getSession(), undefined);
 
     feature.start();
@@ -99,11 +97,12 @@ test('createSessionFeature - getComponents returns session trace and log compone
 
 test('createSessionFeature - session.start log includes session and tab id after processors run', (t) => {
     clearWebStorage();
-    const feature = createSessionFeature();
+    const feature = createSessionFeature({sampleRate: 1});
     t.after(() => feature.shutdown());
 
-    const components = feature.getComponents({sampleRate: 1});
-    const {emitted, restore} = captureSessionLogsThroughProcessors(components);
+    const {emitted, restore} = captureSessionLogsThroughProcessors(
+        feature.components
+    );
     t.after(() => restore());
 
     feature.start();
@@ -119,10 +118,9 @@ test('createSessionFeature - session.start log includes session and tab id after
 
 test('createSessionFeature - shutdown clears the public API session', (t) => {
     clearWebStorage();
-    const feature = createSessionFeature();
+    const feature = createSessionFeature({sampleRate: 1});
     t.after(() => feature.shutdown());
 
-    feature.getComponents({sampleRate: 1});
     feature.start();
     assert.ok(feature.api.getSession());
 
@@ -131,24 +129,22 @@ test('createSessionFeature - shutdown clears the public API session', (t) => {
 });
 
 test('createSessionFeature - each instance exposes its own api object', () => {
-    const first = createSessionFeature();
-    const second = createSessionFeature();
+    const first = createSessionFeature({sampleRate: 1});
+    const second = createSessionFeature({sampleRate: 1});
 
     assert.notStrictEqual(first.api, second.api);
 });
 
 test('createSessionFeature - shutdown on one instance does not clear another', (t) => {
     clearWebStorage();
-    const left = createSessionFeature();
-    const right = createSessionFeature();
+    const left = createSessionFeature({sampleRate: 1});
+    const right = createSessionFeature({sampleRate: 1});
     t.after(() => {
         left.shutdown();
         right.shutdown();
     });
 
-    left.getComponents({sampleRate: 1});
     left.start();
-    right.getComponents({sampleRate: 1});
     right.start();
 
     left.shutdown();
@@ -167,26 +163,25 @@ test('createSessionFeature - returns no components when web storage is missing',
         globalThis.sessionStorage = originals[1];
     });
 
-    const feature = createSessionFeature();
+    const feature = createSessionFeature({});
     t.after(() => feature.shutdown());
 
-    assert.deepStrictEqual(feature.getComponents({}), {});
+    assert.deepStrictEqual(feature.components, {});
     feature.start();
     assert.strictEqual(feature.api.getSession(), undefined);
 });
 
 test('createSessionFeature - session sampler drops spans when the session is not sampled', (t) => {
     clearWebStorage();
-    const feature = createSessionFeature();
+    const feature = createSessionFeature({sampleRate: 0});
     t.after(() => feature.shutdown());
 
-    const components = feature.getComponents({sampleRate: 0});
     feature.start();
 
     const session = feature.api.getSession();
     assert.strictEqual(session?.sampled, false);
 
-    const decision = components.traces?.sampler?.shouldSample(
+    const decision = feature.components.traces?.sampler?.shouldSample(
         {},
         'trace',
         'span',
@@ -199,21 +194,20 @@ test('createSessionFeature - session sampler drops spans when the session is not
 
 test('createSessionFeature - session log sampler drops logs when the session is not sampled', (t) => {
     clearWebStorage();
-    const feature = createSessionFeature();
+    const feature = createSessionFeature({sampleRate: 0});
     t.after(() => feature.shutdown());
 
-    const components = feature.getComponents({sampleRate: 0});
     feature.start();
     assert.strictEqual(feature.api.getSession()?.sampled, false);
     assert.strictEqual(
-        components.logs?.sampler?.shouldSample({
+        feature.components.logs?.sampler?.shouldSample({
             eventName: 'test.event',
         }),
         false
     );
 });
 
-test('createSessionFeature - isolates state across starts in one instance', (t) => {
+test('createSessionFeature - new instance after shutdown gets a new session', (t) => {
     const originals = [globalThis.localStorage, globalThis.sessionStorage];
     globalThis.localStorage = new MemoryStorage();
     globalThis.sessionStorage = new MemoryStorage();
@@ -222,17 +216,17 @@ test('createSessionFeature - isolates state across starts in one instance', (t) 
         globalThis.sessionStorage = originals[1];
     });
 
-    const feature = createSessionFeature();
+    const feature = createSessionFeature({sampleRate: 1});
     t.after(() => feature.shutdown());
 
-    feature.getComponents({sampleRate: 1});
     feature.start();
     const firstId = feature.api.getSession()?.id;
     feature.shutdown();
 
-    feature.getComponents({sampleRate: 1});
-    feature.start();
-    const secondId = feature.api.getSession()?.id;
+    const next = createSessionFeature({sampleRate: 1});
+    t.after(() => next.shutdown());
+    next.start();
+    const secondId = next.api.getSession()?.id;
 
     assert.ok(firstId);
     assert.ok(secondId);
