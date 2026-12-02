@@ -5,7 +5,7 @@
 
 /** @typedef {import('@opentelemetry/sdk-trace').Sampler} Sampler */
 /** @typedef {import('@opentelemetry/sdk-trace').SpanProcessor} SpanProcessor */
-/** @typedef {import('../sdk/sampler.js').LogSampler} LogSampler */
+/** @typedef {import('./sampler.js').LogSampler} LogSampler */
 /** @typedef {import('@opentelemetry/sdk-logs').LogRecordProcessor} LogRecordProcessor */
 /**
  * @typedef {Object} SdkComponents

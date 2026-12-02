@@ -1,6 +1,6 @@
 export type Sampler = import("@opentelemetry/sdk-trace").Sampler;
 export type SpanProcessor = import("@opentelemetry/sdk-trace").SpanProcessor;
-export type LogSampler = import("../sdk/sampler.js").LogSampler;
+export type LogSampler = import("./sampler.js").LogSampler;
 export type LogRecordProcessor = import("@opentelemetry/sdk-logs").LogRecordProcessor;
 export type SdkComponents = {
     traces?: {
@@ -9,7 +9,7 @@ export type SdkComponents = {
     } | undefined;
     logs?: {
         processors?: import("@opentelemetry/sdk-logs").LogRecordProcessor[] | undefined;
-        sampler?: import("../sdk/sampler.js").LogSampler | undefined;
+        sampler?: import("./sampler.js").LogSampler | undefined;
     } | undefined;
 };
 /**
