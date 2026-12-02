@@ -6,7 +6,15 @@
 import assert from 'node:assert';
 import {test} from 'node:test';
 
+import {logs} from '@opentelemetry/api';
+
+import {
+    ATTR_BROWSER_TAB_ID,
+    ATTR_SESSION_ID,
+    EVENT_SESSION_START,
+} from '../../lib/semconv.js';
 import {createSessionFeature} from '../../lib/session.js';
+import {createSdkLogRecordProcessor} from '../../lib/sdk/processors.js';
 import {installUnitTestGlobals, MemoryStorage} from './session-utils.js';
 
 installUnitTestGlobals();
@@ -16,20 +24,97 @@ function clearWebStorage() {
     globalThis.sessionStorage.clear();
 }
 
-test('createSessionFeature - start contributes session trace and log components', (t) => {
+/**
+ * @param {import('@opentelemetry/api').LogRecord} record
+ */
+function createWritableLogRecord(record) {
+    /** @type {import('@opentelemetry/api').Attributes} */
+    const attributes = {...(record.attributes ?? {})};
+    return {
+        eventName: record.eventName,
+        attributes,
+        setAttributes(attrs) {
+            Object.assign(attributes, attrs);
+        },
+    };
+}
+
+/**
+ * @param {import('../../lib/sdk/feature.js').SdkComponents} components
+ */
+function captureSessionLogsThroughProcessors(components) {
+    /** @type {Array<{eventName?: string, attributes: import('@opentelemetry/api').Attributes}>} */
+    const emitted = [];
+    const pipeline = createSdkLogRecordProcessor([
+        ...(components.logs?.processors ?? []),
+        {
+            onEmit(logRecord) {
+                emitted.push({
+                    eventName: logRecord.eventName,
+                    attributes: {...logRecord.attributes},
+                });
+            },
+        },
+    ]);
+
+    const provider = logs.getLoggerProvider();
+    const originalGetLogger = provider.getLogger;
+    provider.getLogger = function (name, version, options) {
+        const logger = originalGetLogger.call(this, name, version, options);
+        const emitFn = logger.emit;
+        logger.emit = function (record) {
+            const logRecord = createWritableLogRecord(record);
+            pipeline.onEmit(logRecord);
+            emitFn.call(this, record);
+        };
+        return logger;
+    };
+
+    return {
+        emitted,
+        restore() {
+            provider.getLogger = originalGetLogger;
+        },
+    };
+}
+
+test('createSessionFeature - getComponents returns session trace and log components', (t) => {
     clearWebStorage();
     const feature = createSessionFeature();
     t.after(() => feature.shutdown());
 
     assert.strictEqual(feature.name, 'sessions');
 
-    const components = feature.start({sampleRate: 1});
+    const components = feature.getComponents({sampleRate: 1});
 
     assert.ok(components.traces?.sampler);
     assert.strictEqual(components.traces?.processors?.length, 1);
     assert.ok(components.logs?.sampler);
     assert.strictEqual(components.logs?.processors?.length, 1);
+    assert.strictEqual(feature.api.getSession(), undefined);
+
+    feature.start();
     assert.ok(feature.api.getSession()?.id);
+});
+
+test('createSessionFeature - session.start log includes session and tab id after processors run', (t) => {
+    clearWebStorage();
+    const feature = createSessionFeature();
+    t.after(() => feature.shutdown());
+
+    const components = feature.getComponents({sampleRate: 1});
+    const {emitted, restore} = captureSessionLogsThroughProcessors(components);
+    t.after(() => restore());
+
+    feature.start();
+
+    const startLog = emitted.find((r) => r.eventName === EVENT_SESSION_START);
+    assert.ok(startLog, 'expected session.start to be emitted');
+    const sessionId = startLog.attributes[ATTR_SESSION_ID];
+    const tabId = startLog.attributes[ATTR_BROWSER_TAB_ID];
+    assert.match(sessionId, /^[0-9a-f-]{36}$/);
+    assert.match(tabId, /^[0-9a-f-]{36}$/);
+    assert.strictEqual(feature.api.getSession()?.id, sessionId);
 });
 
 test('createSessionFeature - shutdown clears the public API session', (t) => {
@@ -37,7 +122,8 @@ test('createSessionFeature - shutdown clears the public API session', (t) => {
     const feature = createSessionFeature();
     t.after(() => feature.shutdown());
 
-    feature.start({sampleRate: 1});
+    feature.getComponents({sampleRate: 1});
+    feature.start();
     assert.ok(feature.api.getSession());
 
     feature.shutdown();
@@ -60,8 +146,10 @@ test('createSessionFeature - shutdown on one instance does not clear another', (
         right.shutdown();
     });
 
-    left.start({sampleRate: 1});
-    right.start({sampleRate: 1});
+    left.getComponents({sampleRate: 1});
+    left.start();
+    right.getComponents({sampleRate: 1});
+    right.start();
 
     left.shutdown();
     assert.strictEqual(left.api.getSession(), undefined);
@@ -82,7 +170,8 @@ test('createSessionFeature - returns no components when web storage is missing',
     const feature = createSessionFeature();
     t.after(() => feature.shutdown());
 
-    assert.deepStrictEqual(feature.start({}), {});
+    assert.deepStrictEqual(feature.getComponents({}), {});
+    feature.start();
     assert.strictEqual(feature.api.getSession(), undefined);
 });
 
@@ -91,7 +180,8 @@ test('createSessionFeature - session sampler drops spans when the session is not
     const feature = createSessionFeature();
     t.after(() => feature.shutdown());
 
-    const components = feature.start({sampleRate: 0});
+    const components = feature.getComponents({sampleRate: 0});
+    feature.start();
 
     const session = feature.api.getSession();
     assert.strictEqual(session?.sampled, false);
@@ -112,7 +202,8 @@ test('createSessionFeature - session log sampler drops logs when the session is 
     const feature = createSessionFeature();
     t.after(() => feature.shutdown());
 
-    const components = feature.start({sampleRate: 0});
+    const components = feature.getComponents({sampleRate: 0});
+    feature.start();
     assert.strictEqual(feature.api.getSession()?.sampled, false);
     assert.strictEqual(
         components.logs?.sampler?.shouldSample({
@@ -134,11 +225,13 @@ test('createSessionFeature - isolates state across starts in one instance', (t) 
     const feature = createSessionFeature();
     t.after(() => feature.shutdown());
 
-    feature.start({sampleRate: 1});
+    feature.getComponents({sampleRate: 1});
+    feature.start();
     const firstId = feature.api.getSession()?.id;
     feature.shutdown();
 
-    feature.start({sampleRate: 1});
+    feature.getComponents({sampleRate: 1});
+    feature.start();
     const secondId = feature.api.getSession()?.id;
 
     assert.ok(firstId);

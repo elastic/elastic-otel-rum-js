@@ -32,6 +32,7 @@ test('createSdkFeatures - registers the sessions feature', () => {
     const session = getSessionsFeature(features);
     assert.ok(session);
     assert.strictEqual(session.name, 'sessions');
+    assert.strictEqual(typeof session.getComponents, 'function');
     assert.strictEqual(typeof session.start, 'function');
     assert.strictEqual(typeof session.shutdown, 'function');
     assert.strictEqual(typeof session.api.getSession, 'function');
@@ -43,7 +44,9 @@ test('createSdkFeatures - shutdown stops every feature', (t) => {
     const features = createSdkFeatures();
     t.after(() => features.shutdown());
 
-    getSessionsFeature(features)?.start({sampleRate: 1});
+    const session = getSessionsFeature(features);
+    session?.getComponents({sampleRate: 1});
+    session?.start();
     assert.ok(getSessionsFeature(features)?.api.getSession());
 
     features.shutdown();

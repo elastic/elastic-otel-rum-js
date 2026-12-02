@@ -24,7 +24,10 @@
  * @typedef {Object} SdkFeature
  * @property {string} name stable feature identifier (e.g. `"sessions"`)
  * @property {ApiType} api public API to be exposed in the returned SDK
- * @property {(config: ConfigType) => SdkComponents} start
+ * @property {(config: ConfigType) => SdkComponents} getComponents
+ * prepares feature state and returns trace/log samplers and processors before {@link SdkFeature.start}
+ * @property {() => void} start
+ * runs feature lifecycle after components are registered in the SDK
  * @property {() => void} shutdown
  */
 

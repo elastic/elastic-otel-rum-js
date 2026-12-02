@@ -41,19 +41,20 @@ const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
 export function createSessionFeature() {
     /** @type {SessionManager | undefined} */
     let sessionManager;
+    /** @type {SessionConfig | undefined} */
+    let sessionConfig;
     /** @type {() => void} */
     let stopActivityTracking = () => undefined;
 
     return {
         name: 'sessions',
         api: createSessionApi(() => sessionManager),
-        start: function (config) {
+        getComponents: function (config) {
+            sessionConfig = config;
             sessionManager = createSessionManager(config);
             if (!sessionManager) {
                 return {};
             }
-
-            const edotLogger = logs.getLogger(EDOT_SCOPE_NAME, EDOT_VERSION);
 
             sessionManager.addObserver({
                 onSessionStarted(session) {
@@ -69,7 +70,7 @@ export function createSessionFeature() {
                         attributes[ATTR_SESSION_PREVIOUS_ID] =
                             session.previousId;
                     }
-                    edotLogger.emit({
+                    logs.getLogger(EDOT_SCOPE_NAME, EDOT_VERSION).emit({
                         eventName: EVENT_SESSION_START,
                         attributes,
                     });
@@ -99,21 +100,26 @@ export function createSessionFeature() {
                 manager: sessionManager,
             });
 
-            sessionManager.start();
-            stopActivityTracking = trackUserActivity(
-                sessionManager,
-                resolveActivityEvents(config)
-            );
-
             return {
                 traces: {sampler: spanSampler, processors: [spanProcessor]},
                 logs: {sampler: logSampler, processors: [logProcessor]},
             };
         },
+        start: function () {
+            if (!sessionManager) {
+                return;
+            }
+            sessionManager.start();
+            stopActivityTracking = trackUserActivity(
+                sessionManager,
+                resolveActivityEvents(sessionConfig)
+            );
+        },
         shutdown: function () {
             stopActivityTracking();
             sessionManager?.shutdown();
             sessionManager = undefined;
+            sessionConfig = undefined;
         },
     };
 }

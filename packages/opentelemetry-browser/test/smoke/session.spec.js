@@ -20,10 +20,12 @@ test('should add session attributes to logs and emit session.start', async ({
     expect(start.eventName).toEqual('session.start');
     expect(start.attributes['session.previous_id']).toBeUndefined();
 
-    const sessionId = logs[0].attributes['session.id'];
-    const tabId = logs[0].attributes['browser.tab.id'];
+    const sessionId = start.attributes['session.id'];
+    const tabId = start.attributes['browser.tab.id'];
     expect(sessionId).toMatch(/^[0-9a-f-]{36}$/);
     expect(tabId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(logs[0].attributes['session.id']).toStrictEqual(sessionId);
+    expect(logs[0].attributes['browser.tab.id']).toStrictEqual(tabId);
     for (const log of logs) {
         expect(log.attributes['session.id']).toStrictEqual(sessionId);
         expect(log.attributes['browser.tab.id']).toStrictEqual(tabId);
@@ -38,8 +40,7 @@ test('should keep session and tab ids across reloads and share session between t
     const collector = createCollector(page);
     await page.goto(FIXTURE);
 
-    // Skip the `session.start` event because it does not have tab ID
-    const [_, first] = await collector.getLogs();
+    const [, first] = await collector.getLogs();
 
     collector.clear();
     await page.reload();

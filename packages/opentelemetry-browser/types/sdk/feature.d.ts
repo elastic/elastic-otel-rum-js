@@ -33,6 +33,13 @@ export type SdkFeature<ConfigType, ApiType> = {
      * public API to be exposed in the returned SDK
      */
     api: ApiType;
-    start: (config: ConfigType) => SdkComponents;
+    /**
+     * prepares feature state and returns trace/log samplers and processors before {@link SdkFeature.start}
+     */
+    getComponents: (config: ConfigType) => SdkComponents;
+    /**
+     * runs feature lifecycle after components are registered in the SDK
+     */
+    start: () => void;
     shutdown: () => void;
 };

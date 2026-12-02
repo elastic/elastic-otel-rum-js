@@ -229,10 +229,14 @@ export function startBrowserSdk(cfg = {}) {
         logProcessors,
     };
     for (const feature of features.features) {
-        const components = feature.start(
-            resolveFeatureConfig(feature.name, config)
+        const featureConfig = resolveFeatureConfig(feature.name, config);
+        registerSdkComponents(
+            feature.getComponents(featureConfig),
+            componentRegistries
         );
-        registerSdkComponents(components, componentRegistries);
+    }
+    for (const feature of features.features) {
+        feature.start();
     }
 
     // NOTE: metrics is different in semantics. depending on the user's inent:
