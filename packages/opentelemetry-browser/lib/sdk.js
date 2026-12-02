@@ -64,7 +64,7 @@ import {patchLoggerEmit} from './sdk/logger-patch.js';
  * Configuration properties that are only in EDOT
  * @typedef {Object} EdotConfig
  * @property {Partial<InstrumentationsConfigMap>} [instrumentations]
- * @property {import('./session.js').SessionConfig} [session]
+ * @property {import('./session/config.js').SessionConfig} [session]
  * @property {Array<string | RegExp>} [ignoreFetchUrls]
  * @property {Array<keyof InstrumentationsConfigMap>} [disableInstrumentations]
  */
@@ -75,9 +75,9 @@ import {patchLoggerEmit} from './sdk/logger-patch.js';
 /**
  * @typedef {Object} BrowserSdk
  * @property {() => Promise<void>} shutdown
- * @property {import('./session.js').SessionApi['getSession']} getSession
- * @property {import('./session.js').SessionApi['observe']} observe
- * @property {import('./session.js').SessionApi['endSession']} endSession
+ * @property {import('./session/api.js').SessionApi['getSession']} getSession
+ * @property {import('./session/api.js').SessionApi['observe']} observe
+ * @property {import('./session/api.js').SessionApi['endSession']} endSession
  */
 
 /**

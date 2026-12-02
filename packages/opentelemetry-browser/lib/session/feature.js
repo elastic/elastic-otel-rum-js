@@ -3,40 +3,27 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-// Session components live in `./session/`, this module is their entry point.
-
-/** @typedef {import('./session/config.js').SessionConfig} SessionConfig */
-/** @typedef {import('./session/state.js').SessionInfo} SessionInfo */
-/** @typedef {import('./session/state.js').SessionState} SessionState */
-/** @typedef {import('./session/api.js').SessionApi} SessionApi */
-/** @typedef {import('./session/manager.js').SessionManagerOptions} SessionManagerOptions */
-/** @typedef {import('./session/sampler.js').SamplingResult} SamplingResult */
-/** @typedef {import('./session/processors.js').SpanProcessor} SpanProcessor */
-/** @typedef {import('./session/processors.js').SessionSpanProcessorOptions} SessionSpanProcessorOptions */
-/** @typedef {import('./session/processors.js').LogRecordProcessor} LogRecordProcessor */
-/** @typedef {import('./session/processors.js').SessionLogRecordProcessorOptions} SessionLogRecordProcessorOptions */
+/** @typedef {import('./config.js').SessionConfig} SessionConfig */
+/** @typedef {import('./api.js').SessionApi} SessionApi */
 
 import {logs} from '@opentelemetry/api';
 
-import {EDOT_VERSION} from './version.js';
-import {resolveActivityEvents, trackUserActivity} from './session/activity.js';
-import {createSessionManager, SessionManager} from './session/manager.js';
+import {EDOT_VERSION} from '../version.js';
+import {resolveActivityEvents, trackUserActivity} from './activity.js';
+import {createSessionManager, SessionManager} from './manager.js';
 import {
     ATTR_SESSION_ID,
     ATTR_SESSION_PREVIOUS_ID,
     EVENT_SESSION_START,
-} from './semconv.js';
-import {
-    SessionLogRecordProcessor,
-    SessionSpanProcessor,
-} from './session/processors.js';
-import {createSessionApi} from './session/api.js';
-import {shouldExportSessionTelemetry} from './session/telemetry.js';
+} from '../semconv.js';
+import {SessionLogRecordProcessor, SessionSpanProcessor} from './processors.js';
+import {createSessionApi} from './api.js';
+import {shouldExportSessionTelemetry} from './telemetry.js';
 
 const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
 
 /**
- * @returns {import('./sdk/feature.js').SdkFeature<SessionConfig | undefined, SessionApi>}
+ * @returns {import('../sdk/feature.js').SdkFeature<SessionConfig | undefined, SessionApi>}
  */
 export function createSessionFeature() {
     /** @type {SessionManager | undefined} */

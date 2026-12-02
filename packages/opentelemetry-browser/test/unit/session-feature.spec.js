@@ -13,7 +13,7 @@ import {
     ATTR_SESSION_ID,
     EVENT_SESSION_START,
 } from '../../lib/semconv.js';
-import {createSessionFeature} from '../../lib/session.js';
+import {createSessionFeature} from '../../lib/session/feature.js';
 import {createSdkLogRecordProcessor} from '../../lib/sdk/processors.js';
 import {installUnitTestGlobals, MemoryStorage} from './session-utils.js';
 

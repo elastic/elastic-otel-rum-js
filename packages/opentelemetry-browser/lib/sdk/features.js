@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {createSessionFeature} from '../session.js';
+import {createSessionFeature} from '../session/feature.js';
 
 /** @typedef {import('./feature.js').SdkFeature<any, any>} AnySdkFeature */
 
