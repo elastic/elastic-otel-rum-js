@@ -5,26 +5,27 @@
 
 import {createSessionFeature} from '../session.js';
 
-/** @typedef {import('@opentelemetry/sdk-trace').Sampler} Sampler */
-/** @typedef {import('@opentelemetry/sdk-trace').SpanProcessor} SpanProcessor */
-/** @typedef {import('@opentelemetry/sdk-logs').LogRecordProcessor} LogRecordProcessor */
+/** @typedef {import('./feature.js').SdkFeature<any, any>} AnySdkFeature */
 
 /**
- * @typedef {Object} SdkFeatures
- * @property {ReturnType<typeof createSessionFeature>} session
+ * @typedef {Object} SdkFeatureBundle
+ * @property {readonly AnySdkFeature[]} features registered features, in startup order
  * @property {() => void} shutdown
  */
 
 /**
- * @returns {SdkFeatures}
+ * @returns {SdkFeatureBundle}
  */
 export function createSdkFeatures() {
-    const session = createSessionFeature();
+    /** @type {AnySdkFeature[]} */
+    const features = [createSessionFeature()];
 
     return {
-        session,
+        features,
         shutdown() {
-            session.shutdown();
+            for (const feature of features) {
+                feature.shutdown();
+            }
         },
     };
 }

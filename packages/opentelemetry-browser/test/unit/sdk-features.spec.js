@@ -16,33 +16,49 @@ function clearWebStorage() {
     globalThis.sessionStorage.clear();
 }
 
-test('createSdkFeatures - exposes a session feature with api and start', () => {
+/**
+ * @param {import('../../lib/sdk/features.js').SdkFeatureBundle} bundle
+ */
+function getSessionsFeature(bundle) {
+    return bundle.features.find((f) => f.name === 'sessions');
+}
+
+test('createSdkFeatures - registers the sessions feature', () => {
     const features = createSdkFeatures();
 
-    assert.ok(features.session);
-    assert.strictEqual(features.session.name, 'sessions');
-    assert.strictEqual(typeof features.session.start, 'function');
-    assert.strictEqual(typeof features.session.shutdown, 'function');
-    assert.strictEqual(typeof features.session.api.getSession, 'function');
+    assert.strictEqual(features.features.length, 1);
+    /** @type {import('../../lib/sdk/features.js').AnySdkFeature} */
+    // @ts-expect-error - we check fr `undefined` in the 1st assertion
+    const session = getSessionsFeature(features);
+    assert.ok(session);
+    assert.strictEqual(session.name, 'sessions');
+    assert.strictEqual(typeof session.start, 'function');
+    assert.strictEqual(typeof session.shutdown, 'function');
+    assert.strictEqual(typeof session.api.getSession, 'function');
     assert.strictEqual(typeof features.shutdown, 'function');
 });
 
-test('createSdkFeatures - shutdown stops the session feature', (t) => {
+test('createSdkFeatures - shutdown stops every feature', (t) => {
     clearWebStorage();
     const features = createSdkFeatures();
     t.after(() => features.shutdown());
 
-    features.session.start({sampleRate: 1});
-    assert.ok(features.session.api.getSession());
+    getSessionsFeature(features)?.start({sampleRate: 1});
+    assert.ok(getSessionsFeature(features)?.api.getSession());
 
     features.shutdown();
-    assert.strictEqual(features.session.api.getSession(), undefined);
+    assert.strictEqual(
+        getSessionsFeature(features)?.api.getSession(),
+        undefined
+    );
 });
 
-test('createSdkFeatures - each bundle owns an isolated session feature', () => {
+test('createSdkFeatures - each bundle owns an isolated sessions feature', () => {
     const first = createSdkFeatures();
     const second = createSdkFeatures();
 
-    assert.notStrictEqual(first.session, second.session);
-    assert.notStrictEqual(first.session.api, second.session.api);
+    const firstSession = getSessionsFeature(first);
+    const secondSession = getSessionsFeature(second);
+    assert.notStrictEqual(firstSession, secondSession);
+    assert.notStrictEqual(firstSession?.api, secondSession?.api);
 });

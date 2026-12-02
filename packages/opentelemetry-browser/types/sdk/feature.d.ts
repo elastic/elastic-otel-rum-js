@@ -29,6 +29,9 @@ export type SdkFeature<ConfigType, ApiType> = {
      * stable feature identifier (e.g. `"sessions"`)
      */
     name: string;
+    /**
+     * public API to be exposed in the returned SDK
+     */
     api: ApiType;
     start: (config: ConfigType) => SdkComponents;
     shutdown: () => void;

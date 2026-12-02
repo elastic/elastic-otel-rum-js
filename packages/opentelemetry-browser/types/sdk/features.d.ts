@@ -1,20 +1,18 @@
-/** @typedef {import('@opentelemetry/sdk-trace').Sampler} Sampler */
-/** @typedef {import('@opentelemetry/sdk-trace').SpanProcessor} SpanProcessor */
-/** @typedef {import('@opentelemetry/sdk-logs').LogRecordProcessor} LogRecordProcessor */
+/** @typedef {import('./feature.js').SdkFeature<any, any>} AnySdkFeature */
 /**
- * @typedef {Object} SdkFeatures
- * @property {ReturnType<typeof createSessionFeature>} session
+ * @typedef {Object} SdkFeatureBundle
+ * @property {readonly AnySdkFeature[]} features registered features, in startup order
  * @property {() => void} shutdown
  */
 /**
- * @returns {SdkFeatures}
+ * @returns {SdkFeatureBundle}
  */
-export function createSdkFeatures(): SdkFeatures;
-export type Sampler = import("@opentelemetry/sdk-trace").Sampler;
-export type SpanProcessor = import("@opentelemetry/sdk-trace").SpanProcessor;
-export type LogRecordProcessor = import("@opentelemetry/sdk-logs").LogRecordProcessor;
-export type SdkFeatures = {
-    session: ReturnType<typeof createSessionFeature>;
+export function createSdkFeatures(): SdkFeatureBundle;
+export type AnySdkFeature = import("./feature.js").SdkFeature<any, any>;
+export type SdkFeatureBundle = {
+    /**
+     * registered features, in startup order
+     */
+    features: readonly AnySdkFeature[];
     shutdown: () => void;
 };
-import { createSessionFeature } from '../session.js';

@@ -25,6 +25,8 @@ import {createSessionApi} from './session/api.js';
 import {isValidArray, resolveExportUrls} from './utils.js';
 import {OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
 import {createSdkFeatures} from './sdk/features.js';
+import {resolveFeatureConfig} from './sdk/feature-config.js';
+import {registerSdkComponents} from './sdk/register-components.js';
 import {createSdkLogSampler, createSdkTraceSampler} from './sdk/sampler.js';
 import {
     createSdkLogRecordProcessor,
@@ -214,18 +216,23 @@ export function startBrowserSdk(cfg = {}) {
     const restoreLoggerProvider = patchLoggerEmit(sdkLogSampler);
 
     const features = createSdkFeatures();
-    const sessionComponents = features.session.start(config.session);
-    if (sessionComponents.traces?.sampler) {
-        traceSamplers.push(sessionComponents.traces.sampler);
-    }
-    if (sessionComponents.traces?.processors) {
-        spanProcessors.push(...sessionComponents.traces.processors);
-    }
-    if (sessionComponents.logs?.processors) {
-        logProcessors.push(...sessionComponents.logs.processors);
-    }
-    if (sessionComponents.logs?.sampler) {
-        logSamplers.push(sessionComponents.logs.sampler);
+    const sessionsFeature = features.features.find(
+        (f) => f.name === 'sessions'
+    );
+    /** @type {import('./session/api.js').SessionApi} */
+    const sessionApi = sessionsFeature?.api ?? NOOP_SESSION_API;
+
+    const componentRegistries = {
+        traceSamplers,
+        spanProcessors,
+        logSamplers,
+        logProcessors,
+    };
+    for (const feature of features.features) {
+        const components = feature.start(
+            resolveFeatureConfig(feature.name, config)
+        );
+        registerSdkComponents(components, componentRegistries);
     }
 
     // NOTE: metrics is different in semantics. depending on the user's inent:
@@ -340,7 +347,7 @@ export function startBrowserSdk(cfg = {}) {
     sdkStarted = true;
 
     return {
-        ...features.session.api,
+        ...sessionApi,
         shutdown() {
             features.shutdown();
             instrEntries.forEach((e) => e.instr.disable());
