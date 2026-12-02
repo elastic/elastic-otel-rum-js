@@ -45,6 +45,7 @@ export function createSessionFeature() {
     let stopActivityTracking = () => undefined;
 
     return {
+        name: 'sessions',
         api: createSessionApi(() => sessionManager),
         start: function (config) {
             sessionManager = createSessionManager(config);

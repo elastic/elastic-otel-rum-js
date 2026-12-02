@@ -22,7 +22,8 @@
  * @template ConfigType
  * @template ApiType
  * @typedef {Object} SdkFeature
- * @property {ApiType} api
+ * @property {string} name stable feature identifier (e.g. `"sessions"`)
+ * @property {ApiType} api public API to be exposed in the returned SDK
  * @property {(config: ConfigType) => SdkComponents} start
  * @property {() => void} shutdown
  */

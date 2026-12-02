@@ -4,6 +4,9 @@ export type LogSampler = import("./sampler.js").LogSampler;
 export type LogRecordProcessor = import("@opentelemetry/sdk-logs").LogRecordProcessor;
 export type SdkComponents = {
     traces?: {
+        /**
+         * enrichment in the trace SDK pipeline
+         */
         processors?: import("@opentelemetry/sdk-trace").SpanProcessor[] | undefined;
         sampler?: import("@opentelemetry/sdk-trace").Sampler | undefined;
     } | undefined;
@@ -22,6 +25,10 @@ export type SdkComponents = {
  * Pluggable browser SDK feature (session, future metrics, etc.).
  */
 export type SdkFeature<ConfigType, ApiType> = {
+    /**
+     * stable feature identifier (e.g. `"sessions"`)
+     */
+    name: string;
     api: ApiType;
     start: (config: ConfigType) => SdkComponents;
     shutdown: () => void;

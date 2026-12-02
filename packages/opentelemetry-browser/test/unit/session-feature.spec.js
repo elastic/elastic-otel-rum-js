@@ -21,6 +21,8 @@ test('createSessionFeature - start contributes session trace and log components'
     const feature = createSessionFeature();
     t.after(() => feature.shutdown());
 
+    assert.strictEqual(feature.name, 'sessions');
+
     const components = feature.start({sampleRate: 1});
 
     assert.ok(components.traces?.sampler);

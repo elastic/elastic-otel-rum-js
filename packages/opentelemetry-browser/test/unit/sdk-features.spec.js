@@ -20,6 +20,7 @@ test('createSdkFeatures - exposes a session feature with api and start', () => {
     const features = createSdkFeatures();
 
     assert.ok(features.session);
+    assert.strictEqual(features.session.name, 'sessions');
     assert.strictEqual(typeof features.session.start, 'function');
     assert.strictEqual(typeof features.session.shutdown, 'function');
     assert.strictEqual(typeof features.session.api.getSession, 'function');
