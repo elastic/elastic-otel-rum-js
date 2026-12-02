@@ -17,7 +17,9 @@ import {createSdkLogSampler} from '../../lib/sdk/sampler.js';
 test('patchLoggerEmit - restores getLogger on teardown', (t) => {
     const provider = logs.getLoggerProvider();
     const originalGetLogger = provider.getLogger;
-    const restore = patchLoggerEmit(createSdkLogSampler([{shouldSample: () => true}]));
+    const restore = patchLoggerEmit(
+        createSdkLogSampler([{shouldSample: () => true}])
+    );
     t.after(() => restore());
 
     assert.notStrictEqual(provider.getLogger, originalGetLogger);

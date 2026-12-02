@@ -43,7 +43,7 @@ export function createSdkTraceSampler(samplers) {
 /**
  * Returns a Sampler that checks all samplers in the array. It works like a logical
  * AND operation for all inner samplers.
- * 
+ *
  * NOTE: OTEL has no concept of sampling yet. Probably the approach would be to have a sampler
  * interface like traces. So we are anticipating it.
  * @param {LogSampler[]} samplers
