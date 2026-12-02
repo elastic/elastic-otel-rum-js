@@ -35,34 +35,6 @@ import {createSessionApi} from './session/api.js';
 const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
 
 /**
- * @param {() => SessionManager | undefined} resolveManager
- * @returns {() => void}
- */
-function patchLoggerProvider(resolveManager) {
-    const loggerProvider = logs.getLoggerProvider();
-    const loggers = new WeakSet();
-    const loggerFn = loggerProvider.getLogger;
-    loggerProvider.getLogger = function (name, version, options) {
-        const logger = loggerFn.call(this, name, version, options);
-        if (loggers.has(logger)) {
-            return logger;
-        }
-
-        logger.enabled = function () {
-            const session = resolveManager()?.getSession();
-            return session
-                ? session.sampled
-                : !!resolveManager()?.exportsWithoutSession();
-        };
-        loggers.add(logger);
-        return logger;
-    };
-    return () => {
-        loggerProvider.getLogger = loggerFn;
-    };
-}
-
-/**
  * @returns {import('./sdk/feature.js').SdkFeature<SessionConfig | undefined, SessionApi>}
  */
 export function createSessionFeature() {
@@ -70,13 +42,9 @@ export function createSessionFeature() {
     let sessionManager;
     /** @type {() => void} */
     let stopActivityTracking = () => undefined;
-    /** @type {(() => void) | undefined} */
-    let restoreLoggerProvider;
-
-    const api = createSessionApi(() => sessionManager);
 
     return {
-        api,
+        api: createSessionApi(() => sessionManager),
         start: function (config) {
             sessionManager = createSessionManager(config);
             if (!sessionManager) {
@@ -106,7 +74,7 @@ export function createSessionFeature() {
                 },
             });
 
-            const sampler = {
+            const spanSampler = {
                 shouldSample() {
                     const session = sessionManager?.getSession();
                     const isSampled = session
@@ -118,11 +86,20 @@ export function createSessionFeature() {
             const spanProcessor = new SessionSpanProcessor({
                 manager: sessionManager,
             });
+            const logSampler = {
+                shouldSample() {
+                    const session = sessionManager?.getSession();
+                    const isSampled = session
+                        ? session.sampled
+                        : sessionManager?.exportsWithoutSession();
+                    return !!isSampled;
+                }
+            }
             const logProcessor = new SessionLogRecordProcessor({
                 manager: sessionManager,
             });
 
-            restoreLoggerProvider = patchLoggerProvider(() => sessionManager);
+            
 
             sessionManager.start();
             stopActivityTracking = trackUserActivity(
@@ -131,16 +108,14 @@ export function createSessionFeature() {
             );
 
             return {
-                traces: {sampler, processors: [spanProcessor]},
-                logs: {processors: [logProcessor]},
+                traces: {sampler: spanSampler, processors: [spanProcessor]},
+                logs: {sampler: logSampler, processors: [logProcessor]},
             };
         },
         shutdown: function () {
             stopActivityTracking();
             sessionManager?.shutdown();
             sessionManager = undefined;
-            restoreLoggerProvider?.();
-            restoreLoggerProvider = undefined;
         },
     };
 }

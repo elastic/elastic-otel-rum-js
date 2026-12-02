@@ -25,7 +25,7 @@ import {createSessionApi} from './session/api.js';
 import {isValidArray, resolveExportUrls} from './utils.js';
 import {OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
 import {createSdkFeatures} from './sdk/features.js';
-import {createSdkSampler} from './sdk/sampler.js';
+import {createSdkLogSampler, createSdkTraceSampler} from './sdk/sampler.js';
 import {
     createSdkLogRecordProcessor,
     createSdkSpanProcessor,
@@ -176,7 +176,7 @@ export function startBrowserSdk(cfg = {}) {
     const spanProcessors = [];
     // Base state is one Sampler always on
     /** @type {import('@opentelemetry/sdk-trace').Sampler[]} */
-    const samplers = [{shouldSample: () => ({decision: 2})}];
+    const traceSamplers = [{shouldSample: () => ({decision: 2})}];
 
     // NOTE: export payloads can be seen in DevTools network tab in JSON format
     // so IMHO it would be redundant to use console exporters in traces signal
@@ -185,7 +185,7 @@ export function startBrowserSdk(cfg = {}) {
         resourceAttributes,
         contextManager: AsyncApisContextManager.enable(),
         processors: [createSdkSpanProcessor(spanProcessors)],
-        sampler: createSdkSampler(samplers),
+        sampler: createSdkTraceSampler(traceSamplers),
         exportConfig: {
             url: tracesUrl,
             headers: config.exportConfig.headers,
@@ -194,6 +194,9 @@ export function startBrowserSdk(cfg = {}) {
 
     /** @type {import('@opentelemetry/sdk-logs').LogRecordProcessor[]} */
     const logProcessors = [];
+    /** @type {import('./sdk/sampler.js').LogSampler[]} */
+    const logSamplers = [{shouldSample: () => true}];
+    const sdkLogSampler = createSdkLogSampler(logSamplers);
 
     const logsSdk = startLogsSdk({
         logLevel,
@@ -205,16 +208,39 @@ export function startBrowserSdk(cfg = {}) {
         },
     });
 
+    // Loggers should emit only sampled logs
+    const loggerProvider = logs.getLoggerProvider();
+    const loggers = new WeakSet();
+    const loggerFn = loggerProvider.getLogger;
+    loggerProvider.getLogger = function (name, version, options) {
+        const logger = loggerFn.call(this, name, version, options);
+        if (loggers.has(logger)) {
+            return logger;
+        }
+
+        const emitFn = logger.emit;
+        logger.emit = function (record) {
+            if (sdkLogSampler.shouldSample(record)) {
+                emitFn.call(this, record);
+            }
+        };
+        loggers.add(logger);
+        return logger;
+    };
+
     const features = createSdkFeatures();
     const sessionComponents = features.session.start(config.session);
     if (sessionComponents.traces?.sampler) {
-        samplers.push(sessionComponents.traces.sampler);
+        traceSamplers.push(sessionComponents.traces.sampler);
     }
     if (sessionComponents.traces?.processors) {
         spanProcessors.push(...sessionComponents.traces.processors);
     }
     if (sessionComponents.logs?.processors) {
         logProcessors.push(...sessionComponents.logs.processors);
+    }
+    if (sessionComponents.logs?.sampler) {
+        logSamplers.push(sessionComponents.logs.sampler);
     }
 
     // NOTE: metrics is different in semantics. depending on the user's inent:

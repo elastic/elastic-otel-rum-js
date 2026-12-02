@@ -6,7 +6,10 @@
 import assert from 'node:assert';
 import {mock, test} from 'node:test';
 
-import {createSdkSampler} from '../../lib/sdk/sampler.js';
+import {
+    createSdkLogSampler,
+    createSdkTraceSampler,
+} from '../../lib/sdk/sampler.js';
 
 const NOT_RECORD = 0;
 const RECORD = 1;
@@ -26,8 +29,8 @@ const SpanKind = 0;
 const ctx = {};
 const sampleArgs = [ctx, 'trace-id', 'span-name', SpanKind, {k: 'v'}, []];
 
-test('createSdkSampler - samples when the samplers list is empty', () => {
-    const composite = createSdkSampler([]);
+test('createSdkTraceSampler - samples when the samplers list is empty', () => {
+    const composite = createSdkTraceSampler([]);
 
     // @ts-expect-error -- partial args for testing
     const result = composite.shouldSample(...sampleArgs);
@@ -36,12 +39,12 @@ test('createSdkSampler - samples when the samplers list is empty', () => {
     mock.reset();
 });
 
-test('createSdkSampler - samples when every child returns record and sampled', () => {
+test('createSdkTraceSampler - samples when every child returns record and sampled', () => {
     const samplers = [
         createSamplerMock(RECORD_AND_SAMPLED),
         createSamplerMock(RECORD_AND_SAMPLED),
     ];
-    const composite = createSdkSampler(samplers);
+    const composite = createSdkTraceSampler(samplers);
 
     // @ts-expect-error -- partial args for testing
     const result = composite.shouldSample(...sampleArgs);
@@ -54,9 +57,9 @@ test('createSdkSampler - samples when every child returns record and sampled', (
     mock.reset();
 });
 
-test('createSdkSampler - samples when children return non-not-record decisions', () => {
+test('createSdkTraceSampler - samples when children return non-not-record decisions', () => {
     const samplers = [createSamplerMock(RECORD), createSamplerMock(RECORD)];
-    const composite = createSdkSampler(samplers);
+    const composite = createSdkTraceSampler(samplers);
 
     // @ts-expect-error -- partial args for testing
     const result = composite.shouldSample(...sampleArgs);
@@ -65,13 +68,13 @@ test('createSdkSampler - samples when children return non-not-record decisions',
     mock.reset();
 });
 
-test('createSdkSampler - does not sample when any child returns not record', () => {
+test('createSdkTraceSampler - does not sample when any child returns not record', () => {
     const samplers = [
         createSamplerMock(RECORD_AND_SAMPLED),
         createSamplerMock(NOT_RECORD),
         createSamplerMock(RECORD_AND_SAMPLED),
     ];
-    const composite = createSdkSampler(samplers);
+    const composite = createSdkTraceSampler(samplers);
 
     // @ts-expect-error -- partial args for testing
     const result = composite.shouldSample(...sampleArgs);
@@ -88,9 +91,9 @@ test('createSdkSampler - does not sample when any child returns not record', () 
     mock.reset();
 });
 
-test('createSdkSampler - forwards shouldSample arguments to each child', () => {
+test('createSdkTraceSampler - forwards shouldSample arguments to each child', () => {
     const samplers = [createSamplerMock(), createSamplerMock()];
-    const composite = createSdkSampler(samplers);
+    const composite = createSdkTraceSampler(samplers);
     const [context, traceId, spanName, spanKind, attributes, links] =
         sampleArgs;
 
@@ -118,10 +121,10 @@ test('createSdkSampler - forwards shouldSample arguments to each child', () => {
     mock.reset();
 });
 
-test('createSdkSampler - uses the live samplers array reference', () => {
+test('createSdkTraceSampler - uses the live samplers array reference', () => {
     /** @type {import('@opentelemetry/sdk-trace').Sampler[]} */
     const samplers = [];
-    const composite = createSdkSampler(samplers);
+    const composite = createSdkTraceSampler(samplers);
     const added = createSamplerMock(NOT_RECORD);
     samplers.push(added);
 
@@ -129,6 +132,89 @@ test('createSdkSampler - uses the live samplers array reference', () => {
     const result = composite.shouldSample(...sampleArgs);
 
     assert.strictEqual(result.decision, NOT_RECORD);
+    assert.strictEqual(added.shouldSample.mock.callCount(), 1);
+
+    mock.reset();
+});
+
+/** @type {import('@opentelemetry/api').LogRecord} */
+const sampleLogRecord = {
+    eventName: 'test.event',
+    attributes: {k: 'v'},
+};
+
+/**
+ * @param {boolean} sampled
+ * @returns {import('../../lib/sdk/sampler.js').LogSampler}
+ */
+function createLogSamplerMock(sampled = true) {
+    return {
+        shouldSample: mock.fn(() => sampled),
+    };
+}
+
+test('createSdkLogSampler - samples when the samplers list is empty', () => {
+    const composite = createSdkLogSampler([]);
+
+    assert.strictEqual(composite.shouldSample(sampleLogRecord), true);
+    mock.reset();
+});
+
+test('createSdkLogSampler - samples when every child returns true', () => {
+    const samplers = [createLogSamplerMock(true), createLogSamplerMock(true)];
+    const composite = createSdkLogSampler(samplers);
+
+    assert.strictEqual(composite.shouldSample(sampleLogRecord), true);
+    for (const s of samplers) {
+        assert.strictEqual(s.shouldSample.mock.callCount(), 1);
+    }
+
+    mock.reset();
+});
+
+test('createSdkLogSampler - does not sample when any child returns false', () => {
+    const samplers = [
+        createLogSamplerMock(true),
+        createLogSamplerMock(false),
+        createLogSamplerMock(true),
+    ];
+    const composite = createSdkLogSampler(samplers);
+
+    assert.strictEqual(composite.shouldSample(sampleLogRecord), false);
+    assert.strictEqual(samplers[0].shouldSample.mock.callCount(), 1);
+    assert.strictEqual(samplers[1].shouldSample.mock.callCount(), 1);
+    assert.strictEqual(
+        samplers[2].shouldSample.mock.callCount(),
+        0,
+        'stops after the first false decision'
+    );
+
+    mock.reset();
+});
+
+test('createSdkLogSampler - forwards shouldSample arguments to each child', () => {
+    const samplers = [createLogSamplerMock(), createLogSamplerMock()];
+    const composite = createSdkLogSampler(samplers);
+
+    composite.shouldSample(sampleLogRecord);
+
+    for (const s of samplers) {
+        assert.deepStrictEqual(s.shouldSample.mock.calls[0].arguments, [
+            sampleLogRecord,
+        ]);
+    }
+
+    mock.reset();
+});
+
+test('createSdkLogSampler - uses the live samplers array reference', () => {
+    /** @type {import('../../lib/sdk/sampler.js').LogSampler[]} */
+    const samplers = [];
+    const composite = createSdkLogSampler(samplers);
+    const added = createLogSamplerMock(false);
+    samplers.push(added);
+
+    assert.strictEqual(composite.shouldSample(sampleLogRecord), false);
     assert.strictEqual(added.shouldSample.mock.callCount(), 1);
 
     mock.reset();
