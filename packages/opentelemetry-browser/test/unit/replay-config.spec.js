@@ -124,6 +124,32 @@ test('resolveRrwebRecordOptions passes blockClass and ignoreClass', () => {
     });
 });
 
+test('resolveRrwebRecordOptions defaults password masking when maskAllInputs is false', () => {
+    const privacy = normalizeReplayConfig({
+        privacy: {
+            maskAllInputs: false,
+            maskInputOptions: {email: true},
+        },
+    }).privacy;
+    assert.deepStrictEqual(
+        resolveRrwebRecordOptions(privacy).maskInputOptions,
+        {password: true, email: true}
+    );
+});
+
+test('resolveRrwebRecordOptions allows overriding password mask when maskAllInputs is false', () => {
+    const privacy = normalizeReplayConfig({
+        privacy: {
+            maskAllInputs: false,
+            maskInputOptions: {password: false, email: true},
+        },
+    }).privacy;
+    assert.deepStrictEqual(
+        resolveRrwebRecordOptions(privacy).maskInputOptions,
+        {password: false, email: true}
+    );
+});
+
 /**
  * @param {import('node:test').TestContext} t
  */

@@ -106,7 +106,10 @@ export function resolveRrwebRecordOptions(privacy) {
         options.ignoreClass = privacy.ignoreClass;
     }
     if (privacy.maskInputOptions) {
-        options.maskInputOptions = privacy.maskInputOptions;
+        options.maskInputOptions =
+            privacy.maskAllInputs === false
+                ? {password: true, ...privacy.maskInputOptions}
+                : privacy.maskInputOptions;
     }
     return options;
 }
