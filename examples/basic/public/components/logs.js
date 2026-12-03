@@ -25,8 +25,8 @@ const template = `
 export function Component(target) {
     function getLogger(name) {
         const API_MAJOR = 1; // TODO: check when update the major version
-        const otelApiSymbol = Symbol.for('io.opentelemetry.js.api.logs');
-        const loggerProvider = globalThis[otelApiSymbol]?.(API_MAJOR);
+        const otelApiSymbol = Symbol.for(`opentelemetry.js.api.${API_MAJOR}`);
+        const loggerProvider = globalThis[otelApiSymbol].logs;
         return loggerProvider?.getLogger(name);
     }
 

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {diag, DiagLogLevel, logs, trace} from '@opentelemetry/api';
+import {diag, DiagLogLevel} from '@opentelemetry/api';
 import {startLogsSdk} from '@opentelemetry/browser-sdk/logs';
 import {startTracesSdk} from '@opentelemetry/browser-sdk/traces';
 
@@ -21,21 +21,17 @@ import {WebVitalsInstrumentation} from '@opentelemetry/browser-instrumentation/e
 import {AsyncApisContextManager} from './context.js';
 import {createLogger} from './logging.js';
 import {detectResource} from './detector.js';
-import {
-    ATTR_SESSION_ID,
-    ATTR_SESSION_PREVIOUS_ID,
-    EVENT_SESSION_START,
-} from './semconv.js';
-import {
-    createSessionApi,
-    createSessionManager,
-    resolveActivityEvents,
-    SessionLogRecordProcessor,
-    SessionSpanProcessor,
-    trackUserActivity,
-} from './session.js';
+import {createSessionApi} from './session/api.js';
 import {isValidArray, resolveExportUrls} from './utils.js';
-import {EDOT_VERSION, OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
+import {OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
+import {createSdkFeatures} from './sdk/features.js';
+import {registerSdkComponents} from './sdk/register-components.js';
+import {createSdkLogSampler, createSdkTraceSampler} from './sdk/sampler.js';
+import {
+    createSdkLogRecordProcessor,
+    createSdkSpanProcessor,
+} from './sdk/processors.js';
+import {patchLoggerEmit} from './sdk/logger-patch.js';
 
 /**
  * @typedef {{
@@ -67,7 +63,7 @@ import {EDOT_VERSION, OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
  * Configuration properties that are only in EDOT
  * @typedef {Object} EdotConfig
  * @property {Partial<InstrumentationsConfigMap>} [instrumentations]
- * @property {import('./session.js').SessionConfig} [session]
+ * @property {import('./session/config.js').SessionConfig} [session]
  * @property {Array<string | RegExp>} [ignoreFetchUrls]
  * @property {Array<keyof InstrumentationsConfigMap>} [disableInstrumentations]
  */
@@ -75,14 +71,12 @@ import {EDOT_VERSION, OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
  * @typedef {SdkConfig & EdotConfig} BrowserSdkConfiguration
  */
 
-const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
-
 /**
  * @typedef {Object} BrowserSdk
  * @property {() => Promise<void>} shutdown
- * @property {import('./session.js').SessionApi['getSession']} getSession
- * @property {import('./session.js').SessionApi['observe']} observe
- * @property {import('./session.js').SessionApi['endSession']} endSession
+ * @property {import('./session/api.js').SessionApi['getSession']} getSession
+ * @property {import('./session/api.js').SessionApi['observe']} observe
+ * @property {import('./session/api.js').SessionApi['endSession']} endSession
  */
 
 /**
@@ -92,11 +86,13 @@ const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
 const instrumentationDocsUrl = (version) =>
     `https://github.com/open-telemetry/opentelemetry-browser/tree/browser-instrumentation-v${version}/packages/instrumentation#readme`;
 
+const NOOP_SESSION_API = createSessionApi(() => undefined);
+
 // SDK returned when invalid config or some error happens at start
 /** @type {BrowserSdk} */
 const NOOP_SDK = {
     shutdown: () => Promise.resolve(),
-    ...createSessionApi(undefined),
+    ...NOOP_SESSION_API,
 };
 
 // To control multiple calls to `startBrowserSdk`
@@ -178,48 +174,11 @@ export function startBrowserSdk(cfg = {}) {
     // we could get rid of this
     diag.disable();
 
-    const edotLogger = logs.getLogger(EDOT_SCOPE_NAME, EDOT_VERSION);
-    const sessionManager = createSessionManager(config.session);
-    sessionManager?.addObserver({
-        onSessionStarted(session) {
-            // Tabs sharing the session are told too, only its creator reports it
-            if (!session.sampled || !sessionManager.isCreatedHere(session.id)) {
-                return;
-            }
-            /** @type {import('@opentelemetry/api').Attributes} */
-            const attributes = {[ATTR_SESSION_ID]: session.id};
-            if (session.previousId) {
-                attributes[ATTR_SESSION_PREVIOUS_ID] = session.previousId;
-            }
-            edotLogger.emit({
-                eventName: EVENT_SESSION_START,
-                attributes,
-            });
-        },
-    });
-
+    /** @type {import('@opentelemetry/sdk-trace').SpanProcessor[]} */
     const spanProcessors = [];
-    // By default the Span sampler is allways on
-    /** @type {(...args: any[]) => import('@opentelemetry/sdk-trace').SamplingResult} */
-    let shouldSample = () => ({decision: 2});
-
-    // Some of the traces configuration depend if we can provide sessions. If so:
-    // - add a processor to append session attributes
-    // - span sampling is decided by the session sampling
-    if (sessionManager) {
-        spanProcessors.push(
-            new SessionSpanProcessor({
-                manager: sessionManager,
-            })
-        );
-        shouldSample = () => {
-            const session = sessionManager.getSession();
-            const isSampled = session
-                ? session.sampled
-                : sessionManager.exportsWithoutSession();
-            return {decision: isSampled ? 2 : 0};
-        };
-    }
+    // Base state is one Sampler always on
+    /** @type {import('@opentelemetry/sdk-trace').Sampler[]} */
+    const traceSamplers = [{shouldSample: () => ({decision: 2})}];
 
     // NOTE: export payloads can be seen in DevTools network tab in JSON format
     // so IMHO it would be redundant to use console exporters in traces signal
@@ -227,72 +186,53 @@ export function startBrowserSdk(cfg = {}) {
         logLevel,
         resourceAttributes,
         contextManager: AsyncApisContextManager.enable(),
-        processors: spanProcessors,
-        sampler: {shouldSample},
+        processors: [createSdkSpanProcessor(spanProcessors)],
+        sampler: createSdkTraceSampler(traceSamplers),
         exportConfig: {
             url: tracesUrl,
             headers: config.exportConfig.headers,
         },
     });
-    // this will be used later for instrumentations
-    const tracerProvider = trace.getTracerProvider();
 
+    /** @type {import('@opentelemetry/sdk-logs').LogRecordProcessor[]} */
     const logProcessors = [];
-    // Some of the logs configuration depend if we can provide sessions. If so:
-    // - add a processor to append session attributes
-    // - add a configurator to enable/disable when session is sampled or not
-    if (sessionManager) {
-        logProcessors.push(
-            new SessionLogRecordProcessor({
-                manager: sessionManager,
-            })
-        );
-    }
+    /** @type {import('./sdk/sampler.js').LogSampler[]} */
+    const logSamplers = [{shouldSample: () => true}];
+    const sdkLogSampler = createSdkLogSampler(logSamplers);
+
     const logsSdk = startLogsSdk({
         logLevel,
         resourceAttributes,
-        processors: logProcessors,
+        processors: [createSdkLogRecordProcessor(logProcessors)],
         exportConfig: {
             url: logsUrl,
             headers: config.exportConfig.headers,
         },
     });
-    // this will be used later for instrumentations
-    const loggerProvider = logs.getLoggerProvider();
 
-    // Maybe a better way to control the loggers would be to provide a `LoggerConfigurator`
-    // but the `startLogsSdk` function does not offer the option to pass it through.
-    // Solution for now is to wrap the `getLogger` method and patch the `enabled` method
-    // so is aware of the session when called.
-    if (sessionManager) {
-        const loggers = new WeakSet();
-        const loggerFn = loggerProvider.getLogger;
-        loggerProvider.getLogger = function (name, version, options) {
-            const logger = loggerFn.call(this, name, version, options);
-            if (loggers.has(logger)) {
-                return logger;
-            }
+    // We might want to sample logs but there is no options in upstream yet
+    // Example: EDOT sessio sampling decides if signals should be exported
+    const restoreLoggerProvider = patchLoggerEmit(sdkLogSampler);
 
-            logger.enabled = function () {
-                const session = sessionManager.getSession();
-                return session
-                    ? session.sampled
-                    : sessionManager.exportsWithoutSession();
-            };
-            loggers.add(logger);
-            return logger;
-        };
+    const features = createSdkFeatures(config);
+    const sessionsFeature = features.features.find(
+        (f) => f.name === 'sessions'
+    );
+    /** @type {import('./session/api.js').SessionApi} */
+    const sessionApi = sessionsFeature?.api ?? NOOP_SESSION_API;
+
+    const componentRegistries = {
+        traceSamplers,
+        spanProcessors,
+        logSamplers,
+        logProcessors,
+    };
+    for (const feature of features.features) {
+        registerSdkComponents(feature.components, componentRegistries);
     }
-
-    // Start eagerly so `session.start` is emitted on load rather than with
-    // the first piece of telemetry.
-    sessionManager?.start();
-    const stopActivityTracking =
-        sessionManager &&
-        trackUserActivity(
-            sessionManager,
-            resolveActivityEvents(config.session)
-        );
+    for (const feature of features.features) {
+        feature.start();
+    }
 
     // NOTE: metrics is different in semantics. depending on the user's inent:
     // - there could be metrics that outlive session limits
@@ -406,15 +346,15 @@ export function startBrowserSdk(cfg = {}) {
     sdkStarted = true;
 
     return {
-        ...createSessionApi(sessionManager),
+        ...sessionApi,
         shutdown() {
-            stopActivityTracking?.();
-            sessionManager?.shutdown();
+            features.shutdown();
             instrEntries.forEach((e) => e.instr.disable());
             return Promise.allSettled([
                 tracesSdk.shutdown(),
                 logsSdk.shutdown(),
             ]).then((results) => {
+                restoreLoggerProvider();
                 for (const res of results) {
                     if (res.status === 'rejected') {
                         diag.warn(

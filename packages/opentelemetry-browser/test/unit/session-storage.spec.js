@@ -12,7 +12,13 @@ import {
     SessionStore,
     TAB_STORAGE_KEY,
 } from '../../lib/session/storage.js';
-import {MemoryStorage, UUID_V4} from './session-utils.js';
+import {
+    installUnitTestGlobals,
+    MemoryStorage,
+    UUID_V4,
+} from './session-utils.js';
+
+installUnitTestGlobals();
 
 /** @returns {import('../../lib/session/state.js').SessionState} */
 const session = (id = 'a') => ({

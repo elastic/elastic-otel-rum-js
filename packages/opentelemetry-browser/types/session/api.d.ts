@@ -18,10 +18,10 @@
 /**
  * Public session API. A no-op when sessions are unavailable so callers
  * don't need to check.
- * @param {SessionManager | undefined} manager
+ * @param {()=> SessionManager | undefined} resolveManager
  * @returns {SessionApi}
  */
-export function createSessionApi(manager: SessionManager | undefined): SessionApi;
+export function createSessionApi(resolveManager: () => SessionManager | undefined): SessionApi;
 export type SessionManager = import("./manager.js").SessionManager;
 export type SessionInfo = import("./state.js").SessionInfo;
 export type SessionEvents = {

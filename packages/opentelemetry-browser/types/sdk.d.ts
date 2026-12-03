@@ -43,8 +43,8 @@ export type EdotConfig = {
 export type BrowserSdkConfiguration = SdkConfig & EdotConfig;
 export type BrowserSdk = {
     shutdown: () => Promise<void>;
-    getSession: import("./session.js").SessionApi["getSession"];
-    observe: import("./session.js").SessionApi["observe"];
-    endSession: import("./session.js").SessionApi["endSession"];
+    getSession: import("./session/api.js").SessionApi["getSession"];
+    observe: import("./session/api.js").SessionApi["observe"];
+    endSession: import("./session/api.js").SessionApi["endSession"];
 };
 export type DefaultConfigProps = "logLevel" | "serviceName" | "resourceAttributes" | "exportConfig";

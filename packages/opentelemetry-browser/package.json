@@ -51,7 +51,9 @@
     "lint:types": "rm -rf build/lint-types && tsc --outDir build/lint-types && diff -ur types build/lint-types && rm -rf build/lint-types",
     "lint:fix": "eslint --fix . && (cd ../../; prettier --list-different --write $npm_config_local_prefix)",
     "lint:ci": " npm run lint:licenses && npm run lint:version && npm run lint:types # eslint/prettier ran in repo root",
-    "test:smoke": "npm run build && cp build/* ./test/smoke/assets && playwright test",
+    "test:smoke:build": "npm run build && cp build/* ./test/smoke/assets",
+    "test:smoke:debug": "npm run test:smoke:build && node ./test/smoke/server.js",
+    "test:smoke": "npm run test:smoke:build && playwright test",
     "test:unit": "node --test test/unit/*.spec.js",
     "report:bundle-size": "node ../../scripts/report-bundle-size.js build/elastic-otel-browser.js build/elastic-otel-browser.min.js",
     "test:bundle": "set -e; for d in ./test/bundle/*/; do (cd \"$d\" && npm run test:bundle); done"
