@@ -83,7 +83,7 @@ test('createSessionFeature - exposes session trace and log components', (t) => {
     const feature = createSessionFeature({sampleRate: 1});
     t.after(() => feature.shutdown());
 
-    assert.strictEqual(feature.name, 'sessions');
+    assert.strictEqual(feature.name, 'session');
 
     assert.ok(feature.components.traces?.sampler);
     assert.strictEqual(feature.components.traces?.processors?.length, 1);

@@ -85,7 +85,7 @@ export function createSessionFeature(config) {
     }
 
     return {
-        name: 'sessions',
+        name: 'session',
         api: createSessionApi(() => sessionManager),
         components,
         start: function () {

@@ -26,7 +26,7 @@
  * Pluggable browser SDK feature (session, future metrics, etc.).
  * @template {FeatureApi} ApiType
  * @typedef {Object} SdkFeature
- * @property {string} name stable feature identifier (e.g. `"sessions"`)
+ * @property {string} name stable feature identifier (e.g. `"session"`)
  * @property {ApiType} api public API to be exposed in the returned SDK
  * @property {SdkComponents} components trace/log samplers and processors wired into the SDK
  * @property {() => void} start

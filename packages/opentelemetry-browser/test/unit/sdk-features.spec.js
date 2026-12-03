@@ -20,7 +20,7 @@ function clearWebStorage() {
  * @param {import('../../lib/sdk/features.js').SdkFeatureBundle} bundle
  */
 function getSessionsFeature(bundle) {
-    return bundle.features.find((f) => f.name === 'sessions');
+    return bundle.features.find((f) => f.name === 'session');
 }
 
 /**
@@ -35,7 +35,7 @@ test('createSdkFeatures - registers user-identity before sessions', () => {
 
     assert.strictEqual(features.features.length, 2);
     assert.strictEqual(features.features[0].name, 'user-identity');
-    assert.strictEqual(features.features[1].name, 'sessions');
+    assert.strictEqual(features.features[1].name, 'session');
 
     /** @type {import('../../lib/sdk/features.js').AnySdkFeature} */
     // @ts-expect-error - we check for `undefined` in the assertions below
@@ -51,7 +51,7 @@ test('createSdkFeatures - registers user-identity before sessions', () => {
     // @ts-expect-error - we check for `undefined` in the assertions below
     const session = getSessionsFeature(features);
     assert.ok(session);
-    assert.strictEqual(session.name, 'sessions');
+    assert.strictEqual(session.name, 'session');
     assert.ok(session.components.traces?.sampler);
     assert.strictEqual(typeof session.start, 'function');
     assert.strictEqual(typeof session.shutdown, 'function');

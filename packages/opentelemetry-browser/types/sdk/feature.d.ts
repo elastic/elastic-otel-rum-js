@@ -30,7 +30,7 @@ export type FeatureApi = Record<string, (...args: any[]) => any>;
  */
 export type SdkFeature<ApiType extends FeatureApi> = {
     /**
-     * stable feature identifier (e.g. `"sessions"`)
+     * stable feature identifier (e.g. `"session"`)
      */
     name: string;
     /**
