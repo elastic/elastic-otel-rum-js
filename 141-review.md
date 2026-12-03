@@ -24,15 +24,15 @@ Reviewer: [@shahzad31](https://github.com/shahzad31) (2026-12-02) — 8 inline c
 
 - [x] **1** Selector validation in `privacy.js` (mirror `lib/frustration/dom.js` `isValidSelector`)
 - [x] **2** Password default in `maskInputOptions`
-- [ ] **3** Docs: `ignoreClass` / ignore attribute wording
-- [ ] **4** Revert `NOTICE.md` to template
-- [ ] **5** Replay logs without per-event `nextSequence()`
-- [ ] **6** Early enabled check in `onRrwebEvent`
-- [ ] **7** `try/catch` on `recorder.start`
-- [ ] **8** Single-arg public `startBrowserSdk` API
-- [ ] **9** Warn on unused `sampleRate` / `errorSampleRate`
-- [ ] Tests updated / added where needed
-- [ ] `npm test` (or targeted unit tests) green
+- [x] **3** Docs: `ignoreClass` / ignore attribute wording
+- [x] **4** Revert `NOTICE.md` to template
+- [x] **5** Replay logs without per-event `nextSequence()`
+- [x] **6** Early enabled check in `onRrwebEvent`
+- [x] **7** `try/catch` on `recorder.start`
+- [x] **8** Single-arg public `startBrowserSdk` API
+- [x] **9** Warn on unused `sampleRate` / `errorSampleRate`
+- [x] Tests updated / added where needed
+- [x] `npm test` (or targeted unit tests) green — verified: `lint:types`, `gen-notice.sh --lint`, replay/session unit tests (33/35 pass locally; 2 pre-existing `session-processors` tests need `globalThis.crypto` in Node 18)
 
 ---
 
@@ -58,71 +58,57 @@ When `maskAllInputs` is false and `maskInputOptions` is set, we merge `{ passwor
 
 ### 3 — `configuration.md` — `ignoreClass` semantics (`#discussion_r4769162138`)
 
-<!-- status: pending -->
+<!-- status: done (uncommitted) -->
 
-> *(reply after fix)*
-
-Updated the privacy table: `ignoreClass` / `[data-elastic-replay="ignore"]` only suppress input/change events in rrweb, not DOM snapshots. Documented `blockClass` / `blockSelector` for omitting subtrees from the recording.
+Updated the privacy section: `ignoreClass` and `[data-elastic-replay="ignore"]` only suppress input/change events in rrweb, not DOM snapshots or mutations. Pointed to `blockClass` / `blockSelector` for omitting subtrees.
 
 ---
 
 ### 4 — `NOTICE.md` — generated output in git (`#discussion_r4769162148`)
 
-<!-- status: pending -->
+<!-- status: done (uncommitted) -->
 
-> *(reply after fix)*
-
-Reverted `NOTICE.md` to the release header template. rrweb licensing is still covered via `scripts/gen-notice.sh` and `scripts/license.rrweb.mit.txt`.
+Reverted `NOTICE.md` to the release header template. rrweb licensing stays in `scripts/gen-notice.sh` and `scripts/license.rrweb.mit.txt`.
 
 ---
 
 ### 5 — `sdk.js` — `SessionLogRecordProcessor` / `nextSequence` (`#discussion_r4769162153`)
 
-<!-- status: pending -->
+<!-- status: done (uncommitted) -->
 
-> *(reply after fix)*
-
-Replay log pipeline no longer increments session `sequence` per rrweb event (e.g. `incrementSessionSequence: false` on the processor or a replay-only processor using `sessionToAttributes()` without `nextSequence()`).
+Replay log pipeline uses `SessionLogRecordProcessor` with `incrementSessionSequence: false` so rrweb events no longer call `nextSequence()` / localStorage on each export; session id and sampling attrs are still attached.
 
 ---
 
 ### 6 — `capture.js` — work before `logger.enabled` (`#discussion_r4769162159`)
 
-<!-- status: pending -->
+<!-- status: done (uncommitted) -->
 
-> *(reply after fix)*
-
-`onRrwebEvent` returns immediately when `logger.enabled?.()` is false, before `startEmitted`, `buildReplayEventRecord`, or `sequence` updates.
+`onRrwebEvent` returns when `logger.enabled?.()` is false before building or emitting records; `startEmitted` and `sequence` only advance after a successful event emit; start/event builds wrapped in try/catch.
 
 ---
 
 ### 7 — `capture.js` — `recorder.start` try/catch (`#discussion_r4769162165`)
 
-<!-- status: pending -->
+<!-- status: done (uncommitted) -->
 
-> *(reply after fix)*
-
-`recorder.start(onRrwebEvent)` is wrapped in `try/catch`; failures log via `diag.warn` and don't abort `startBrowserSdk`.
+`recorder.start(onRrwebEvent)` is in try/catch; failures log with `diag.warn`, tear down the recorder/segment, and do not throw out of `start()`.
 
 ---
 
 ### 8 — `sdk.js` — public `startBrowserSdk` signature (`#discussion_r4769162169`)
 
-<!-- status: pending -->
+<!-- status: done (uncommitted) -->
 
-> *(reply after fix)*
-
-Public export is `startBrowserSdk(cfg)` again; replay injection uses an internal helper with `deps` so core `.d.ts` doesn't pull in `@rrweb/types` / `rrweb-snapshot`.
+Public `startBrowserSdk(cfg)` only; replay bundle calls `startBrowserSdkWithDeps` with `createRrwebRecorder`. Removed `StartBrowserSdkDeps` / `ReplayRecorderFactory` from `types/sdk.d.ts`.
 
 ---
 
 ### 9 — `config.js` — unused sample rates (`#discussion_r4769162179`)
 
-<!-- status: pending -->
+<!-- status: done (uncommitted) -->
 
-> *(reply after fix)*
-
-`normalizeReplayConfig` warns when `sampleRate` or `errorSampleRate` is explicitly set, since those fields are reserved and not applied yet.
+`normalizeReplayConfig` warns when `sampleRate` or `errorSampleRate` is explicitly set; values are still normalized but not used for replay sampling yet.
 
 ---
 

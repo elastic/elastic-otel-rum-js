@@ -94,9 +94,9 @@ test('SessionLogRecorsProcessor - should add session attributes', () => {
 });
 
 test('SessionLogRecordProcessor - should skip nextSequence when disabled', () => {
-    const id = generateUUID();
+    const id = 'session-replay';
     const session = {id, sampled: true, samplingRate: 1};
-    const tabId = generateUUID();
+    const tabId = 'tab-replay';
     const managerMock = {
         getSession: mock.fn(() => session),
         getTabId: mock.fn(() => tabId),
