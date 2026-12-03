@@ -103,28 +103,39 @@ export function createReplayCapture({
         if (!segmentId) {
             return;
         }
+        if (logger.enabled?.() === false) {
+            return;
+        }
         const observedMs = Date.now();
         if (!startEmitted) {
-            startEmitted = true;
+            try {
+                emitReplayRecord(
+                    logger,
+                    buildReplayStartRecord({
+                        segmentId,
+                        timestampMs: event.timestamp,
+                        observedMs,
+                    })
+                );
+                startEmitted = true;
+            } catch (err) {
+                diag.warn(`Failed to build or emit replay start: ${err}`);
+            }
+        }
+        try {
             emitReplayRecord(
                 logger,
-                buildReplayStartRecord({
+                buildReplayEventRecord({
                     segmentId,
-                    timestampMs: event.timestamp,
+                    sequence,
+                    event,
                     observedMs,
                 })
             );
+            sequence += 1;
+        } catch (err) {
+            diag.warn(`Failed to build or emit replay event: ${err}`);
         }
-        emitReplayRecord(
-            logger,
-            buildReplayEventRecord({
-                segmentId,
-                sequence,
-                event,
-                observedMs,
-            })
-        );
-        sequence += 1;
     };
 
     return {

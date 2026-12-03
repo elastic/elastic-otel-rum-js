@@ -245,6 +245,35 @@ test('createReplayCapture emits start then events with monotonic sequence', () =
     assert.strictEqual(second.timestamp, event1.timestamp);
 });
 
+test('createReplayCapture defers start until the logger is enabled', () => {
+    const logger = mockLogger();
+    const recorder = mockRecorderFactory();
+    const config = normalizeReplayConfig({enabled: true});
+    let sampled = true;
+    const capture = createReplayCapture({
+        config,
+        recorderFactory: recorder.factory,
+        sessionManager: /** @type {any} */ ({
+            getSession: () => ({id: 's', sampled, samplingRate: 1}),
+            exportsWithoutSession: () => false,
+        }),
+        replayLogsSdk: /** @type {any} */ (mockReplayLogsSdk(logger)),
+    });
+    capture.start();
+    sampled = false;
+    recorder.emitEvent({type: 4, timestamp: 1_000, data: {href: '/'}});
+    assert.strictEqual(logger.emits.length, 0);
+    sampled = true;
+    recorder.emitEvent({type: 3, timestamp: 1_001, data: {source: 1}});
+    assert.strictEqual(logger.emits.length, 2);
+    assert.strictEqual(logger.emits[0].eventName, EVENT_REPLAY_START);
+    assert.strictEqual(logger.emits[1].eventName, EVENT_REPLAY_EVENT);
+    assert.strictEqual(
+        requireAttributes(logger.emits[1])[ATTR_REPLAY_SEQUENCE],
+        0
+    );
+});
+
 test('createReplayCapture does not emit after session becomes unsampled', () => {
     const logger = mockLogger();
     const recorder = mockRecorderFactory();
