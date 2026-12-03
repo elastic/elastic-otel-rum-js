@@ -21,11 +21,11 @@ import {createUserIdentityFeature} from '../user-identity/feature.js';
 export function createSdkFeatures(config) {
     /** @type {Record<string, (config: any) => AnySdkFeature>} */
     const featuresMap = {
-        'user-identity':  createUserIdentityFeature,
-        'session': createSessionFeature,
+        'user-identity': createUserIdentityFeature,
+        session: createSessionFeature,
         // NOTE: add here other features
     };
-    
+
     /** @type {AnySdkFeature[]} */
     const features = Object.entries(featuresMap).map(([name, factory]) => {
         // @ts-expect-error - TS types name as stirng and not a key of the object
