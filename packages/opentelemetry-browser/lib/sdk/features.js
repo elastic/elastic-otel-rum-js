@@ -5,7 +5,6 @@
 
 import {createSessionFeature} from '../session/feature.js';
 import {createUserIdentityFeature} from '../user-identity/feature.js';
-import {resolveFeatureConfig} from './feature-config.js';
 
 /** @typedef {import('./feature.js').SdkFeature<any>} AnySdkFeature */
 
@@ -20,15 +19,17 @@ import {resolveFeatureConfig} from './feature-config.js';
  * @returns {SdkFeatureBundle}
  */
 export function createSdkFeatures(config) {
-    const sessionConfig =
-        /** @type {import('../session/config.js').SessionConfig | undefined} */ (
-            resolveFeatureConfig('sessions', config)
-        );
+    /** @type {Record<string, (config: any) => AnySdkFeature>} */
+    const featuresMap = {
+        'user-identity':  createUserIdentityFeature,
+        'session': createSessionFeature,
+    }
+    
     /** @type {AnySdkFeature[]} */
-    const features = [
-        createUserIdentityFeature(),
-        createSessionFeature(sessionConfig),
-    ];
+    const features = Object.entries(featuresMap).map(([name, factory]) => {
+        // @ts-expect-error - TS types name as stirng and not a key of the object
+        return factory(config[name]);
+    });
 
     return {
         features,
