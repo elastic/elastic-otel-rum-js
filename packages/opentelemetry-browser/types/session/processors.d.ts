@@ -51,5 +51,8 @@ export type SessionSpanProcessorOptions = {
 export type LogRecordProcessor = import("@opentelemetry/sdk-logs").LogRecordProcessor;
 export type SessionLogRecordProcessorOptions = {
     manager: SessionManager;
-    incrementSessionSequence?: boolean;
+    /**
+     * defaults to `true`; set `false` for high-volume log pipelines such as replay
+     */
+    incrementSessionSequence?: boolean | undefined;
 };

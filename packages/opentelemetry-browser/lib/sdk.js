@@ -58,8 +58,6 @@ import {resolveReplayConfig} from './replay/config.js';
 import {isValidArray, resolveExportUrls} from './utils.js';
 import {EDOT_VERSION, OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
 
-/** @typedef {import('./replay/capture.js').ReplayRecorderFactory} ReplayRecorderFactory */
-
 /**
  * @typedef {{
  *  "document-load": import('@opentelemetry/browser-instrumentation/experimental/document-load').DocumentLoadInstrumentationConfig;
@@ -103,7 +101,7 @@ import {EDOT_VERSION, OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
 
 /**
  * @typedef {Object} StartBrowserSdkDeps
- * @property {ReplayRecorderFactory} [recorderFactory] injected by the replay bundle; not public configuration
+ * @property {(recordOptions: object) => import('./replay/capture.js').ReplayRecorder} [recorderFactory] injected by the replay bundle; not public configuration
  */
 
 const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
@@ -158,11 +156,19 @@ const defaultConfig = {
 };
 
 /**
+ * @param {BrowserSdkConfiguration} [cfg]
+ * @returns {BrowserSdk}
+ */
+export function startBrowserSdk(cfg = {}) {
+    return startBrowserSdkWithDeps(cfg, {});
+}
+
+/**
  * @param {BrowserSdkConfiguration} cfg
  * @param {StartBrowserSdkDeps} [deps]
  * @returns {BrowserSdk}
  */
-export function startBrowserSdk(cfg = {}, deps = {}) {
+export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
     if (sdkStarted || cfg.disabled) {
         return NOOP_SDK;
     }

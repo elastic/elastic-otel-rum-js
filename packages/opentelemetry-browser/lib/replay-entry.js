@@ -3,21 +3,18 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {startBrowserSdk as startBrowserSdkCore} from './sdk.js';
+import {startBrowserSdkWithDeps} from './sdk.js';
 import {createRrwebRecorder} from './replay/rrweb-recorder.js';
 
 /** @typedef {import('./sdk.js').BrowserSdkConfiguration} BrowserSdkConfiguration */
 /** @typedef {import('./sdk.js').BrowserSdk} BrowserSdk */
-/** @typedef {import('./sdk.js').StartBrowserSdkDeps} StartBrowserSdkDeps */
 
 /**
- * @param {BrowserSdkConfiguration} cfg
- * @param {StartBrowserSdkDeps} [deps]
+ * @param {BrowserSdkConfiguration} [cfg]
  * @returns {BrowserSdk}
  */
-export function startBrowserSdk(cfg = {}, deps = {}) {
-    return startBrowserSdkCore(cfg, {
-        ...deps,
-        recorderFactory: deps.recorderFactory ?? createRrwebRecorder,
+export function startBrowserSdk(cfg = {}) {
+    return startBrowserSdkWithDeps(cfg, {
+        recorderFactory: createRrwebRecorder,
     });
 }

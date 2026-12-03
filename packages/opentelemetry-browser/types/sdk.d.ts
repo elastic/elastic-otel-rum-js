@@ -1,10 +1,14 @@
 /**
+ * @param {BrowserSdkConfiguration} [cfg]
+ * @returns {BrowserSdk}
+ */
+export function startBrowserSdk(cfg?: BrowserSdkConfiguration): BrowserSdk;
+/**
  * @param {BrowserSdkConfiguration} cfg
  * @param {StartBrowserSdkDeps} [deps]
  * @returns {BrowserSdk}
  */
-export function startBrowserSdk(cfg?: BrowserSdkConfiguration, deps?: StartBrowserSdkDeps): BrowserSdk;
-export type ReplayRecorderFactory = import("./replay/capture.js").ReplayRecorderFactory;
+export function startBrowserSdkWithDeps(cfg?: BrowserSdkConfiguration, deps?: StartBrowserSdkDeps): BrowserSdk;
 export type InstrumentationsConfigMap = {
     "document-load": import("@opentelemetry/browser-instrumentation/experimental/document-load").DocumentLoadInstrumentationConfig;
     "long-animation-frame": import("@opentelemetry/browser-instrumentation/experimental/long-animation-frame").LongAnimationFrameInstrumentationConfig;
@@ -50,7 +54,7 @@ export type StartBrowserSdkDeps = {
     /**
      * injected by the replay bundle; not public configuration
      */
-    recorderFactory?: import("./replay/capture.js").ReplayRecorderFactory | undefined;
+    recorderFactory?: ((recordOptions: object) => import("./replay/capture.js").ReplayRecorder) | undefined;
 };
 export type BrowserSdk = {
     shutdown: () => Promise<void>;
