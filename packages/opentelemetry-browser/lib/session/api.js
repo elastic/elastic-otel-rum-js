@@ -29,12 +29,10 @@ import {toSessionInfo} from './state.js';
  */
 
 /**
- * Public session API. A no-op when sessions are unavailable so callers
- * don't need to check.
- * @param {()=> SessionManager | undefined} resolveManager
+ * @param {() => SessionManager | undefined} resolveManager
  * @returns {SessionApi}
  */
-export function createSessionApi(resolveManager) {
+function createSessionApi(resolveManager) {
     return {
         getSession() {
             const session = resolveManager()?.getSession();
@@ -70,3 +68,8 @@ export function createSessionApi(resolveManager) {
         },
     };
 }
+
+/** @type {SessionApi} */
+export const NOOP_SESSION_API = createSessionApi(() => undefined);
+
+export {createSessionApi};

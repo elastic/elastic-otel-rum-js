@@ -21,7 +21,8 @@ import {WebVitalsInstrumentation} from '@opentelemetry/browser-instrumentation/e
 import {AsyncApisContextManager} from './context.js';
 import {createLogger} from './logging.js';
 import {detectResource} from './detector.js';
-import {createSessionApi} from './session/api.js';
+import {NOOP_SESSION_API} from './session/feature.js';
+import {NOOP_USER_API} from './user-identity/feature.js';
 import {isValidArray, resolveExportUrls} from './utils.js';
 import {OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
 import {createSdkFeatures} from './sdk/features.js';
@@ -77,6 +78,8 @@ import {patchLoggerEmit} from './sdk/logger-patch.js';
  * @property {import('./session/api.js').SessionApi['getSession']} getSession
  * @property {import('./session/api.js').SessionApi['observe']} observe
  * @property {import('./session/api.js').SessionApi['endSession']} endSession
+ * @property {import('./user-identity/api.js').UserApi['setUser']} setUser
+ * @property {import('./user-identity/api.js').UserApi['clearUser']} clearUser
  */
 
 /**
@@ -86,13 +89,12 @@ import {patchLoggerEmit} from './sdk/logger-patch.js';
 const instrumentationDocsUrl = (version) =>
     `https://github.com/open-telemetry/opentelemetry-browser/tree/browser-instrumentation-v${version}/packages/instrumentation#readme`;
 
-const NOOP_SESSION_API = createSessionApi(() => undefined);
-
 // SDK returned when invalid config or some error happens at start
 /** @type {BrowserSdk} */
 const NOOP_SDK = {
     shutdown: () => Promise.resolve(),
     ...NOOP_SESSION_API,
+    ...NOOP_USER_API,
 };
 
 // To control multiple calls to `startBrowserSdk`
@@ -215,20 +217,25 @@ export function startBrowserSdk(cfg = {}) {
     const restoreLoggerProvider = patchLoggerEmit(sdkLogSampler);
 
     const features = createSdkFeatures(config);
-    const sessionsFeature = features.features.find(
-        (f) => f.name === 'sessions'
-    );
-    /** @type {import('./session/api.js').SessionApi} */
-    const sessionApi = sessionsFeature?.api ?? NOOP_SESSION_API;
-
     const componentRegistries = {
         traceSamplers,
         spanProcessors,
         logSamplers,
         logProcessors,
     };
+    /** @typedef {import('./user-identity/api.js').UserApi} UserApi */
+    /** @typedef {import('./session/api.js').SessionApi} SessionApi */
+    /** @type {UserApi & SessionApi} */
+    // @ts-expect-error - needs to be filled
+    let featureApis = {};
     for (const feature of features.features) {
         registerSdkComponents(feature.components, componentRegistries);
+        // TODO: in a follow up PR.
+        // - move registration at the top
+        // - fail and return NOOP_SDK if API collision
+        if (feature.api && typeof feature.api === 'object') {
+            featureApis = {...featureApis, ...feature.api};
+        }
     }
     for (const feature of features.features) {
         feature.start();
@@ -346,7 +353,7 @@ export function startBrowserSdk(cfg = {}) {
     sdkStarted = true;
 
     return {
-        ...sessionApi,
+        ...featureApis,
         shutdown() {
             features.shutdown();
             instrEntries.forEach((e) => e.instr.disable());

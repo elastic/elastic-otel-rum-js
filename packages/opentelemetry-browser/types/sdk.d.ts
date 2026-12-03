@@ -46,5 +46,7 @@ export type BrowserSdk = {
     getSession: import("./session/api.js").SessionApi["getSession"];
     observe: import("./session/api.js").SessionApi["observe"];
     endSession: import("./session/api.js").SessionApi["endSession"];
+    setUser: import("./user-identity/api.js").UserApi["setUser"];
+    clearUser: import("./user-identity/api.js").UserApi["clearUser"];
 };
 export type DefaultConfigProps = "logLevel" | "serviceName" | "resourceAttributes" | "exportConfig";

@@ -22,11 +22,15 @@ export type SdkComponents = {
     } | undefined;
 };
 /**
+ * Object whose values are all functions (a feature’s public SDK methods).
+ */
+export type FeatureApi = Record<string, (...args: any[]) => any>;
+/**
  * Pluggable browser SDK feature (session, future metrics, etc.).
  */
-export type SdkFeature<ApiType> = {
+export type SdkFeature<ApiType extends FeatureApi> = {
     /**
-     * stable feature identifier (e.g. `"sessions"`)
+     * stable feature identifier (e.g. `"session"`)
      */
     name: string;
     /**
