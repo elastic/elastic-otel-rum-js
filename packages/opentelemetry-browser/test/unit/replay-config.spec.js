@@ -99,8 +99,8 @@ test('resolveRrwebRecordOptions merges data-attribute selectors', () => {
     }).privacy;
     assert.deepStrictEqual(resolveRrwebRecordOptions(privacy), {
         maskAllInputs: true,
-        maskTextSelector: '.name, [data-elastic-replay="mask"]',
-        blockSelector: '.pay, [data-elastic-replay="block"]',
+        maskTextSelector: '[data-elastic-replay="mask"], .name',
+        blockSelector: '[data-elastic-replay="block"], .pay',
         ignoreSelector: '[data-elastic-replay="ignore"]',
     });
 });
@@ -122,4 +122,60 @@ test('resolveRrwebRecordOptions passes blockClass and ignoreClass', () => {
         ignoreClass: 'ignored',
         maskInputOptions: {tel: true},
     });
+});
+
+/**
+ * @param {import('node:test').TestContext} t
+ */
+function stubDocumentQuerySelector(t) {
+    const original = globalThis.document;
+    globalThis.document = {
+        // @ts-expect-error - minimal DOM stub for selector validation
+        createDocumentFragment() {
+            return {
+                /** @param {string} selector */
+                querySelector(selector) {
+                    if (
+                        selector.includes('[broken') ||
+                        selector === '###' ||
+                        selector === '##'
+                    ) {
+                        throw new Error('invalid selector');
+                    }
+                    return null;
+                },
+            };
+        },
+    };
+    t.after(() => {
+        globalThis.document = original;
+    });
+}
+
+test('resolveRrwebRecordOptions drops invalid selector parts', (t) => {
+    stubDocumentQuerySelector(t);
+    const privacy = normalizeReplayConfig({
+        privacy: {
+            maskTextSelector: '.name, [broken',
+            blockSelector: '.pay, [broken',
+        },
+    }).privacy;
+    assert.deepStrictEqual(resolveRrwebRecordOptions(privacy), {
+        maskAllInputs: true,
+        maskTextSelector:
+            '[data-elastic-replay="mask"], .name',
+        blockSelector: '[data-elastic-replay="block"], .pay',
+        ignoreSelector: '[data-elastic-replay="ignore"]',
+    });
+});
+
+test('resolveRrwebRecordOptions keeps builtin when configured selector is invalid', (t) => {
+    stubDocumentQuerySelector(t);
+    const privacy = normalizeReplayConfig({
+        privacy: {blockSelector: '###'},
+    }).privacy;
+    assert.strictEqual(
+        resolveRrwebRecordOptions(privacy).blockSelector,
+        '[data-elastic-replay="block"]'
+    );
 });
