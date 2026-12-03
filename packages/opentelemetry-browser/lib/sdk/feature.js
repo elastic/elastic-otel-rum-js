@@ -18,8 +18,13 @@
  */
 
 /**
+ * Object whose values are all functions (a feature’s public SDK methods).
+ * @typedef {Record<string, function(...any): any>} FeatureApi
+ */
+
+/**
  * Pluggable browser SDK feature (session, future metrics, etc.).
- * @template ApiType
+ * @template {FeatureApi} ApiType
  * @typedef {Object} SdkFeature
  * @property {string} name stable feature identifier (e.g. `"sessions"`)
  * @property {ApiType} api public API to be exposed in the returned SDK

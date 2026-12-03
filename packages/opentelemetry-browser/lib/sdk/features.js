@@ -6,7 +6,7 @@
 import {createSessionFeature} from '../session/feature.js';
 import {createUserIdentityFeature} from '../user-identity/feature.js';
 
-/** @typedef {import('./feature.js').SdkFeature<any>} AnySdkFeature */
+/** @typedef {import('./feature.js').SdkFeature<import('./feature.js').FeatureApi>} AnySdkFeature */
 
 /**
  * @typedef {Object} SdkFeatureBundle
@@ -23,7 +23,8 @@ export function createSdkFeatures(config) {
     const featuresMap = {
         'user-identity':  createUserIdentityFeature,
         'session': createSessionFeature,
-    }
+        // NOTE: add here other features
+    };
     
     /** @type {AnySdkFeature[]} */
     const features = Object.entries(featuresMap).map(([name, factory]) => {

@@ -227,9 +227,15 @@ export function startBrowserSdk(cfg = {}) {
         (f) => f.name === 'sessions'
     );
     /** @type {import('./user-identity/api.js').UserApi} */
-    const userApi = userIdentityFeature?.api ?? NOOP_USER_API;
+    const userApi =
+        /** @type {import('./user-identity/api.js').UserApi | undefined} */ (
+            userIdentityFeature?.api
+        ) ?? NOOP_USER_API;
     /** @type {import('./session/api.js').SessionApi} */
-    const sessionApi = sessionsFeature?.api ?? NOOP_SESSION_API;
+    const sessionApi =
+        /** @type {import('./session/api.js').SessionApi | undefined} */ (
+            sessionsFeature?.api
+        ) ?? NOOP_SESSION_API;
 
     const componentRegistries = {
         traceSamplers,

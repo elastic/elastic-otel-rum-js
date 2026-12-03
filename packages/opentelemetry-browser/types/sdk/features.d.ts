@@ -1,4 +1,4 @@
-/** @typedef {import('./feature.js').SdkFeature<any>} AnySdkFeature */
+/** @typedef {import('./feature.js').SdkFeature<import('./feature.js').FeatureApi>} AnySdkFeature */
 /**
  * @typedef {Object} SdkFeatureBundle
  * @property {readonly AnySdkFeature[]} features registered features, in startup order
@@ -9,7 +9,7 @@
  * @returns {SdkFeatureBundle}
  */
 export function createSdkFeatures(config: import("../sdk.js").BrowserSdkConfiguration): SdkFeatureBundle;
-export type AnySdkFeature = import("./feature.js").SdkFeature<any>;
+export type AnySdkFeature = import("./feature.js").SdkFeature<import("./feature.js").FeatureApi>;
 export type SdkFeatureBundle = {
     /**
      * registered features, in startup order
