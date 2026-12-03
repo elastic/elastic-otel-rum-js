@@ -24,7 +24,8 @@ test('createUserIdentityFeature - exposes user trace and log components', (t) =>
     );
     assert.strictEqual(feature.components.logs?.processors?.length, 1);
     assert.ok(
-        feature.components.logs?.processors?.[0] instanceof UserLogRecordProcessor
+        feature.components.logs?.processors?.[0] instanceof
+            UserLogRecordProcessor
     );
     assert.strictEqual(feature.components.traces?.sampler, undefined);
     assert.strictEqual(feature.components.logs?.sampler, undefined);
