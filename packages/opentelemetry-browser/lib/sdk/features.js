@@ -4,6 +4,7 @@
  */
 
 import {createSessionFeature} from '../session/feature.js';
+import {createUserIdentityFeature} from '../user-identity/feature.js';
 import {resolveFeatureConfig} from './feature-config.js';
 
 /** @typedef {import('./feature.js').SdkFeature<any>} AnySdkFeature */
@@ -24,7 +25,10 @@ export function createSdkFeatures(config) {
             resolveFeatureConfig('sessions', config)
         );
     /** @type {AnySdkFeature[]} */
-    const features = [createSessionFeature(sessionConfig)];
+    const features = [
+        createUserIdentityFeature(),
+        createSessionFeature(sessionConfig),
+    ];
 
     return {
         features,

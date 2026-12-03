@@ -22,6 +22,7 @@ import {AsyncApisContextManager} from './context.js';
 import {createLogger} from './logging.js';
 import {detectResource} from './detector.js';
 import {createSessionApi} from './session/api.js';
+import {createUserApi} from './user-identity/api.js';
 import {isValidArray, resolveExportUrls} from './utils.js';
 import {OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
 import {createSdkFeatures} from './sdk/features.js';
@@ -77,6 +78,8 @@ import {patchLoggerEmit} from './sdk/logger-patch.js';
  * @property {import('./session/api.js').SessionApi['getSession']} getSession
  * @property {import('./session/api.js').SessionApi['observe']} observe
  * @property {import('./session/api.js').SessionApi['endSession']} endSession
+ * @property {import('./user-identity/api.js').UserApi['setUser']} setUser
+ * @property {import('./user-identity/api.js').UserApi['clearUser']} clearUser
  */
 
 /**
@@ -87,12 +90,14 @@ const instrumentationDocsUrl = (version) =>
     `https://github.com/open-telemetry/opentelemetry-browser/tree/browser-instrumentation-v${version}/packages/instrumentation#readme`;
 
 const NOOP_SESSION_API = createSessionApi(() => undefined);
+const NOOP_USER_API = createUserApi(() => undefined);
 
 // SDK returned when invalid config or some error happens at start
 /** @type {BrowserSdk} */
 const NOOP_SDK = {
     shutdown: () => Promise.resolve(),
     ...NOOP_SESSION_API,
+    ...NOOP_USER_API,
 };
 
 // To control multiple calls to `startBrowserSdk`
@@ -215,9 +220,14 @@ export function startBrowserSdk(cfg = {}) {
     const restoreLoggerProvider = patchLoggerEmit(sdkLogSampler);
 
     const features = createSdkFeatures(config);
+    const userIdentityFeature = features.features.find(
+        (f) => f.name === 'user-identity'
+    );
     const sessionsFeature = features.features.find(
         (f) => f.name === 'sessions'
     );
+    /** @type {import('./user-identity/api.js').UserApi} */
+    const userApi = userIdentityFeature?.api ?? NOOP_USER_API;
     /** @type {import('./session/api.js').SessionApi} */
     const sessionApi = sessionsFeature?.api ?? NOOP_SESSION_API;
 
@@ -347,6 +357,7 @@ export function startBrowserSdk(cfg = {}) {
 
     return {
         ...sessionApi,
+        ...userApi,
         shutdown() {
             features.shutdown();
             instrEntries.forEach((e) => e.instr.disable());
