@@ -23,7 +23,7 @@ Reviewer: [@shahzad31](https://github.com/shahzad31) (2026-12-02) — 8 inline c
 ## Checklist
 
 - [x] **1** Selector validation in `privacy.js` (mirror `lib/frustration/dom.js` `isValidSelector`)
-- [ ] **2** Password default in `maskInputOptions`
+- [x] **2** Password default in `maskInputOptions`
 - [ ] **3** Docs: `ignoreClass` / ignore attribute wording
 - [ ] **4** Revert `NOTICE.md` to template
 - [ ] **5** Replay logs without per-event `nextSequence()`
@@ -44,17 +44,15 @@ Post on the matching [discussion threads](https://github.com/elastic/elastic-ote
 
 <!-- status: done -->
 
-Validated configured selectors via `querySelector` on a document fragment (same as frustration). Invalid comma-separated parts are dropped with `diag.warn`; builtins are always separate list entries so they stay effective even when user selectors are wrong. (`0715cdd`)
+Validated configured selectors via `querySelector` on a document fragment (same as frustration). Invalid comma-separated parts are dropped with `diag.warn`; builtins are always separate list entries so they stay effective even when user selectors are wrong. (`e95126b`)
 
 ---
 
 ### 2 — `privacy.js` — `maskInputOptions` / password (`#discussion_r4769162130`)
 
-<!-- status: pending -->
+<!-- status: done -->
 
-> *(reply after fix)*
-
-When `maskAllInputs` is false and `maskInputOptions` is set, we now merge `{ password: true, ...privacy.maskInputOptions }` so password fields stay masked unless explicitly overridden.
+When `maskAllInputs` is false and `maskInputOptions` is set, we merge `{ password: true, ...privacy.maskInputOptions }` so password fields stay masked unless explicitly overridden. (`df35a09`)
 
 ---
 
