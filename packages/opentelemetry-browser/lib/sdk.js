@@ -217,31 +217,25 @@ export function startBrowserSdk(cfg = {}) {
     const restoreLoggerProvider = patchLoggerEmit(sdkLogSampler);
 
     const features = createSdkFeatures(config);
-    const userIdentityFeature = features.features.find(
-        (f) => f.name === 'user-identity'
-    );
-    const sessionsFeature = features.features.find(
-        (f) => f.name === 'sessions'
-    );
-    /** @type {import('./user-identity/api.js').UserApi} */
-    const userApi =
-        /** @type {import('./user-identity/api.js').UserApi | undefined} */ (
-            userIdentityFeature?.api
-        ) ?? NOOP_USER_API;
-    /** @type {import('./session/api.js').SessionApi} */
-    const sessionApi =
-        /** @type {import('./session/api.js').SessionApi | undefined} */ (
-            sessionsFeature?.api
-        ) ?? NOOP_SESSION_API;
-
     const componentRegistries = {
         traceSamplers,
         spanProcessors,
         logSamplers,
         logProcessors,
     };
+    /** @typedef {import('./user-identity/api.js').UserApi} UserApi */
+    /** @typedef {import('./session/api.js').SessionApi} SessionApi */
+    /** @type {UserApi & SessionApi} */
+    // @ts-expect-error - needs to be filled
+    let featureApis = {};
     for (const feature of features.features) {
         registerSdkComponents(feature.components, componentRegistries);
+        // TODO: in a follow up PR.
+        // - move registration at the top
+        // - fail and return NOOP_SDK if API collision
+        if (feature.api && typeof feature.api === 'object') {
+            featureApis = {...featureApis, ...feature.api};
+        }
     }
     for (const feature of features.features) {
         feature.start();
@@ -359,8 +353,7 @@ export function startBrowserSdk(cfg = {}) {
     sdkStarted = true;
 
     return {
-        ...sessionApi,
-        ...userApi,
+        ...featureApis,
         shutdown() {
             features.shutdown();
             instrEntries.forEach((e) => e.instr.disable());
