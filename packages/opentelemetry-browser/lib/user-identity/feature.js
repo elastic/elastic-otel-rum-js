@@ -1,0 +1,39 @@
+/*
+ * Copyright Elasticsearch B.V. and contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/** @typedef {import('./api.js').UserApi} UserApi */
+/** @typedef {import('../sdk/feature.js').SdkComponents} SdkComponents */
+
+import {createUserApi} from './api.js';
+import {UserManager} from './manager.js';
+import {UserLogRecordProcessor, UserSpanProcessor} from './processors.js';
+
+/**
+ * @returns {import('../sdk/feature.js').SdkFeature<UserApi>}
+ */
+export function createUserIdentityFeature() {
+    /** @type {UserManager | undefined} */
+    let userManager = new UserManager();
+    const manager = userManager;
+    const spanProcessor = new UserSpanProcessor({manager});
+    const logProcessor = new UserLogRecordProcessor({manager});
+
+    /** @type {SdkComponents} */
+    const components = {
+        traces: {processors: [spanProcessor]},
+        logs: {processors: [logProcessor]},
+    };
+
+    return {
+        name: 'user-identity',
+        api: createUserApi(() => userManager),
+        components,
+        start() {},
+        shutdown() {
+            userManager?.clearUser();
+            userManager = undefined;
+        },
+    };
+}
