@@ -6,6 +6,7 @@
 import assert from 'node:assert';
 import {test} from 'node:test';
 
+import {NOOP_SESSION_API} from '../../lib/session/feature.js';
 import {createSessionApi} from '../../lib/session/api.js';
 import {setup} from './session-utils.js';
 
@@ -93,7 +94,7 @@ test('createSessionApi - resolves the manager lazily through the getter', () => 
 });
 
 test('createSessionApi - is a no-op without a session manager', () => {
-    const api = createSessionApi(() => undefined);
+    const api = NOOP_SESSION_API;
     assert.strictEqual(api.getSession(), undefined);
     assert.doesNotThrow(() => api.observe('session:start', () => {})());
     assert.doesNotThrow(() => api.observe('session:end', () => {})());
@@ -101,7 +102,7 @@ test('createSessionApi - is a no-op without a session manager', () => {
 });
 
 test('createSessionApi - rejects non-function handlers and unknown events', () => {
-    const api = createSessionApi(() => undefined);
+    const api = NOOP_SESSION_API;
     assert.doesNotThrow(() =>
         api.observe('session:start', /** @type {any} */ ({}))()
     );

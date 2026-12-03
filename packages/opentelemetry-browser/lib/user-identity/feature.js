@@ -6,8 +6,11 @@
 /** @typedef {import('./api.js').UserApi} UserApi */
 /** @typedef {import('../sdk/feature.js').SdkComponents} SdkComponents */
 
+import {NOOP_USER_API} from './api.js';
 import {createUserApi} from './api.js';
 import {UserManager} from './manager.js';
+
+export {NOOP_USER_API};
 import {UserLogRecordProcessor, UserSpanProcessor} from './processors.js';
 
 /**

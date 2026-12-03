@@ -6,6 +6,7 @@
 import assert from 'node:assert';
 import {test} from 'node:test';
 
+import {NOOP_USER_API} from '../../../lib/user-identity/feature.js';
 import {createUserApi} from '../../../lib/user-identity/api.js';
 import {UserManager} from '../../../lib/user-identity/manager.js';
 
@@ -17,10 +18,9 @@ test('createUserApi - delegates to the manager and is a no-op without one', () =
     api.clearUser();
     assert.deepEqual(manager.getAttributes(), {});
 
-    const noop = createUserApi(() => undefined);
     assert.doesNotThrow(() => {
-        noop.setUser({id: 'u-1'});
-        noop.clearUser();
+        NOOP_USER_API.setUser({id: 'u-1'});
+        NOOP_USER_API.clearUser();
     });
 });
 

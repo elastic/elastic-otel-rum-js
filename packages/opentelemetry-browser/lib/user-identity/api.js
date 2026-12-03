@@ -13,12 +13,10 @@
  */
 
 /**
- * Public user identity API. A no-op when no manager is available so callers
- * don't need to check.
  * @param {() => UserManager | undefined} resolveManager
  * @returns {UserApi}
  */
-export function createUserApi(resolveManager) {
+function createUserApi(resolveManager) {
     return {
         setUser(user) {
             resolveManager()?.setUser(user);
@@ -28,3 +26,8 @@ export function createUserApi(resolveManager) {
         },
     };
 }
+
+/** @type {UserApi} */
+export const NOOP_USER_API = createUserApi(() => undefined);
+
+export {createUserApi};

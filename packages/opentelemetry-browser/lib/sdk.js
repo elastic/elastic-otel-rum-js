@@ -21,8 +21,8 @@ import {WebVitalsInstrumentation} from '@opentelemetry/browser-instrumentation/e
 import {AsyncApisContextManager} from './context.js';
 import {createLogger} from './logging.js';
 import {detectResource} from './detector.js';
-import {createSessionApi} from './session/api.js';
-import {createUserApi} from './user-identity/api.js';
+import {NOOP_SESSION_API} from './session/feature.js';
+import {NOOP_USER_API} from './user-identity/feature.js';
 import {isValidArray, resolveExportUrls} from './utils.js';
 import {OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
 import {createSdkFeatures} from './sdk/features.js';
@@ -88,9 +88,6 @@ import {patchLoggerEmit} from './sdk/logger-patch.js';
  */
 const instrumentationDocsUrl = (version) =>
     `https://github.com/open-telemetry/opentelemetry-browser/tree/browser-instrumentation-v${version}/packages/instrumentation#readme`;
-
-const NOOP_SESSION_API = createSessionApi(() => undefined);
-const NOOP_USER_API = createUserApi(() => undefined);
 
 // SDK returned when invalid config or some error happens at start
 /** @type {BrowserSdk} */

@@ -18,8 +18,11 @@ import {
     EVENT_SESSION_START,
 } from '../semconv.js';
 import {SessionLogRecordProcessor, SessionSpanProcessor} from './processors.js';
+import {NOOP_SESSION_API} from './api.js';
 import {createSessionApi} from './api.js';
 import {shouldExportSessionTelemetry} from './telemetry.js';
+
+export {NOOP_SESSION_API};
 
 const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
 
