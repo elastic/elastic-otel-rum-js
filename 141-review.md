@@ -44,7 +44,7 @@ Post on the matching [discussion threads](https://github.com/elastic/elastic-ote
 
 <!-- status: done -->
 
-Validated configured selectors via `querySelector` on a document fragment (same as frustration). Invalid comma-separated parts are dropped with `diag.warn`; builtins are always separate list entries so they stay effective even when user selectors are wrong. (`d6ef4c1`)
+Validated configured selectors via `querySelector` on a document fragment (same as frustration). Invalid comma-separated parts are dropped with `diag.warn`; builtins are always separate list entries so they stay effective even when user selectors are wrong. (`0715cdd`)
 
 ---
 
