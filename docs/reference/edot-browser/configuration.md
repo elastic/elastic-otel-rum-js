@@ -406,7 +406,7 @@ Unsampled sessions do not start the recorder. Replay log export also follows the
 
 ##### Privacy [otel_browser_replay-privacy]
 
-Privacy options map to rrweb `record()` settings. The SDK also honours `data-elastic-replay="mask"`, `data-elastic-replay="block"`, and `data-elastic-replay="ignore"` on elements (combined with any selectors you set).
+Privacy options map to rrweb `record()` settings. The SDK also honours `data-elastic-replay="mask"` and `data-elastic-replay="block"` on elements (combined with any selectors you set). `data-elastic-replay="ignore"` suppresses **input and change events** on matching elements; it does not omit elements from DOM snapshots or mutations (and does not hide initial values when `maskAllInputs` is `false`). To exclude sensitive subtrees from the recording, use `blockClass` or `blockSelector`.
 
 | Field | Default | Description |
 | --- | --- | --- |
@@ -414,7 +414,7 @@ Privacy options map to rrweb `record()` settings. The SDK also honours `data-ela
 | `privacy.maskTextSelector` | — | CSS selector for text nodes to mask (in addition to `[data-elastic-replay="mask"]`). |
 | `privacy.blockSelector` | — | CSS selector for subtrees to replace with placeholders (plus `[data-elastic-replay="block"]`). |
 | `privacy.blockClass` | — | Class name; matching elements and descendants are blocked. |
-| `privacy.ignoreClass` | — | Class name; matching elements are omitted from recording (plus `[data-elastic-replay="ignore"]`). |
+| `privacy.ignoreClass` | — | Class name; input and change events on matching elements are not recorded (plus `[data-elastic-replay="ignore"]`). Does not block DOM capture—use `blockClass` or `blockSelector` to omit subtrees. |
 | `privacy.maskInputOptions` | — | Per input-type masking options from rrweb (for example password fields). |
 
 Example:
