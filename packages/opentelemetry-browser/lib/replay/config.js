@@ -13,6 +13,11 @@ import {diag} from '@opentelemetry/api';
 export const DEFAULT_REPLAY_SAMPLE_RATE = 0;
 export const DEFAULT_REPLAY_ERROR_SAMPLE_RATE = 0;
 
+const REPLAY_SAMPLE_RATE_NOT_APPLIED_MSG =
+    '"replay.sampleRate" is not applied yet; replay follows session sampling only.';
+const REPLAY_ERROR_SAMPLE_RATE_NOT_APPLIED_MSG =
+    '"replay.errorSampleRate" is not applied yet; replay follows session sampling only.';
+
 /** @returns {NormalizedReplayPrivacy} */
 export function defaultReplayPrivacy() {
     return {
@@ -49,6 +54,12 @@ export function normalizeReplayConfig(config) {
     }
     /** @type {ReplayConfig} */
     const replay = config;
+    if (Object.hasOwn(replay, 'sampleRate')) {
+        diag.warn(REPLAY_SAMPLE_RATE_NOT_APPLIED_MSG);
+    }
+    if (Object.hasOwn(replay, 'errorSampleRate')) {
+        diag.warn(REPLAY_ERROR_SAMPLE_RATE_NOT_APPLIED_MSG);
+    }
     return {
         enabled: resolveEnabled(replay.enabled),
         sampleRate: resolveRatio(

@@ -6,6 +6,8 @@
 import assert from 'node:assert';
 import {test} from 'node:test';
 
+import {diag, DiagLogLevel} from '@opentelemetry/api';
+
 import {
     defaultReplayPrivacy,
     normalizeReplayConfig,
@@ -72,6 +74,51 @@ test('normalizeReplayConfig sample rates clamp and round', () => {
     });
     assert.strictEqual(normalized.sampleRate, 1);
     assert.strictEqual(normalized.errorSampleRate, 0.1235);
+});
+
+/** @param {() => void} fn */
+function captureWarnings(fn) {
+    /** @type {string[]} */
+    const warnings = [];
+    diag.setLogger(
+        {
+            warn: (msg) => warnings.push(String(msg)),
+            error() {},
+            info() {},
+            debug() {},
+            verbose() {},
+        },
+        {logLevel: DiagLogLevel.WARN}
+    );
+    try {
+        fn();
+    } finally {
+        diag.disable();
+    }
+    return warnings;
+}
+
+test('normalizeReplayConfig warns when sample rates are explicitly set', () => {
+    const warnings = captureWarnings(() => {
+        const config = normalizeReplayConfig({
+            enabled: true,
+            sampleRate: 0.01,
+        });
+        assert.strictEqual(config.sampleRate, 0.01);
+    });
+    assert.deepEqual(warnings, [
+        '"replay.sampleRate" is not applied yet; replay follows session sampling only.',
+    ]);
+});
+
+test('normalizeReplayConfig warns for each reserved sample rate field', () => {
+    const warnings = captureWarnings(() =>
+        normalizeReplayConfig({sampleRate: 0, errorSampleRate: 0})
+    );
+    assert.deepEqual(warnings, [
+        '"replay.sampleRate" is not applied yet; replay follows session sampling only.',
+        '"replay.errorSampleRate" is not applied yet; replay follows session sampling only.',
+    ]);
 });
 
 test('normalizeReplayConfig invalid fields fall back', () => {
