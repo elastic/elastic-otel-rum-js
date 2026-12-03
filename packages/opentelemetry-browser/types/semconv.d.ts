@@ -43,6 +43,30 @@ export const ATTR_BROWSER_MOBILE: "browser.mobile";
  */
 export const ATTR_BROWSER_PLATFORM: "browser.platform";
 /**
+ * The width of the browser screen in CSS pixels.
+ *
+ * @note EDOT-specific attribute, not yet defined in OpenTelemetry semantic conventions.
+ */
+export const ATTR_BROWSER_SCREEN_WIDTH: "browser.screen.width";
+/**
+ * The height of the browser screen in CSS pixels.
+ *
+ * @note EDOT-specific attribute, not yet defined in OpenTelemetry semantic conventions.
+ */
+export const ATTR_BROWSER_SCREEN_HEIGHT: "browser.screen.height";
+/**
+ * The width of the browser viewport in CSS pixels.
+ *
+ * @note EDOT-specific attribute, not yet defined in OpenTelemetry semantic conventions.
+ */
+export const ATTR_BROWSER_VIEWPORT_WIDTH: "browser.viewport.width";
+/**
+ * The height of the browser viewport in CSS pixels.
+ *
+ * @note EDOT-specific attribute, not yet defined in OpenTelemetry semantic conventions.
+ */
+export const ATTR_BROWSER_VIEWPORT_HEIGHT: "browser.viewport.height";
+/**
  * Value of the [HTTP User-Agent](https://www.rfc-editor.org/rfc/rfc9110.html#field.user-agent) header sent by the client.
  *
  * @example CERN-LineMode/2.15 libwww/2.17b3
