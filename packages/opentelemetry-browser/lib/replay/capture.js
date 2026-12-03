@@ -152,7 +152,18 @@ export function createReplayCapture({
             startEmitted = false;
             const recordOptions = resolveRrwebRecordOptions(config.privacy);
             recorder = recorderFactory(recordOptions);
-            recorder.start(onRrwebEvent);
+            try {
+                recorder.start(onRrwebEvent);
+            } catch (err) {
+                diag.warn(`Failed to start replay recorder: ${err}`);
+                try {
+                    recorder.stop();
+                } catch {
+                    // best effort
+                }
+                recorder = undefined;
+                segmentId = undefined;
+            }
         },
         stop() {
             recorder?.stop();

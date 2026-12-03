@@ -188,6 +188,35 @@ test('createReplayCapture does not start recorder when session is unsampled', ()
     assert.strictEqual(recorder.calls(), 0);
 });
 
+test('createReplayCapture start survives recorder.start throwing', () => {
+    const logger = mockLogger();
+    const recorder = mockRecorderFactory();
+    let startThrows = true;
+    const throwingFactory = (recordOptions) => {
+        const built = recorder.factory(recordOptions);
+        return {
+            start() {
+                if (startThrows) {
+                    throw new Error('rrweb start failed');
+                }
+                built.start(() => {});
+            },
+            stop: () => built.stop(),
+        };
+    };
+    const config = normalizeReplayConfig({enabled: true});
+    const capture = startCapture({
+        logger,
+        config,
+        recorderFactory: throwingFactory,
+    });
+    assert.doesNotThrow(() => capture.start());
+    assert.strictEqual(logger.emits.length, 0);
+    startThrows = false;
+    assert.doesNotThrow(() => capture.start());
+    assert.strictEqual(recorder.calls(), 2);
+});
+
 test('createReplayCapture emits start then events with monotonic sequence', () => {
     const logger = mockLogger();
     const recorder = mockRecorderFactory();
