@@ -36,7 +36,7 @@ export type SdkConfig = {
  */
 export type EdotConfig = {
     /**
-     * Collect screen dimensions on navigation log records. Defaults to true.
+     * Collect screen dimensions on spans and log records. Defaults to true.
      */
     collectScreenSize?: boolean | undefined;
     instrumentations?: Partial<InstrumentationsConfigMap> | undefined;

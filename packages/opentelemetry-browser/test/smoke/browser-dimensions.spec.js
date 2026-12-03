@@ -13,7 +13,7 @@ test.use({
 });
 
 for (const collectScreenSize of [undefined, true, false]) {
-    test(`exports screen and page-load viewport dimensions (collectScreenSize=${collectScreenSize})`, async ({
+    test(`exports screen and viewport dimensions on every log and span (collectScreenSize=${collectScreenSize})`, async ({
         page,
     }) => {
         const collector = createCollector(page);
@@ -24,20 +24,22 @@ for (const collectScreenSize of [undefined, true, false]) {
 
         const logs = await collector.getLogs();
         const spans = await collector.getSpans();
-        for (const record of [...logs, ...spans]) {
-            const attributes = record.resource.attributes;
-            expect(attributes['browser.screen.width']).toBeUndefined();
-            expect(attributes['browser.screen.height']).toBeUndefined();
-            expect(attributes['browser.viewport.width']).toBeUndefined();
-            expect(attributes['browser.viewport.height']).toBeUndefined();
-        }
+        expect(logs.some((log) => log.eventName === 'browser.navigation')).toBe(
+            true
+        );
+        expect(
+            logs.some((log) => log.eventName === 'browser.navigation_timing')
+        ).toBe(true);
+        expect(spans.length).toBeGreaterThan(0);
 
-        for (const eventName of [
-            'browser.navigation',
-            'browser.navigation_timing',
-        ]) {
-            const record = logs.find((log) => log.eventName === eventName);
-            expect(record, eventName).toBeDefined();
+        for (const record of [...logs, ...spans]) {
+            // Dimensions change during a session, so they are never resource attributes.
+            const resource = record.resource.attributes;
+            expect(resource['browser.screen.width']).toBeUndefined();
+            expect(resource['browser.screen.height']).toBeUndefined();
+            expect(resource['browser.viewport.width']).toBeUndefined();
+            expect(resource['browser.viewport.height']).toBeUndefined();
+
             if (collectScreenSize === false) {
                 expect(
                     record.attributes['browser.screen.width']
@@ -55,23 +57,6 @@ for (const collectScreenSize of [undefined, true, false]) {
                 'browser.viewport.width': 800,
                 'browser.viewport.height': 600,
             });
-        }
-        for (const record of [
-            ...spans,
-            ...logs.filter(
-                (log) =>
-                    ![
-                        'browser.navigation',
-                        'browser.navigation_timing',
-                    ].includes(log.eventName)
-            ),
-        ]) {
-            expect(record.attributes['browser.screen.width']).toBeUndefined();
-            expect(record.attributes['browser.screen.height']).toBeUndefined();
-            expect(record.attributes['browser.viewport.width']).toBeUndefined();
-            expect(
-                record.attributes['browser.viewport.height']
-            ).toBeUndefined();
         }
     });
 }

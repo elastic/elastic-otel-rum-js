@@ -45,7 +45,7 @@ To check for security updates, go to [Security announcements for the Elastic sta
 
 ### Features and enhancements [edot-browser-X.X.X-features-enhancements]
 
-* Add numeric `browser.screen.width` / `browser.screen.height` and `browser.viewport.width` / `browser.viewport.height` on navigation and navigation-timing log records, in CSS pixels. Set `collectScreenSize: false` to disable automatic screen-size collection. Refer to [Screen and viewport dimensions](../reference/edot-browser/telemetry.md#screen-and-viewport).
+* Add numeric `browser.screen.width` / `browser.screen.height` and `browser.viewport.width` / `browser.viewport.height` to every span and log record, in CSS pixels. Set `collectScreenSize: false` to disable automatic screen-size collection. Refer to [Screen and viewport dimensions](../reference/edot-browser/telemetry.md#screen-and-viewport).
   Ref: https://github.com/elastic/elastic-otel-rum-js/issues/207
 * Add a `session.sequence` attribute to spans and log records. It grows monotonically within a session, is shared by all tabs, and resets when the session rotates. Refer to [Sessions](../reference/edot-browser/telemetry.md#sessions).
   Ref: https://github.com/elastic/elastic-otel-rum-js/issues/183
