@@ -93,6 +93,39 @@ test('SessionLogRecorsProcessor - should add session attributes', () => {
     mock.reset();
 });
 
+test('SessionLogRecordProcessor - should skip nextSequence when disabled', () => {
+    const id = generateUUID();
+    const session = {id, sampled: true, samplingRate: 1};
+    const tabId = generateUUID();
+    const managerMock = {
+        getSession: mock.fn(() => session),
+        getTabId: mock.fn(() => tabId),
+        nextSequence: mock.fn(() => 7),
+    };
+    const processor = new SessionLogRecordProcessor({
+        // @ts-expect-error -- using a mock
+        manager: managerMock,
+        incrementSessionSequence: false,
+    });
+    const logRecordMock = {setAttributes: mock.fn(() => undefined)};
+
+    // @ts-expect-error -- minimal log record
+    processor.onEmit(logRecordMock, {});
+    assert.strictEqual(managerMock.nextSequence.mock.callCount(), 0);
+    assert.deepStrictEqual(
+        logRecordMock.setAttributes.mock.calls[0].arguments,
+        [
+            {
+                'session.id': id,
+                'session.sampling_rate': 1,
+                'browser.tab.id': tabId,
+            },
+        ]
+    );
+
+    mock.reset();
+});
+
 test('processors - should skip session.sequence without a session', () => {
     const managerMock = {
         getSession: mock.fn(() => undefined),

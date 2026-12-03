@@ -359,6 +359,7 @@ export function startBrowserSdk(cfg = {}, deps = {}) {
             processors: [
                 new SessionLogRecordProcessor({
                     manager: sessionManager,
+                    incrementSessionSequence: false,
                 }),
             ],
             exportConfig: {

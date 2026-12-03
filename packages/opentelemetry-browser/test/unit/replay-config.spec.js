@@ -188,8 +188,7 @@ test('resolveRrwebRecordOptions drops invalid selector parts', (t) => {
     }).privacy;
     assert.deepStrictEqual(resolveRrwebRecordOptions(privacy), {
         maskAllInputs: true,
-        maskTextSelector:
-            '[data-elastic-replay="mask"], .name',
+        maskTextSelector: '[data-elastic-replay="mask"], .name',
         blockSelector: '[data-elastic-replay="block"], .pay',
         ignoreSelector: '[data-elastic-replay="ignore"]',
     });

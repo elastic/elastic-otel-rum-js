@@ -24,6 +24,7 @@ export class SessionSpanProcessor implements SpanProcessor {
 /**
  * @typedef {Object} SessionLogRecordProcessorOptions
  * @property {SessionManager} manager
+ * @property {boolean} [incrementSessionSequence] defaults to `true`; set `false` for high-volume log pipelines such as replay
  */
 /**
  * Adds session attributes on log emit. Must be registered before exporting
@@ -34,6 +35,7 @@ export class SessionLogRecordProcessor implements LogRecordProcessor {
     /** @param {SessionLogRecordProcessorOptions} options */
     constructor(options: SessionLogRecordProcessorOptions);
     _manager: import("./manager.js").SessionManager;
+    _incrementSessionSequence: boolean;
     /**
      * @param {import('@opentelemetry/sdk-logs').ReadWriteLogRecord} logRecord
      */
@@ -49,4 +51,5 @@ export type SessionSpanProcessorOptions = {
 export type LogRecordProcessor = import("@opentelemetry/sdk-logs").LogRecordProcessor;
 export type SessionLogRecordProcessorOptions = {
     manager: SessionManager;
+    incrementSessionSequence?: boolean;
 };
