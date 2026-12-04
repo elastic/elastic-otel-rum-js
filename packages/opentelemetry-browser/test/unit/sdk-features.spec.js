@@ -30,12 +30,20 @@ function getUserIdentityFeature(bundle) {
     return bundle.features.find((f) => f.name === 'user-identity');
 }
 
-test('createSdkFeatures - registers user-identity before sessions', () => {
+/**
+ * @param {import('../../lib/sdk/features.js').SdkFeatureBundle} bundle
+ */
+function getPageRouteFeature(bundle) {
+    return bundle.features.find((f) => f.name === 'page-route');
+}
+
+test('createSdkFeatures - registers user-identity before page-route and sessions', () => {
     const features = createSdkFeatures({session: {sampleRate: 1}});
 
-    assert.strictEqual(features.features.length, 2);
+    assert.strictEqual(features.features.length, 3);
     assert.strictEqual(features.features[0].name, 'user-identity');
-    assert.strictEqual(features.features[1].name, 'session');
+    assert.strictEqual(features.features[1].name, 'page-route');
+    assert.strictEqual(features.features[2].name, 'session');
 
     /** @type {import('../../lib/sdk/features.js').AnySdkFeature} */
     // @ts-expect-error - we check for `undefined` in the assertions below
@@ -46,6 +54,15 @@ test('createSdkFeatures - registers user-identity before sessions', () => {
     assert.strictEqual(userIdentity.components.logs?.processors?.length, 1);
     assert.strictEqual(typeof userIdentity.api.setUser, 'function');
     assert.strictEqual(typeof userIdentity.api.clearUser, 'function');
+
+    /** @type {import('../../lib/sdk/features.js').AnySdkFeature} */
+    // @ts-expect-error - we check for `undefined` in the assertions below
+    const pageRoute = getPageRouteFeature(features);
+    assert.ok(pageRoute);
+    assert.strictEqual(pageRoute.name, 'page-route');
+    assert.strictEqual(pageRoute.components.traces?.processors?.length, 1);
+    assert.strictEqual(pageRoute.components.logs?.processors?.length, 1);
+    assert.strictEqual(typeof pageRoute.api.setPageRoute, 'function');
 
     /** @type {import('../../lib/sdk/features.js').AnySdkFeature} */
     // @ts-expect-error - we check for `undefined` in the assertions below

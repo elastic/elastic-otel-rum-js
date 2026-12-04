@@ -37,6 +37,7 @@ export type SdkConfig = {
 export type EdotConfig = {
     instrumentations?: Partial<InstrumentationsConfigMap> | undefined;
     session?: import("./session/config.js").SessionConfig | undefined;
+    "page-route"?: import("./page-route/config.js").PageRouteConfig | undefined;
     ignoreFetchUrls?: (string | RegExp)[] | undefined;
     disableInstrumentations?: (keyof InstrumentationsConfigMap)[] | undefined;
 };
@@ -48,5 +49,6 @@ export type BrowserSdk = {
     endSession: import("./session/api.js").SessionApi["endSession"];
     setUser: import("./user-identity/api.js").UserApi["setUser"];
     clearUser: import("./user-identity/api.js").UserApi["clearUser"];
+    setPageRoute: import("./page-route/api.js").PageRouteApi["setPageRoute"];
 };
 export type DefaultConfigProps = "logLevel" | "serviceName" | "resourceAttributes" | "exportConfig";

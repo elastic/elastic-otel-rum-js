@@ -31,6 +31,8 @@ To check for security updates, go to [Security announcements for the Elastic sta
   Ref: https://github.com/elastic/elastic-otel-rum-js/issues/76
 * Add a user identity API. `startBrowserSdk` returns `setUser()` and `clearUser()` to add `user.id`, `user.email`, `user.full_name`, `elastic.user.account` and custom `elastic.user.attributes.*` attributes to spans and log records. Refer to [User identity](../reference/edot-browser/telemetry.md#user-identity).
   Ref: https://github.com/elastic/elastic-otel-rum-js/issues/124
+* Add page routes. Spans and log records include the route of the current page in the `url.template` attribute. Routes are inferred from URLs by default (`page-route` configuration with optional `resolver`) and can be set at runtime with `setPageRoute()` on the SDK returned by `startBrowserSdk`. Refer to [Page routes](../reference/edot-browser/telemetry.md#page-routes) and [`page-route` details](../reference/edot-browser/configuration.md#otel_browser_page-route-details).
+  Ref: https://github.com/elastic/elastic-otel-rum-js/issues/129
 
 ## 0.5.0 [edot-browser-0.5.0-release-notes]
 
