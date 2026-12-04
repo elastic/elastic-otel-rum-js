@@ -417,8 +417,8 @@ Privacy options map to rrweb `record()` settings. The SDK also honours `data-ela
 | Field | Default | Description |
 | --- | --- | --- |
 | `privacy.maskAllInputs` | `true` | When `true`, masks all input values in snapshots. |
-| `privacy.maskTextSelector` | — | CSS selector for text nodes to mask (in addition to `[data-elastic-replay="mask"]`). |
-| `privacy.blockSelector` | — | CSS selector for subtrees to replace with placeholders (plus `[data-elastic-replay="block"]`). |
+| `privacy.maskTextSelector` | — | CSS selectors (`string[]`) for text nodes to mask (in addition to `[data-elastic-replay="mask"]`). A single string is accepted and normalized to a one-element array. |
+| `privacy.blockSelector` | — | CSS selectors (`string[]`) for subtrees to replace with placeholders (plus `[data-elastic-replay="block"]`). A single string is accepted and normalized to a one-element array. |
 | `privacy.blockClass` | — | Class name; matching elements and descendants are blocked. |
 | `privacy.ignoreClass` | — | Class name; input and change events on matching elements are not recorded (plus `[data-elastic-replay="ignore"]`). Does not block DOM capture—use `blockClass` or `blockSelector` to omit subtrees. |
 | `privacy.maskInputOptions` | — | Per input-type masking options from rrweb (for example password fields). |
@@ -432,7 +432,7 @@ startBrowserSdk({
     enabled: true,
     privacy: {
       maskAllInputs: true,
-      blockSelector: '.billing-details',
+      blockSelector: ['.billing-details'],
     },
   },
   session: { sampleRate: 1 },

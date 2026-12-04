@@ -10,8 +10,8 @@ export type ReplayMaskInputOptions = Partial<Record<"color" | "date" | "datetime
 export type RrwebRecordOptions = Record<string, unknown>;
 export type ReplayPrivacyConfig = {
     maskAllInputs?: boolean | undefined;
-    maskTextSelector?: string | undefined;
-    blockSelector?: string | undefined;
+    maskTextSelector?: string | string[] | undefined;
+    blockSelector?: string | string[] | undefined;
     blockClass?: string | undefined;
     ignoreClass?: string | undefined;
     maskInputOptions?: Partial<Record<"number" | "select" | "hidden" | "search" | "textarea" | "time" | "text" | "color" | "date" | "datetime-local" | "email" | "month" | "range" | "tel" | "url" | "week" | "password", boolean>> | undefined;
@@ -24,8 +24,8 @@ export type ReplayConfig = {
 };
 export type NormalizedReplayPrivacy = {
     maskAllInputs: boolean;
-    maskTextSelector: string | undefined;
-    blockSelector: string | undefined;
+    maskTextSelector: string[] | undefined;
+    blockSelector: string[] | undefined;
     blockClass: string | undefined;
     ignoreClass: string | undefined;
     maskInputOptions: ReplayMaskInputOptions | undefined;

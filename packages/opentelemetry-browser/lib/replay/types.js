@@ -39,8 +39,8 @@
 /**
  * @typedef {Object} ReplayPrivacyConfig
  * @property {boolean} [maskAllInputs]
- * @property {string} [maskTextSelector]
- * @property {string} [blockSelector]
+ * @property {string | string[]} [maskTextSelector]
+ * @property {string | string[]} [blockSelector]
  * @property {string} [blockClass]
  * @property {string} [ignoreClass]
  * @property {ReplayMaskInputOptions} [maskInputOptions]
@@ -57,8 +57,8 @@
 /**
  * @typedef {Object} NormalizedReplayPrivacy
  * @property {boolean} maskAllInputs
- * @property {string | undefined} maskTextSelector
- * @property {string | undefined} blockSelector
+ * @property {string[] | undefined} maskTextSelector
+ * @property {string[] | undefined} blockSelector
  * @property {string | undefined} blockClass
  * @property {string | undefined} ignoreClass
  * @property {ReplayMaskInputOptions | undefined} maskInputOptions

@@ -57,8 +57,8 @@ test('normalizeReplayConfig enabled and privacy', () => {
             errorSampleRate: 0,
             privacy: {
                 maskAllInputs: false,
-                maskTextSelector: '.secret',
-                blockSelector: '.card',
+                maskTextSelector: ['.secret'],
+                blockSelector: ['.card'],
                 blockClass: 'no-replay',
                 ignoreClass: 'rr-ignore',
                 maskInputOptions: {password: true},
@@ -211,7 +211,8 @@ function stubDocumentQuerySelector(t) {
                     if (
                         selector.includes('[broken') ||
                         selector === '###' ||
-                        selector === '##'
+                        selector === '##' ||
+                        selector.startsWith(':::')
                     ) {
                         throw new Error('invalid selector');
                     }
@@ -229,8 +230,8 @@ test('resolveRrwebRecordOptions drops invalid selector parts', (t) => {
     stubDocumentQuerySelector(t);
     const privacy = normalizeReplayConfig({
         privacy: {
-            maskTextSelector: '.name, [broken',
-            blockSelector: '.pay, [broken',
+            maskTextSelector: ['.name', '[broken'],
+            blockSelector: ['.pay', '[broken'],
         },
     }).privacy;
     assert.deepStrictEqual(resolveRrwebRecordOptions(privacy), {
@@ -241,10 +242,36 @@ test('resolveRrwebRecordOptions drops invalid selector parts', (t) => {
     });
 });
 
+test('resolveRrwebRecordOptions validates each selector in a list', (t) => {
+    stubDocumentQuerySelector(t);
+    const privacy = normalizeReplayConfig({
+        privacy: {
+            maskTextSelector: ['[data-x="a,b"]', '.secret-c', ':::bad'],
+            blockSelector: [':is(.secret-a, .secret-b)', ':::bad'],
+        },
+    }).privacy;
+    assert.strictEqual(
+        resolveRrwebRecordOptions(privacy).maskTextSelector,
+        '[data-elastic-replay="mask"], [data-x="a,b"], .secret-c'
+    );
+    assert.strictEqual(
+        resolveRrwebRecordOptions(privacy).blockSelector,
+        '[data-elastic-replay="block"], :is(.secret-a, .secret-b)'
+    );
+});
+
+test('normalizeReplayConfig coerces a single selector string to an array', () => {
+    const normalized = normalizeReplayConfig({
+        privacy: {maskTextSelector: '.one', blockSelector: '.two'},
+    });
+    assert.deepStrictEqual(normalized.privacy.maskTextSelector, ['.one']);
+    assert.deepStrictEqual(normalized.privacy.blockSelector, ['.two']);
+});
+
 test('resolveRrwebRecordOptions keeps builtin when configured selector is invalid', (t) => {
     stubDocumentQuerySelector(t);
     const privacy = normalizeReplayConfig({
-        privacy: {blockSelector: '###'},
+        privacy: {blockSelector: ['###']},
     }).privacy;
     assert.strictEqual(
         resolveRrwebRecordOptions(privacy).blockSelector,

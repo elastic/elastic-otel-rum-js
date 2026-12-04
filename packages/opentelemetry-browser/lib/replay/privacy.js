@@ -30,28 +30,20 @@ function isValidSelector(selector) {
 }
 
 /**
- * @param {string} configured
+ * @param {string[] | undefined} configured
  * @param {string} optionName
  * @returns {string[]}
  */
-function validatedConfiguredParts(configured, optionName) {
-    const trimmed = configured.trim();
-    if (!trimmed) {
+function validatedSelectors(configured, optionName) {
+    if (!configured?.length) {
         return [];
     }
     if (!canValidateSelectors()) {
-        return [trimmed];
-    }
-    if (isValidSelector(trimmed)) {
-        return [trimmed];
+        return [...configured];
     }
     /** @type {string[]} */
     const valid = [];
-    for (const part of trimmed.split(',')) {
-        const selector = part.trim();
-        if (!selector) {
-            continue;
-        }
+    for (const selector of configured) {
         if (isValidSelector(selector)) {
             valid.push(selector);
         } else {
@@ -65,16 +57,12 @@ function validatedConfiguredParts(configured, optionName) {
 
 /**
  * @param {string} builtin
- * @param {string | undefined} configured
+ * @param {string[] | undefined} configured
  * @param {string} optionName
  * @returns {string}
  */
 function buildSelectorList(builtin, configured, optionName) {
-    const parts = [builtin];
-    if (configured) {
-        parts.push(...validatedConfiguredParts(configured, optionName));
-    }
-    return parts.join(', ');
+    return [builtin, ...validatedSelectors(configured, optionName)].join(', ');
 }
 
 /** @typedef {import('./types.js').RrwebRecordOptions} RrwebRecordOptions */

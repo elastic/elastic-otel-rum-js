@@ -141,11 +141,11 @@ function normalizeReplayPrivacy(privacy) {
             input.maskAllInputs,
             defaults.maskAllInputs
         ),
-        maskTextSelector: resolveOptionalString(
+        maskTextSelector: resolveSelectorList(
             'replay.privacy.maskTextSelector',
             input.maskTextSelector
         ),
-        blockSelector: resolveOptionalString(
+        blockSelector: resolveSelectorList(
             'replay.privacy.blockSelector',
             input.blockSelector
         ),
@@ -194,6 +194,41 @@ function resolveOptionalString(name, value) {
         return undefined;
     }
     return value;
+}
+
+/**
+ * @param {string} name
+ * @param {unknown} value
+ * @returns {string[] | undefined}
+ */
+function resolveSelectorList(name, value) {
+    if (value === undefined) {
+        return undefined;
+    }
+    /** @type {unknown[]} */
+    let items;
+    if (typeof value === 'string') {
+        if (value.length === 0) {
+            diag.warn(`Invalid "${name}" value. Ignoring it.`);
+            return undefined;
+        }
+        items = [value];
+    } else if (Array.isArray(value)) {
+        items = value;
+    } else {
+        diag.warn(`Invalid "${name}" value. Ignoring it.`);
+        return undefined;
+    }
+    /** @type {string[]} */
+    const selectors = [];
+    for (const item of items) {
+        if (typeof item !== 'string' || item.length === 0) {
+            diag.warn(`Invalid entry in "${name}". Ignoring it.`);
+            continue;
+        }
+        selectors.push(item);
+    }
+    return selectors.length > 0 ? selectors : undefined;
 }
 
 /**
