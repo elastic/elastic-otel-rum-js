@@ -85,6 +85,12 @@ npm ls --omit=dev --all --parseable \
         // do not include one in their install.
         const licFileFromPkgName = {
             "@opentelemetry/browser-instrumentation": "license.apache2.txt",
+            // rrweb packages omit LICENSE files on npm; all are MIT (rrweb-io/rrweb).
+            "rrweb": "license.rrweb.mit.txt",
+            "rrdom": "license.rrweb.mit.txt",
+            "rrweb-snapshot": "license.rrweb.mit.txt",
+            "@rrweb/types": "license.rrweb.mit.txt",
+            "@rrweb/utils": "license.rrweb.mit.txt",
         }
         // Packages that have a license, but no "license" entry in package.json.
         const licTypeFromPkgName = {

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <title>Session Replay Test</title>
+        <!-- EDOT_PLACEHOLDER (DO NOT REMOVE)-->
+    </head>
+    <body>
+        <h1 id="title">Session Replay Test</h1>
+        <button id="tap" type="button">Tap me</button>
+        <input id="secret" type="password" value="hunter2" autocomplete="off">
+        <p id="status">idle</p>
+        <script>
+            document.getElementById('tap').addEventListener('click', () => {
+                document.getElementById('status').textContent = `tapped-${Date.now()}`;
+            });
+        </script>
+    </body>
+</html>

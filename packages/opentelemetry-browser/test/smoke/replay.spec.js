@@ -1,0 +1,80 @@
+/*
+ * Copyright Elasticsearch B.V. and contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import {test, expect} from '@playwright/test';
+import {createCollector} from './test-utils';
+
+const FIXTURE = '/fixtures/use-replay.html';
+const REPLAY_SCOPE = '@elastic/opentelemetry-browser/replay';
+const EVENT_REPLAY_START = 'elastic.replay.start';
+const EVENT_REPLAY_EVENT = 'elastic.replay.event';
+
+/**
+ * @param {import('@playwright/test').Page} page
+ * @param {Record<string, unknown>} [config]
+ * @param {'core' | 'replay'} [bundle]
+ */
+async function open(page, config = {}, bundle = 'core') {
+    const collector = createCollector(page);
+    const query = encodeURIComponent(JSON.stringify(config));
+    await page.goto(`${FIXTURE}?config=${query}&bundle=${bundle}&sync=true`);
+    await page.waitForFunction(() => globalThis.edotBrowser);
+    return collector;
+}
+
+/**
+ * @param {import('./test-utils').CollectedLog[]} logs
+ */
+function replayLogs(logs) {
+    return logs.filter((l) => l.scope?.name === REPLAY_SCOPE);
+}
+
+test('replay bundle exports replay start and events with session attributes', async ({
+    page,
+}) => {
+    const collector = await open(
+        page,
+        {
+            replay: {enabled: true, privacy: {maskAllInputs: true}},
+            session: {sampleRate: 1},
+        },
+        'replay'
+    );
+
+    await page.click('#tap');
+    const logs = await collector.getLogs();
+    const replay = replayLogs(logs);
+
+    expect(replay.length).toBeGreaterThan(0);
+    expect(replay.some((l) => l.eventName === EVENT_REPLAY_START)).toBe(true);
+    expect(replay.some((l) => l.eventName === EVENT_REPLAY_EVENT)).toBe(true);
+
+    const event = replay.find((l) => l.eventName === EVENT_REPLAY_EVENT);
+    expect(event).toBeDefined();
+    expect(event?.attributes['session.id']).toMatch(/^[0-9a-f-]{36}$/);
+    expect(event?.attributes['browser.tab.id']).toMatch(/^[0-9a-f-]{36}$/);
+    expect(event?.attributes['elastic.replay.sequence']).toBeGreaterThanOrEqual(
+        0
+    );
+    expect(event?.attributes['elastic.replay.segment.id']).toMatch(
+        /^[0-9a-f-]{36}$/
+    );
+
+    const start = replay.find((l) => l.eventName === EVENT_REPLAY_START);
+    expect(start?.attributes['elastic.replay.format']).toBe('rrweb/2');
+    expect(start?.attributes['elastic.replay.trigger']).toBe('sampled');
+});
+
+test('core bundle with replay enabled does not export replay logs', async ({
+    page,
+}) => {
+    const collector = await open(page, {
+        replay: {enabled: true},
+        session: {sampleRate: 1},
+    });
+    await page.click('#tap');
+    const logs = await collector.getLogs();
+    expect(replayLogs(logs)).toHaveLength(0);
+});
