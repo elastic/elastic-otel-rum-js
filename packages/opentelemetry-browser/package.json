@@ -35,6 +35,20 @@
   ],
   "main": "./lib/index.js",
   "types": "./types/index.d.ts",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./lib/index.js",
+      "default": "./lib/index.js"
+    },
+    "./replay": {
+      "types": "./types/replay-entry.d.ts",
+      "import": "./lib/replay-entry.js",
+      "default": "./lib/replay-entry.js"
+    },
+    "./package.json": "./package.json"
+  },
   "scripts": {
     "prepublishOnly": "npm run build",
     "clean": "rm -rf build",

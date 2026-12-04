@@ -382,7 +382,13 @@ Load the replay build and call `startBrowserSdk` as usual:
 </script>
 ```
 
-A dedicated npm export (`@elastic/opentelemetry-browser/replay`) is planned; until then, use the replay IIFE or bundle the `lib/replay-entry.js` module from the package source.
+For bundler-based apps, import the replay entry point (same `startBrowserSdk` API, recorder included):
+
+```js
+import {startBrowserSdk} from '@elastic/opentelemetry-browser/replay';
+```
+
+The default npm entry (`@elastic/opentelemetry-browser`) does not include rrweb. Use the `/replay` import for bundled apps, or the script-tag snippet above for CDN deployments.
 
 #### When recording runs
 
