@@ -475,12 +475,12 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
             pageRouteManager.setResolver(undefined);
             frustration?.stop();
             stopActivityTracking?.();
-            sessionManager?.shutdown();
-            instrEntries.forEach((e) => e.instr.disable());
             const shutdowns = [tracesSdk.shutdown(), logsSdk.shutdown()];
             if (replayCapture) {
                 shutdowns.push(replayCapture.stop());
             }
+            sessionManager?.shutdown();
+            instrEntries.forEach((e) => e.instr.disable());
             return Promise.allSettled(shutdowns).then((results) => {
                 for (const res of results) {
                     if (res.status === 'rejected') {

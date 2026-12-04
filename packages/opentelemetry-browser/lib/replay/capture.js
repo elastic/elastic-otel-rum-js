@@ -175,7 +175,11 @@ export function createReplayCapture({
             }
         },
         stop() {
-            recorder?.stop();
+            try {
+                recorder?.stop();
+            } catch (err) {
+                diag.warn(`Failed to stop replay recorder: ${err}`);
+            }
             recorder = undefined;
             segmentId = undefined;
             if (replayLogsSdk && !replayLogsShutDown) {

@@ -341,6 +341,36 @@ test('createReplayCapture stop tears down recorder', async () => {
     assert.strictEqual(logger.emits.length, 0);
 });
 
+test('createReplayCapture stop shuts down replay logs when recorder.stop throws', async () => {
+    const logger = mockLogger();
+    const recorder = mockRecorderFactory();
+    let shutdownCalls = 0;
+    const replayLogsSdk = mockReplayLogsSdk(logger, {
+        shutdown: async () => {
+            shutdownCalls += 1;
+        },
+    });
+    const throwingFactory = (recordOptions) => {
+        const built = recorder.factory(recordOptions);
+        return {
+            ...built,
+            stop() {
+                throw new Error('recorder stop failed');
+            },
+        };
+    };
+    const config = normalizeReplayConfig({enabled: true});
+    const capture = startCapture({
+        logger,
+        config,
+        recorderFactory: throwingFactory,
+        replayLogsSdk,
+    });
+    capture.start();
+    await capture.stop();
+    assert.strictEqual(shutdownCalls, 1);
+});
+
 test('createReplayCapture stop shuts down replay logs sdk once', async () => {
     const logger = mockLogger();
     const recorder = mockRecorderFactory();
