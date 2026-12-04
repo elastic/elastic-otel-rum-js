@@ -21,6 +21,16 @@ To check for security updates, go to [Security announcements for the Elastic sta
 
 % Release notes include only features, enhancements, and fixes. Add breaking changes, deprecations, and known issues to the applicable release notes sections.
 %
+## X.X.X [edot-browser-X.X.X-release-notes]
+
+### Features and enhancements [edot-browser-X.X.X-features-enhancements]
+
+
+* Add a user identity API. `startBrowserSdk` returns `setUser()` and `clearUser()` to add `user.id`, `user.email`, `user.full_name`, `elastic.user.account` and custom `elastic.user.attributes.*` attributes to spans and log records. Refer to [User identity](../reference/edot-browser/telemetry.md#user-identity).
+  Ref: https://github.com/elastic/elastic-otel-rum-js/issues/124
+* Add the `page-route` feature. Spans and log records include the low-cardinality route of the current page as the `url.template` attribute (for example `/product/{id}`). Configure routes with `pageRoute.resolver` on `startBrowserSdk` (URL inference by default, a custom resolver, or `false` to disable inference) or set them at runtime with `setPageRoute()` after router navigations. Refer to [Page routes](../reference/edot-browser/telemetry.md#page-routes) and [`pageRoute` details](../reference/edot-browser/configuration.md#otel_browser_pageRoute-details).
+  Ref: https://github.com/elastic/elastic-otel-rum-js/issues/129
+
 ## 1.0.0 [edot-browser-1.0.0-release-notes]
 
 ### Features and enhancements [edot-browser-1.0.0-features-enhancements]
@@ -29,8 +39,6 @@ To check for security updates, go to [Security announcements for the Elastic sta
   Ref: https://github.com/elastic/elastic-otel-rum-js/issues/77
 * Enable the `document-load` instrumentation by default. It emits a `documentLoad` trace span for the initial HTML document load (from navigation `fetchStart` to `loadEventEnd`). Upstream ships this instrumentation under `@opentelemetry/browser-instrumentation/experimental/document-load`. Turn it off with `disableInstrumentations: ['document-load']`. Refer to [Configure EDOT Browser](../reference/edot-browser/configuration.md#otel_browser_instrumentations-details).
   Ref: https://github.com/elastic/elastic-otel-rum-js/issues/76
-* Add a user identity API. `startBrowserSdk` returns `setUser()` and `clearUser()` to add `user.id`, `user.email`, `user.full_name`, `elastic.user.account` and custom `elastic.user.attributes.*` attributes to spans and log records. Refer to [User identity](../reference/edot-browser/telemetry.md#user-identity).
-  Ref: https://github.com/elastic/elastic-otel-rum-js/issues/124
 
 ## 0.5.0 [edot-browser-0.5.0-release-notes]
 

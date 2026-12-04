@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import {createPageRouteFeature} from '../page-route/feature.js';
 import {createSessionFeature} from '../session/feature.js';
 import {createUserIdentityFeature} from '../user-identity/feature.js';
 
@@ -21,7 +22,8 @@ import {createUserIdentityFeature} from '../user-identity/feature.js';
 export function createSdkFeatures(config) {
     /** @type {Record<string, (config: any) => AnySdkFeature>} */
     const featuresMap = {
-        'user-identity': createUserIdentityFeature,
+        userIdentity: createUserIdentityFeature,
+        pageRoute: createPageRouteFeature,
         session: createSessionFeature,
         // NOTE: add here other features
     };

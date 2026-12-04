@@ -136,6 +136,23 @@ Session attributes are not added to metrics. If you configure metrics separately
 - If the device clock moves back by more than 5 minutes, the stored session is treated as expired.
 - Sampled-out sessions do not export traces or logs. Metrics emitted through the OpenTelemetry API in application code are not gated by session sampling.
 
+## Page routes [page-routes]
+
+Full URLs are a poor way to group pages: `/product/123` and `/product/456?ref=ad` are the same page for your users. EDOT Browser adds the route of the current page to spans and log records as the `url.template` attribute (for example `/product/{id}`), so you can aggregate telemetry such as Core Web Vitals, errors, or navigations per page.
+
+By default, the route is inferred from the URL by replacing ID-like path segments with `{id}` and dropping the query string. Hash-based client routers (`#/` or `#!/`) are included in the inferred route; plain fragment anchors are not. Use the `pageRoute` configuration or the `setPageRoute` method of the SDK to provide the routes your application knows. Refer to [`pageRoute` details](configuration.md#otel_browser_pageRoute-details).
+
+Page routes are not added to metrics to avoid high-cardinality attributes.
+
+### Known limitations of page routes [page-routes-limitations]
+
+- The route is the one of the page displayed when the span starts or the log record is emitted. Telemetry reported after an in-page navigation, such as Core Web Vitals, gets the route of the new page.
+- Inferred routes only replace numbers, UUIDs, hashes, and ULIDs. Other dynamic segments such as slugs are kept, and segments such as years are replaced with `{id}`.
+- Spans that already have a `url.template` attribute keep their value. Client spans, such as `fetch` and `XMLHttpRequest` requests, don't get the page route, since on them `url.template` is the template of the request URL. Resource timing log records (`browser.resource_timing`) don't get it either, since they also describe a request.
+- A route passed to `setPageRoute` before the router updates the URL is discarded when the path or hash route changes. Query-string updates and plain in-page anchors keep an override until the path changes.
+- `setPageRoute` is only available on the SDK returned when EDOT Browser starts successfully. The route of the page where it starts comes from `pageRoute.resolver` (or inference when `resolver` is omitted). If `startBrowserSdk` is called more than once, later calls return a no-op SDK and `setPageRoute` on that object has no effect, the same as `setUser` and the session API.
+- After `sdk.shutdown()`, `setPageRoute` has no effect.
+
 ## User identity [user-identity]
 
 Spans and log records can carry the identity of the signed-in user. Call `setUser` on the object returned by `startBrowserSdk` to identify the user, and `clearUser` to remove the identity, for example on logout:
@@ -177,4 +194,4 @@ User attributes are not added to metrics to avoid high-cardinality attributes. T
 
 - Refer to [Set up EDOT Browser](setup.md), [Install the agent](install-agent.md), and [Proxy and CORS](proxy-cors.md) for installation and export configuration.
 - Refer to [What to expect in {{kib}}](setup.md#what-to-expect-in-kibana) for how traces appear in the Observability app.
-- Refer to [Supported technologies](supported-technologies.md) for included instrumentations and [Configure EDOT Browser](configuration.md) for instrumentations, session sampling, and related options.
+- Refer to [Supported technologies](supported-technologies.md) for included instrumentations and [Configure EDOT Browser](configuration.md) for instrumentations, session sampling, page routes, and related options.
