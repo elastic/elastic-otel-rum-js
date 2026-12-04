@@ -26,14 +26,13 @@ function isDimension(value) {
  * Sets the current screen and layout viewport dimensions on a span or log
  * record. Missing, non-finite and non-positive values are omitted.
  * @param {AttributeTarget} target
- * @param {boolean} collectScreenSize
  */
-function addDimensions(target, collectScreenSize) {
+function addDimensions(target) {
     if (typeof window === 'undefined') {
         return;
     }
 
-    if (collectScreenSize && window.screen) {
+    if (window.screen) {
         const {width, height} = window.screen;
         if (isDimension(width)) {
             target.setAttribute(ATTR_BROWSER_SCREEN_WIDTH, width);
@@ -59,14 +58,9 @@ function addDimensions(target, collectScreenSize) {
  * @implements {SpanProcessor}
  */
 export class BrowserDimensionsSpanProcessor {
-    /** @param {boolean} [collectScreenSize=true] */
-    constructor(collectScreenSize = true) {
-        this._collectScreenSize = collectScreenSize;
-    }
-
     /** @param {AttributeTarget} span */
     onStart(span) {
-        addDimensions(span, this._collectScreenSize);
+        addDimensions(span);
     }
 
     onEnd() {}
@@ -86,14 +80,9 @@ export class BrowserDimensionsSpanProcessor {
  * @implements {LogRecordProcessor}
  */
 export class BrowserDimensionsLogRecordProcessor {
-    /** @param {boolean} [collectScreenSize=true] */
-    constructor(collectScreenSize = true) {
-        this._collectScreenSize = collectScreenSize;
-    }
-
     /** @param {AttributeTarget} logRecord */
     onEmit(logRecord) {
-        addDimensions(logRecord, this._collectScreenSize);
+        addDimensions(logRecord);
     }
 
     forceFlush() {

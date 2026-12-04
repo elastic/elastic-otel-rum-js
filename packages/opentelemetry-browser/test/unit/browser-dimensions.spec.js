@@ -44,24 +44,20 @@ function createTarget() {
 /**
  * Runs each processor against a fresh target, the way the SDK does for every
  * log record on emit and every span on start.
- * @type {Array<[string, (collectScreenSize?: boolean) => (target: ReturnType<typeof createTarget>) => void]>}
+ * @type {Array<[string, () => (target: ReturnType<typeof createTarget>) => void]>}
  */
 const processors = [
     [
         'log record',
-        (collectScreenSize) => {
-            const processor = new BrowserDimensionsLogRecordProcessor(
-                collectScreenSize
-            );
+        () => {
+            const processor = new BrowserDimensionsLogRecordProcessor();
             return (target) => processor.onEmit(target);
         },
     ],
     [
         'span',
-        (collectScreenSize) => {
-            const processor = new BrowserDimensionsSpanProcessor(
-                collectScreenSize
-            );
+        () => {
+            const processor = new BrowserDimensionsSpanProcessor();
             return (target) => processor.onStart(target);
         },
     ],
@@ -86,24 +82,6 @@ test('resource detection does not automatically collect dimensions', (t) => {
 });
 
 for (const [kind, create] of processors) {
-    test(`${kind}: screen opt-out avoids reading the screen and keeps viewport collection`, (t) => {
-        mockWindow(t, {
-            get screen() {
-                assert.fail(
-                    'screen must not be read when collection is disabled'
-                );
-            },
-            innerWidth: 800,
-            innerHeight: 600,
-        });
-        const target = createTarget();
-        create(false)(target);
-        assert.deepEqual(target.attributes, {
-            'browser.viewport.width': 800,
-            'browser.viewport.height': 600,
-        });
-    });
-
     for (const screen of [
         undefined,
         {},

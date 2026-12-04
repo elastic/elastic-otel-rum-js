@@ -12,54 +12,38 @@ test.use({
     deviceScaleFactor: 2,
 });
 
-for (const collectScreenSize of [undefined, true, false]) {
-    test(`exports screen and viewport dimensions on every log and span (collectScreenSize=${collectScreenSize})`, async ({
-        page,
-    }) => {
-        const collector = createCollector(page);
-        const config = encodeURIComponent(JSON.stringify({collectScreenSize}));
-        await page.goto(
-            `/fixtures/use-navigation-timing.html?sync=true&config=${config}`
-        );
+test('exports screen and viewport dimensions on every log and span', async ({
+    page,
+}) => {
+    const collector = createCollector(page);
+    await page.goto('/fixtures/use-navigation-timing.html?sync=true');
 
-        const logs = await collector.getLogs();
-        const spans = await collector.getSpans();
-        expect(logs.some((log) => log.eventName === 'browser.navigation')).toBe(
-            true
-        );
-        expect(
-            logs.some((log) => log.eventName === 'browser.navigation_timing')
-        ).toBe(true);
-        expect(spans.length).toBeGreaterThan(0);
+    const logs = await collector.getLogs();
+    const spans = await collector.getSpans();
+    expect(logs.some((log) => log.eventName === 'browser.navigation')).toBe(
+        true
+    );
+    expect(
+        logs.some((log) => log.eventName === 'browser.navigation_timing')
+    ).toBe(true);
+    expect(spans.length).toBeGreaterThan(0);
 
-        for (const record of [...logs, ...spans]) {
-            // Dimensions change during a session, so they are never resource attributes.
-            const resource = record.resource.attributes;
-            expect(resource['browser.screen.width']).toBeUndefined();
-            expect(resource['browser.screen.height']).toBeUndefined();
-            expect(resource['browser.viewport.width']).toBeUndefined();
-            expect(resource['browser.viewport.height']).toBeUndefined();
+    for (const record of [...logs, ...spans]) {
+        // Dimensions change during a session, so they are never resource attributes.
+        const resource = record.resource.attributes;
+        expect(resource['browser.screen.width']).toBeUndefined();
+        expect(resource['browser.screen.height']).toBeUndefined();
+        expect(resource['browser.viewport.width']).toBeUndefined();
+        expect(resource['browser.viewport.height']).toBeUndefined();
 
-            if (collectScreenSize === false) {
-                expect(
-                    record.attributes['browser.screen.width']
-                ).toBeUndefined();
-                expect(
-                    record.attributes['browser.screen.height']
-                ).toBeUndefined();
-            } else {
-                expect(record.attributes).toMatchObject({
-                    'browser.screen.width': 1920,
-                    'browser.screen.height': 1080,
-                });
-            }
-            expect(record.attributes).toMatchObject({
-                'browser.viewport.width': 800,
-                'browser.viewport.height': 600,
-            });
-        }
-    });
-}
+        expect(record.attributes).toMatchObject({
+            'browser.screen.width': 1920,
+            'browser.screen.height': 1080,
+            'browser.viewport.width': 800,
+            'browser.viewport.height': 600,
+        });
+    }
+});
 
 test('later SPA navigation captures the resized viewport without changing the screen', async ({
     page,

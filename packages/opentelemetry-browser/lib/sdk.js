@@ -88,7 +88,6 @@ import {EDOT_VERSION, OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
 /**
  * Configuration properties that are only in EDOT
  * @typedef {Object} EdotConfig
- * @property {boolean} [collectScreenSize] Collect screen dimensions on spans and log records. Defaults to true.
  * @property {Partial<InstrumentationsConfigMap>} [instrumentations]
  * @property {import('./session.js').SessionConfig} [session]
  * @property {import('./page-route.js').PageRouteResolver | false} [pageRoute] // defaults to `inferPageRoute`
@@ -249,7 +248,7 @@ export function startBrowserSdk(cfg = {}) {
     const spanProcessors = [
         new UserSpanProcessor(userManager),
         new PageRouteSpanProcessor(pageRouteManager),
-        new BrowserDimensionsSpanProcessor(config.collectScreenSize !== false),
+        new BrowserDimensionsSpanProcessor(),
     ];
     /** @type {ReturnType<typeof startFrustrationDetection> | undefined} */
     let frustration;
@@ -303,9 +302,7 @@ export function startBrowserSdk(cfg = {}) {
     const logProcessors = [
         new UserLogRecordProcessor(userManager),
         new PageRouteLogRecordProcessor(pageRouteManager),
-        new BrowserDimensionsLogRecordProcessor(
-            config.collectScreenSize !== false
-        ),
+        new BrowserDimensionsLogRecordProcessor(),
     ];
 
     // Some of the logs configuration depend if we can provide sessions. If so:

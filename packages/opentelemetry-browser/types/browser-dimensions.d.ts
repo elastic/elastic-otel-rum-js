@@ -5,9 +5,6 @@
  * @implements {SpanProcessor}
  */
 export class BrowserDimensionsSpanProcessor implements SpanProcessor {
-    /** @param {boolean} [collectScreenSize=true] */
-    constructor(collectScreenSize?: boolean);
-    _collectScreenSize: boolean;
     /** @param {AttributeTarget} span */
     onStart(span: AttributeTarget): void;
     onEnd(): void;
@@ -20,9 +17,6 @@ export class BrowserDimensionsSpanProcessor implements SpanProcessor {
  * @implements {LogRecordProcessor}
  */
 export class BrowserDimensionsLogRecordProcessor implements LogRecordProcessor {
-    /** @param {boolean} [collectScreenSize=true] */
-    constructor(collectScreenSize?: boolean);
-    _collectScreenSize: boolean;
     /** @param {AttributeTarget} logRecord */
     onEmit(logRecord: AttributeTarget): void;
     forceFlush(): Promise<void>;

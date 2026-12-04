@@ -125,7 +125,7 @@ Screen dimensions describe the device display. Viewport dimensions describe the 
 
 These attribute names are EDOT extensions and are not yet part of the OpenTelemetry semantic conventions. Use the numeric attributes for range filters and breakdowns. Prefer viewport width when comparing responsive layouts; use screen width to compare device displays. Choose ranges appropriate for your application rather than relying on SDK-defined phone, tablet, or desktop buckets.
 
-Screen dimensions can contribute to browser fingerprinting. Set [`collectScreenSize: false`](configuration.md#supported-configuration-settings) to disable automatic screen-size detection. This does not remove attributes explicitly supplied through `resourceAttributes`, and viewport dimensions continue to be collected on every record.
+Screen dimensions can contribute to browser fingerprinting. EDOT Browser has no option to turn this collection off. If you send telemetry through an OpenTelemetry Collector, you can drop these attributes there.
 
 ## Sessions [sessions]
 
