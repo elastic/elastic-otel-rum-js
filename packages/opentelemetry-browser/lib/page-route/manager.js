@@ -145,9 +145,9 @@ function resolveRoute(resolver, href) {
         if (route === undefined || typeof route === 'string') {
             return route || undefined;
         }
-        diag.warn(`page-route resolver returned a non-string value: ${route}.`);
+        diag.warn(`pageRoute.resolver returned a non-string value: ${route}.`);
     } catch (err) {
-        diag.warn(`page-route resolver failed for ${href}`, err);
+        diag.warn(`pageRoute.resolver failed for ${href}`, err);
     }
     return undefined;
 }

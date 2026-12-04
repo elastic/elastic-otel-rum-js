@@ -28,7 +28,7 @@ export function normalizePageRouteConfig(config) {
         return {};
     }
     if (typeof config !== 'object') {
-        diag.warn('Invalid "page-route" configuration. Using the defaults.');
+        diag.warn('Invalid "pageRoute" configuration. Using the defaults.');
         return {};
     }
     return config;
@@ -47,7 +47,7 @@ export function resolvePageRouteResolver(config) {
     }
     if (resolver !== undefined && typeof resolver !== 'function') {
         diag.warn(
-            `Invalid "page-route.resolver" value: ${resolver}. It must be a function or false.`
+            `Invalid "pageRoute.resolver" value: ${resolver}. It must be a function or false.`
         );
         return inferPageRoute;
     }

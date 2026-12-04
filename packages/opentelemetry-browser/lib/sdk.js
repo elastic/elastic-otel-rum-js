@@ -66,7 +66,7 @@ import {patchLoggerEmit} from './sdk/logger-patch.js';
  * @typedef {Object} EdotConfig
  * @property {Partial<InstrumentationsConfigMap>} [instrumentations]
  * @property {import('./session/config.js').SessionConfig} [session]
- * @property {import('./page-route/config.js').PageRouteConfig} [page-route]
+ * @property {import('./page-route/config.js').PageRouteConfig} [pageRoute]
  * @property {Array<string | RegExp>} [ignoreFetchUrls]
  * @property {Array<keyof InstrumentationsConfigMap>} [disableInstrumentations]
  */

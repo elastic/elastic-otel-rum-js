@@ -37,7 +37,7 @@ export type SdkConfig = {
 export type EdotConfig = {
     instrumentations?: Partial<InstrumentationsConfigMap> | undefined;
     session?: import("./session/config.js").SessionConfig | undefined;
-    "page-route"?: import("./page-route/config.js").PageRouteConfig | undefined;
+    pageRoute?: import("./page-route/config.js").PageRouteConfig | undefined;
     ignoreFetchUrls?: (string | RegExp)[] | undefined;
     disableInstrumentations?: (keyof InstrumentationsConfigMap)[] | undefined;
 };

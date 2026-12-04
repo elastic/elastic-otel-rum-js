@@ -28,7 +28,7 @@ To check for security updates, go to [Security announcements for the Elastic sta
 
 * Add a user identity API. `startBrowserSdk` returns `setUser()` and `clearUser()` to add `user.id`, `user.email`, `user.full_name`, `elastic.user.account` and custom `elastic.user.attributes.*` attributes to spans and log records. Refer to [User identity](../reference/edot-browser/telemetry.md#user-identity).
   Ref: https://github.com/elastic/elastic-otel-rum-js/issues/124
-* Add the `page-route` feature. Spans and log records include the low-cardinality route of the current page as the `url.template` attribute (for example `/product/{id}`). Configure routes with `page-route.resolver` on `startBrowserSdk` (URL inference by default, a custom resolver, or `false` to disable inference) or set them at runtime with `setPageRoute()` after router navigations. Refer to [Page routes](../reference/edot-browser/telemetry.md#page-routes) and [`page-route` details](../reference/edot-browser/configuration.md#otel_browser_page-route-details).
+* Add the `page-route` feature. Spans and log records include the low-cardinality route of the current page as the `url.template` attribute (for example `/product/{id}`). Configure routes with `pageRoute.resolver` on `startBrowserSdk` (URL inference by default, a custom resolver, or `false` to disable inference) or set them at runtime with `setPageRoute()` after router navigations. Refer to [Page routes](../reference/edot-browser/telemetry.md#page-routes) and [`pageRoute` details](../reference/edot-browser/configuration.md#otel_browser_pageRoute-details).
   Ref: https://github.com/elastic/elastic-otel-rum-js/issues/129
 
 ## 1.0.0 [edot-browser-1.0.0-release-notes]

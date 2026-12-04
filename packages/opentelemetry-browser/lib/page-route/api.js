@@ -20,7 +20,7 @@ function createPageRouteApi(resolveManager) {
          * Sets the low-cardinality route of the current page (e.g.
          * `/product/{id}`), added as `url.template` to spans and log records.
          * The route applies until the page path changes. Passing `undefined`
-         * falls back to `page-route.resolver`.
+         * falls back to `pageRoute.resolver`.
          * @param {string | undefined} route
          */
         setPageRoute(route) {

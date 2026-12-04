@@ -22,8 +22,8 @@ import {createUserIdentityFeature} from '../user-identity/feature.js';
 export function createSdkFeatures(config) {
     /** @type {Record<string, (config: any) => AnySdkFeature>} */
     const featuresMap = {
-        'user-identity': createUserIdentityFeature,
-        'page-route': createPageRouteFeature,
+        userIdentity: createUserIdentityFeature,
+        pageRoute: createPageRouteFeature,
         session: createSessionFeature,
         // NOTE: add here other features
     };

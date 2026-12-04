@@ -100,12 +100,12 @@ test('should ignore page routes set on a SDK that did not start', async ({
     );
 });
 
-test('should not infer url.template when page-route.resolver is false', async ({
+test('should not infer url.template when pageRoute.resolver is false', async ({
     page,
 }) => {
     const collector = createCollector(page);
     const config = encodeURIComponent(
-        JSON.stringify({'page-route': {resolver: false}})
+        JSON.stringify({pageRoute: {resolver: false}})
     );
 
     await page.goto(`${FIXTURE}?sync=true&config=${config}`);
@@ -120,7 +120,7 @@ test('should not infer url.template when page-route.resolver is false', async ({
     }
 });
 
-test('should warn about an invalid page-route.resolver value', async ({
+test('should warn about an invalid pageRoute.resolver value', async ({
     page,
 }) => {
     /** @type {string[]} */
@@ -128,13 +128,13 @@ test('should warn about an invalid page-route.resolver value', async ({
     // EDOT's logger prints warnings with `console.error`
     page.on('console', (msg) => messages.push(msg.text()));
     const config = encodeURIComponent(
-        JSON.stringify({'page-route': {resolver: 'nope'}})
+        JSON.stringify({pageRoute: {resolver: 'nope'}})
     );
     await page.goto(`${FIXTURE}?config=${config}`);
 
     await expect
         .poll(() =>
-            messages.some((m) => m.includes('Invalid "page-route.resolver"'))
+            messages.some((m) => m.includes('Invalid "pageRoute.resolver"'))
         )
         .toBe(true);
 });
