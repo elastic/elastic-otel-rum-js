@@ -27,7 +27,7 @@ export function normalizePageRouteConfig(config) {
     if (config === undefined || config === null) {
         return {};
     }
-    if (typeof config !== 'object') {
+    if (typeof config !== 'object' || Array.isArray(config)) {
         diag.warn('Invalid "pageRoute" configuration. Using the defaults.');
         return {};
     }

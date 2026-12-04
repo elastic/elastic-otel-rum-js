@@ -8,7 +8,10 @@ import {test} from 'node:test';
 
 import {SpanKind} from '@opentelemetry/api';
 
-import {resolvePageRouteResolver} from '../../../lib/page-route/config.js';
+import {
+    normalizePageRouteConfig,
+    resolvePageRouteResolver,
+} from '../../../lib/page-route/config.js';
 import {
     inferPageRoute,
     PageRouteManager,
@@ -74,21 +77,27 @@ test('inferPageRoute - invalid URL', () => {
     assert.strictEqual(inferPageRoute('not a URL'), undefined);
 });
 
+test('normalizePageRouteConfig - rejects arrays', () => {
+    assert.deepStrictEqual(normalizePageRouteConfig([]), {});
+    assert.deepStrictEqual(normalizePageRouteConfig([{resolver: false}]), {});
+});
+
 test('resolvePageRouteResolver', () => {
     /** @param {URL} url */
     const resolver = (url) => url.pathname;
 
     assert.strictEqual(resolvePageRouteResolver(undefined), inferPageRoute);
+    assert.strictEqual(resolvePageRouteResolver([]), inferPageRoute);
     assert.strictEqual(resolvePageRouteResolver({}), inferPageRoute);
     assert.strictEqual(resolvePageRouteResolver({resolver}), resolver);
     assert.strictEqual(resolvePageRouteResolver({resolver: false}), undefined);
-    // @ts-expect-error - testing invalid input
     assert.strictEqual(
+        // @ts-expect-error - testing invalid input
         resolvePageRouteResolver({resolver: '/cart'}),
         inferPageRoute
     );
-    // @ts-expect-error - testing invalid input
     assert.strictEqual(
+        // @ts-expect-error - testing invalid input
         resolvePageRouteResolver({resolver: true}),
         inferPageRoute
     );
