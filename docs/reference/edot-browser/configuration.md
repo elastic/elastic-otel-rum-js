@@ -363,7 +363,7 @@ Invalid selectors are ignored with a warning.
 Session replay is **experimental**. Payload sizes can be large (full DOM snapshots are not split yet). Behaviour and configuration may change before general availability.
 :::
 
-Session replay captures DOM changes with [rrweb](https://github.com/rrweb-io/rrweb) and exports one OTLP log record per rrweb event under the instrumentation scope `@elastic/opentelemetry-browser/replay`. Wire format and attributes are defined in the [session replay design](../../../design/session-replay.md).
+Session replay captures DOM changes with [rrweb](https://github.com/rrweb-io/rrweb) and exports one OTLP log record per rrweb event under the instrumentation scope `@elastic/opentelemetry-browser/replay`. Wire format and attributes are defined in the [session replay design](https://github.com/elastic/elastic-otel-rum-js/blob/main/design/session-replay.md).
 
 The default `elastic-otel-browser` bundle does **not** include rrweb. With `replay.enabled: true` on the default bundle, the SDK logs a warning and does not record.
 
