@@ -77,11 +77,13 @@ function buildSelectorList(builtin, configured, optionName) {
     return parts.join(', ');
 }
 
+/** @typedef {import('./types.js').RrwebRecordOptions} RrwebRecordOptions */
+
 /**
  * Maps normalized privacy settings to rrweb `record()` options.
  *
  * @param {NormalizedReplayPrivacy} privacy
- * @returns {import('rrweb').recordOptions<import('@rrweb/types').eventWithTime>}
+ * @returns {RrwebRecordOptions}
  */
 export function resolveRrwebRecordOptions(privacy) {
     /** @type {import('rrweb').recordOptions<import('@rrweb/types').eventWithTime>} */

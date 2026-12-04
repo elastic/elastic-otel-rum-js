@@ -198,7 +198,7 @@ function resolveOptionalString(name, value) {
 
 /**
  * @param {unknown} value
- * @returns {import('rrweb-snapshot').MaskInputOptions | undefined}
+ * @returns {import('./types.js').ReplayMaskInputOptions | undefined}
  */
 function resolveMaskInputOptions(value) {
     if (value === undefined) {
@@ -208,7 +208,7 @@ function resolveMaskInputOptions(value) {
         diag.warn('Invalid "replay.privacy.maskInputOptions". Ignoring it.');
         return undefined;
     }
-    return /** @type {import('rrweb-snapshot').MaskInputOptions} */ ({
+    return /** @type {import('./types.js').ReplayMaskInputOptions} */ ({
         ...value,
     });
 }

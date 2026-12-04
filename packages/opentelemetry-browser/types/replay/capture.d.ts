@@ -20,7 +20,8 @@ export type ReplayRecorder = {
     start: (onEvent: (event: ReplayRrwebEvent) => void) => void;
     stop: () => void;
 };
-export type ReplayRecorderFactory = (recordOptions: ReturnType<typeof resolveRrwebRecordOptions>) => ReplayRecorder;
+export type RrwebRecordOptions = import("./types.js").RrwebRecordOptions;
+export type ReplayRecorderFactory = (recordOptions: RrwebRecordOptions) => ReplayRecorder;
 export type ReplayLogsSdk = {
     loggerProvider: {
         getLogger: Function;
@@ -31,4 +32,3 @@ export type ReplayCapture = {
     start: () => void;
     stop: () => Promise<void>;
 };
-import { resolveRrwebRecordOptions } from './privacy.js';

@@ -24,7 +24,11 @@ import {resolveRrwebRecordOptions} from './privacy.js';
  */
 
 /**
- * @typedef {(recordOptions: ReturnType<typeof resolveRrwebRecordOptions>) => ReplayRecorder} ReplayRecorderFactory
+ * @typedef {import('./types.js').RrwebRecordOptions} RrwebRecordOptions
+ */
+
+/**
+ * @typedef {(recordOptions: RrwebRecordOptions) => ReplayRecorder} ReplayRecorderFactory
  */
 
 /**

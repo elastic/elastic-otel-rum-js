@@ -4,13 +4,46 @@
  */
 
 /**
+ * Per input-type masking flags for rrweb `maskInputOptions`. Mirrors
+ * rrweb-snapshot without a package type dependency in published `.d.ts` files.
+ *
+ * @typedef {Partial<Record<
+ *   | 'color'
+ *   | 'date'
+ *   | 'datetime-local'
+ *   | 'email'
+ *   | 'month'
+ *   | 'number'
+ *   | 'range'
+ *   | 'search'
+ *   | 'tel'
+ *   | 'text'
+ *   | 'time'
+ *   | 'url'
+ *   | 'week'
+ *   | 'textarea'
+ *   | 'select'
+ *   | 'password'
+ *   | 'hidden',
+ *   boolean
+ * >>} ReplayMaskInputOptions
+ */
+
+/**
+ * Options object passed to rrweb `record()`. Kept as a local typedef so core
+ * package types do not depend on `rrweb` or `@rrweb/types`.
+ *
+ * @typedef {Record<string, unknown>} RrwebRecordOptions
+ */
+
+/**
  * @typedef {Object} ReplayPrivacyConfig
  * @property {boolean} [maskAllInputs]
  * @property {string} [maskTextSelector]
  * @property {string} [blockSelector]
  * @property {string} [blockClass]
  * @property {string} [ignoreClass]
- * @property {import('rrweb-snapshot').MaskInputOptions} [maskInputOptions]
+ * @property {ReplayMaskInputOptions} [maskInputOptions]
  */
 
 /**
@@ -28,7 +61,7 @@
  * @property {string | undefined} blockSelector
  * @property {string | undefined} blockClass
  * @property {string | undefined} ignoreClass
- * @property {import('rrweb-snapshot').MaskInputOptions | undefined} maskInputOptions
+ * @property {ReplayMaskInputOptions | undefined} maskInputOptions
  */
 
 /**

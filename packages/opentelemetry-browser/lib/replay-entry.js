@@ -6,8 +6,8 @@
 import {startBrowserSdkWithDeps} from './sdk.js';
 import {createRrwebRecorder} from './replay/rrweb-recorder.js';
 
-/** @typedef {import('./sdk.js').BrowserSdkConfiguration} BrowserSdkConfiguration */
-/** @typedef {import('./sdk.js').BrowserSdk} BrowserSdk */
+/** @typedef {import('./browser-sdk-configuration.js').BrowserSdkConfiguration} BrowserSdkConfiguration */
+/** @typedef {import('./browser-sdk-configuration.js').BrowserSdk} BrowserSdk */
 
 /**
  * @param {BrowserSdkConfiguration} [cfg]

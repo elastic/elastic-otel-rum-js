@@ -34,11 +34,11 @@
     "package.json"
   ],
   "main": "./lib/index.js",
-  "types": "./types/index.d.ts",
+  "types": "./types/default-entry.d.ts",
   "sideEffects": false,
   "exports": {
     ".": {
-      "types": "./types/index.d.ts",
+      "types": "./types/default-entry.d.ts",
       "import": "./lib/index.js",
       "default": "./lib/index.js"
     },
