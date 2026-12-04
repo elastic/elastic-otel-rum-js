@@ -409,6 +409,75 @@ test('createReplayCapture start again begins a new segment when session is sampl
     assert.strictEqual(requireAttributes(fourthEmit)[ATTR_REPLAY_SEQUENCE], 0);
 });
 
+test('createReplayCapture does not advance sequence when logger.emit throws', () => {
+    const logger = mockLogger();
+    const baseEmit = logger.emit.bind(logger);
+    let failedSequenceOneOnce = false;
+    /**
+     * @param {EmitLogRecord} record
+     */
+    logger.emit = (record) => {
+        if (
+            record.eventName === EVENT_REPLAY_EVENT &&
+            requireAttributes(record)[ATTR_REPLAY_SEQUENCE] === 1 &&
+            !failedSequenceOneOnce
+        ) {
+            failedSequenceOneOnce = true;
+            throw new Error('emit failed');
+        }
+        baseEmit(record);
+    };
+    const recorder = mockRecorderFactory();
+    const config = normalizeReplayConfig({enabled: true});
+    const capture = startCapture({
+        logger,
+        config,
+        recorderFactory: recorder.factory,
+    });
+    capture.start();
+    recorder.emitEvent({type: 4, timestamp: 1_000, data: {href: '/'}});
+    recorder.emitEvent({type: 3, timestamp: 1_010, data: {source: 1}});
+    recorder.emitEvent({type: 3, timestamp: 1_020, data: {source: 2}});
+    assert.strictEqual(logger.emits.length, 3);
+    const sequences = logger.emits
+        .filter((e) => e.eventName === EVENT_REPLAY_EVENT)
+        .map((e) => requireAttributes(e)[ATTR_REPLAY_SEQUENCE]);
+    assert.deepStrictEqual(sequences, [0, 1]);
+});
+
+test('createReplayCapture retries start emit after logger.emit throws on start', () => {
+    const logger = mockLogger();
+    const baseEmit = logger.emit.bind(logger);
+    let startEmitAttempts = 0;
+    /**
+     * @param {EmitLogRecord} record
+     */
+    logger.emit = (record) => {
+        if (record.eventName === EVENT_REPLAY_START) {
+            startEmitAttempts += 1;
+            if (startEmitAttempts === 1) {
+                throw new Error('start emit failed');
+            }
+        }
+        baseEmit(record);
+    };
+    const recorder = mockRecorderFactory();
+    const config = normalizeReplayConfig({enabled: true});
+    const capture = startCapture({
+        logger,
+        config,
+        recorderFactory: recorder.factory,
+    });
+    capture.start();
+    recorder.emitEvent({type: 4, timestamp: 1_000, data: {href: '/'}});
+    recorder.emitEvent({type: 3, timestamp: 1_010, data: {source: 1}});
+    assert.strictEqual(
+        logger.emits.filter((e) => e.eventName === EVENT_REPLAY_START).length,
+        1
+    );
+    assert.strictEqual(startEmitAttempts, 2);
+});
+
 test('createReplayCapture records when no session but exportsWithoutSession', () => {
     const logger = mockLogger();
     const recorder = mockRecorderFactory();

@@ -55,11 +55,12 @@ function shouldRecordReplay(sessionManager) {
 /**
  * @param {import('@opentelemetry/api').Logger} logger
  * @param {ReplayBuiltLogRecord} record
+ * @returns {boolean} whether the record was emitted
  */
 function emitReplayRecord(logger, record) {
     try {
         if (logger.enabled?.() === false) {
-            return;
+            return false;
         }
         logger.emit({
             eventName: record.eventName,
@@ -68,8 +69,10 @@ function emitReplayRecord(logger, record) {
             timestamp: record.timestamp,
             observedTimestamp: record.observedTimestamp,
         });
+        return true;
     } catch (err) {
         diag.warn(`Failed to emit ${record.eventName}: ${err}`);
+        return false;
     }
 }
 
@@ -112,33 +115,35 @@ export function createReplayCapture({
         }
         const observedMs = Date.now();
         if (!startEmitted) {
+            /** @type {ReplayBuiltLogRecord | undefined} */
+            let startRecord;
             try {
-                emitReplayRecord(
-                    logger,
-                    buildReplayStartRecord({
-                        segmentId,
-                        timestampMs: event.timestamp,
-                        observedMs,
-                    })
-                );
-                startEmitted = true;
+                startRecord = buildReplayStartRecord({
+                    segmentId,
+                    timestampMs: event.timestamp,
+                    observedMs,
+                });
             } catch (err) {
-                diag.warn(`Failed to build or emit replay start: ${err}`);
+                diag.warn(`Failed to build replay start record: ${err}`);
+            }
+            if (startRecord && emitReplayRecord(logger, startRecord)) {
+                startEmitted = true;
             }
         }
+        /** @type {ReplayBuiltLogRecord | undefined} */
+        let eventRecord;
         try {
-            emitReplayRecord(
-                logger,
-                buildReplayEventRecord({
-                    segmentId,
-                    sequence,
-                    event,
-                    observedMs,
-                })
-            );
-            sequence += 1;
+            eventRecord = buildReplayEventRecord({
+                segmentId,
+                sequence,
+                event,
+                observedMs,
+            });
         } catch (err) {
-            diag.warn(`Failed to build or emit replay event: ${err}`);
+            diag.warn(`Failed to build replay event record: ${err}`);
+        }
+        if (eventRecord && emitReplayRecord(logger, eventRecord)) {
+            sequence += 1;
         }
     };
 
