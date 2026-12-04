@@ -115,7 +115,10 @@ const template = `
             Unit
             <select id="home-graphs-unit">
                 ${Object.entries(UNITS)
-                    .map(([value, {label}]) => `<option value="${value}">${label}</option>`)
+                    .map(
+                        ([value, {label}]) =>
+                            `<option value="${value}">${label}</option>`
+                    )
                     .join('')}
             </select>
         </label>
@@ -134,7 +137,8 @@ const template = `
 function niceStep(value) {
     const magnitude = Math.pow(10, Math.floor(Math.log10(value)));
     const normalized = value / magnitude;
-    const nice = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
+    const nice =
+        normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
     return nice * magnitude;
 }
 
@@ -175,9 +179,18 @@ function drawGraph(canvas, {label, values}, unitSuffix, kind) {
         values.forEach((value, i) => {
             const barH = (value / yMax) * plotH;
             ctx.fillStyle = '#3b82c4';
-            ctx.fillRect(pad.left + i * slot + slot * 0.15, pad.top + plotH - barH, slot * 0.7, barH);
+            ctx.fillRect(
+                pad.left + i * slot + slot * 0.15,
+                pad.top + plotH - barH,
+                slot * 0.7,
+                barH
+            );
             ctx.fillStyle = '#777';
-            ctx.fillText(BAR_DATA[i][0], pad.left + i * slot + slot * 0.25, height - 10);
+            ctx.fillText(
+                BAR_DATA[i][0],
+                pad.left + i * slot + slot * 0.25,
+                height - 10
+            );
         });
     } else {
         ctx.strokeStyle = '#e0653a';
@@ -192,7 +205,9 @@ function drawGraph(canvas, {label, values}, unitSuffix, kind) {
         ctx.stroke();
         ctx.lineWidth = 1;
         ctx.fillStyle = '#777';
-        values.forEach((_, i) => ctx.fillText(`km ${i + 1}`, pad.left + i * slot + 2, height - 10));
+        values.forEach((_, i) =>
+            ctx.fillText(`km ${i + 1}`, pad.left + i * slot + 2, height - 10)
+        );
     }
 }
 
@@ -209,7 +224,9 @@ function setupGallery(target) {
     let rolling = false;
 
     const imageAt = (offset) =>
-        GALLERY_IMAGES[(start + offset + GALLERY_IMAGES.length * 2) % GALLERY_IMAGES.length];
+        GALLERY_IMAGES[
+            (start + offset + GALLERY_IMAGES.length * 2) % GALLERY_IMAGES.length
+        ];
 
     const createItem = ({src, alt}) => {
         const item = document.createElement('div');
@@ -223,11 +240,14 @@ function setupGallery(target) {
 
     const render = () => {
         track.replaceChildren(
-            ...Array.from({length: VISIBLE_IMAGES}, (_, i) => createItem(imageAt(i)))
+            ...Array.from({length: VISIBLE_IMAGES}, (_, i) =>
+                createItem(imageAt(i))
+            )
         );
     };
 
-    const slideWidth = () => track.firstElementChild.getBoundingClientRect().width + 16;
+    const slideWidth = () =>
+        track.firstElementChild.getBoundingClientRect().width + 16;
 
     /** @param {1 | -1} direction 1 = next (images move left), -1 = previous */
     const roll = (direction) => {
@@ -250,7 +270,9 @@ function setupGallery(target) {
 
         const finish = () => {
             track.removeEventListener('transitionend', finish);
-            start = (start + direction + GALLERY_IMAGES.length) % GALLERY_IMAGES.length;
+            start =
+                (start + direction + GALLERY_IMAGES.length) %
+                GALLERY_IMAGES.length;
             track.classList.add('no-transition');
             track.style.transform = '';
             render();
@@ -262,8 +284,12 @@ function setupGallery(target) {
     };
 
     render();
-    target.querySelector('#home-gallery-next').addEventListener('click', () => roll(1));
-    target.querySelector('#home-gallery-prev').addEventListener('click', () => roll(-1));
+    target
+        .querySelector('#home-gallery-next')
+        .addEventListener('click', () => roll(1));
+    target
+        .querySelector('#home-gallery-prev')
+        .addEventListener('click', () => roll(-1));
 }
 
 /**
@@ -280,13 +306,19 @@ function setupGraphs(target) {
         const {factor, suffix} = UNITS[unitSelect.value];
         drawGraph(
             bars,
-            {label: 'Daily climb', values: BAR_DATA.map(([, metres]) => metres * factor)},
+            {
+                label: 'Daily climb',
+                values: BAR_DATA.map(([, metres]) => metres * factor),
+            },
             suffix,
             'bars'
         );
         drawGraph(
             line,
-            {label: 'Elevation profile', values: LINE_DATA.map((metres) => metres * factor)},
+            {
+                label: 'Elevation profile',
+                values: LINE_DATA.map((metres) => metres * factor),
+            },
             suffix,
             'line'
         );
