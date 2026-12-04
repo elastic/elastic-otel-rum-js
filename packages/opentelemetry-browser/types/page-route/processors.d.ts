@@ -1,14 +1,18 @@
 /** @typedef {import('@opentelemetry/sdk-trace').SpanProcessor} SpanProcessor */
 /**
+ * @typedef {Object} PageRouteSpanProcessorOptions
+ * @property {PageRouteManager} manager
+ */
+/**
  * Adds the page route on span start. Spans that already have a route are
  * left untouched, and so are client spans: on them `url.template` is the
  * template of the request URL, not of the page.
  * @implements {SpanProcessor}
  */
 export class PageRouteSpanProcessor implements SpanProcessor {
-    /** @param {PageRouteManager} manager */
-    constructor(manager: PageRouteManager);
-    _manager: PageRouteManager;
+    /** @param {PageRouteSpanProcessorOptions} options */
+    constructor(options: PageRouteSpanProcessorOptions);
+    _manager: import("./manager.js").PageRouteManager;
     /** @param {Signal & {kind?: SpanKind}} span */
     onStart(span: Signal & {
         kind?: SpanKind;
@@ -18,14 +22,18 @@ export class PageRouteSpanProcessor implements SpanProcessor {
     shutdown(): Promise<void>;
 }
 /**
+ * @typedef {Object} PageRouteLogRecordProcessorOptions
+ * @property {PageRouteManager} manager
+ */
+/**
  * Adds the page route on log emit, except on resource timings that describe
  * a request. Must be registered before exporting processors since records
  * become read-only after all `onEmit` calls.
  */
 export class PageRouteLogRecordProcessor {
-    /** @param {PageRouteManager} manager */
-    constructor(manager: PageRouteManager);
-    _manager: PageRouteManager;
+    /** @param {PageRouteLogRecordProcessorOptions} options */
+    constructor(options: PageRouteLogRecordProcessorOptions);
+    _manager: import("./manager.js").PageRouteManager;
     /** @param {Signal & {eventName?: string}} logRecord */
     onEmit(logRecord: Signal & {
         eventName?: string;
@@ -37,6 +45,12 @@ export type Signal = {
     attributes: Record<string, unknown>;
     setAttribute: (key: string, value: string) => unknown;
 };
+export type PageRouteManager = import("./manager.js").PageRouteManager;
 export type SpanProcessor = import("@opentelemetry/sdk-trace").SpanProcessor;
-import { PageRouteManager } from './manager.js';
+export type PageRouteSpanProcessorOptions = {
+    manager: PageRouteManager;
+};
+export type PageRouteLogRecordProcessorOptions = {
+    manager: PageRouteManager;
+};
 import { SpanKind } from '@opentelemetry/api';

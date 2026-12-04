@@ -205,8 +205,8 @@ test('PageRouteManager - ignores invalid routes', () => {
 
 test('processors add url.template', () => {
     const {manager} = setup('https://shop.test/cart');
-    const spanProcessor = new PageRouteSpanProcessor(manager);
-    const logProcessor = new PageRouteLogRecordProcessor(manager);
+    const spanProcessor = new PageRouteSpanProcessor({manager});
+    const logProcessor = new PageRouteLogRecordProcessor({manager});
 
     /** @param {ReturnType<typeof createSignal>} signal */
     const process = (signal) => {
@@ -228,7 +228,7 @@ test('processors add url.template', () => {
 test('log processor skips resource timings', () => {
     const {manager} = setup('https://shop.test/cart');
     manager.setRoute('/cart');
-    const processor = new PageRouteLogRecordProcessor(manager);
+    const processor = new PageRouteLogRecordProcessor({manager});
 
     const timing = {...createSignal(), eventName: 'browser.resource_timing'};
     processor.onEmit(timing);
@@ -242,7 +242,7 @@ test('log processor skips resource timings', () => {
 test('span processor skips client spans', () => {
     const {manager} = setup('https://shop.test/cart');
     manager.setRoute('/cart');
-    const processor = new PageRouteSpanProcessor(manager);
+    const processor = new PageRouteSpanProcessor({manager});
 
     const client = {...createSignal(), kind: SpanKind.CLIENT};
     processor.onStart(client);

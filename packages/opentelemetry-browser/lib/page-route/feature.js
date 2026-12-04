@@ -27,8 +27,8 @@ export function createPageRouteFeature(config) {
     const manager = pageRouteManager;
     manager.setResolver(resolvePageRouteResolver(config));
 
-    const spanProcessor = new PageRouteSpanProcessor(manager);
-    const logProcessor = new PageRouteLogRecordProcessor(manager);
+    const spanProcessor = new PageRouteSpanProcessor({manager});
+    const logProcessor = new PageRouteLogRecordProcessor({manager});
 
     /** @type {SdkComponents} */
     const components = {
