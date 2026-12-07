@@ -28,7 +28,11 @@ export class SessionSpanProcessor {
      */
     onStart(span) {
         const session = this._manager.getSession();
-        span.setAttributes(sessionAttributes(this._manager, session));
+        span.setAttributes(
+            sessionAttributes(this._manager, session, {
+                incrementSessionSequence: true,
+            })
+        );
     }
     onEnd() {}
     forceFlush() {
@@ -43,6 +47,7 @@ export class SessionSpanProcessor {
 /**
  * @typedef {Object} SessionLogRecordProcessorOptions
  * @property {SessionManager} manager
+ * @property {boolean} [incrementSessionSequence] defaults to `true`; set `false` for high-volume log pipelines such as replay
  */
 /**
  * Adds session attributes on log emit. Must be registered before exporting
@@ -53,13 +58,19 @@ export class SessionLogRecordProcessor {
     /** @param {SessionLogRecordProcessorOptions} options */
     constructor(options) {
         this._manager = options.manager;
+        this._incrementSessionSequence =
+            options.incrementSessionSequence !== false;
     }
     /**
      * @param {import('@opentelemetry/sdk-logs').ReadWriteLogRecord} logRecord
      */
     onEmit(logRecord) {
         const session = this._manager.getSession();
-        logRecord.setAttributes(sessionAttributes(this._manager, session));
+        logRecord.setAttributes(
+            sessionAttributes(this._manager, session, {
+                incrementSessionSequence: this._incrementSessionSequence,
+            })
+        );
     }
     forceFlush() {
         return Promise.resolve();
@@ -72,10 +83,11 @@ export class SessionLogRecordProcessor {
 /**
  * @param {SessionManager} manager
  * @param {import('./state.js').SessionState | undefined} session
+ * @param {{ incrementSessionSequence: boolean }} options
  */
-function sessionAttributes(manager, session) {
+function sessionAttributes(manager, session, options) {
     const attributes = sessionToAttributes(session, manager.getTabId());
-    if (session) {
+    if (session && options.incrementSessionSequence) {
         const sequence = manager.nextSequence(session.id);
         if (sequence !== undefined) {
             attributes[ATTR_SESSION_SEQUENCE] = sequence;

@@ -237,3 +237,69 @@ export const ATTR_EXCEPTION_MESSAGE: "exception.message";
  * @experimental This attribute is experimental and is subject to breaking changes in minor releases of `@opentelemetry/semantic-conventions`.
  */
 export const ATTR_SESSION_SAMPLING_RATE: "session.sampling_rate";
+/**
+ * Instrumentation scope for session replay log records.
+ *
+ * @note Not defined in semantic conventions. Elastic extension.
+ */
+export const REPLAY_SCOPE_NAME: "@elastic/opentelemetry-browser/replay";
+/**
+ * A recorded rrweb event emitted as an OTLP log record body.
+ *
+ * @note Not defined in semantic conventions. Elastic extension.
+ */
+export const EVENT_REPLAY_EVENT: "elastic.replay.event";
+/**
+ * Marks the start of a replay segment for a session.
+ *
+ * @note Not defined in semantic conventions. Elastic extension.
+ */
+export const EVENT_REPLAY_START: "elastic.replay.start";
+/**
+ * UUID v4 identifying one recorder run in one tab for one session segment.
+ *
+ * @note Not defined in semantic conventions. Elastic extension.
+ */
+export const ATTR_REPLAY_SEGMENT_ID: "elastic.replay.segment.id";
+/**
+ * Position of the rrweb event within its segment, starting at 0.
+ *
+ * @note Not defined in semantic conventions. Elastic extension.
+ */
+export const ATTR_REPLAY_SEQUENCE: "elastic.replay.sequence";
+/**
+ * rrweb EventType for the payload in the log record body.
+ *
+ * @note Not defined in semantic conventions. Elastic extension.
+ */
+export const ATTR_REPLAY_EVENT_TYPE: "elastic.replay.event.type";
+/**
+ * Why replay recording started for the segment (`sampled` or `error`).
+ *
+ * @note Not defined in semantic conventions. Elastic extension.
+ */
+export const ATTR_REPLAY_TRIGGER: "elastic.replay.trigger";
+/**
+ * Replay payload format and major version (e.g. `rrweb/2`).
+ *
+ * @note Not defined in semantic conventions. Elastic extension.
+ */
+export const ATTR_REPLAY_FORMAT: "elastic.replay.format";
+/**
+ * 0-based index of a chunk when an event is split across log records.
+ *
+ * @note Not defined in semantic conventions. Elastic extension.
+ */
+export const ATTR_REPLAY_CHUNK_INDEX: "elastic.replay.chunk.index";
+/**
+ * Number of chunks for one rrweb event when split.
+ *
+ * @note Not defined in semantic conventions. Elastic extension.
+ */
+export const ATTR_REPLAY_CHUNK_COUNT: "elastic.replay.chunk.count";
+/**
+ * Whether the log body is @rrweb/packer output instead of plain JSON.
+ *
+ * @note Not defined in semantic conventions. Elastic extension.
+ */
+export const ATTR_REPLAY_PACKED: "elastic.replay.packed";

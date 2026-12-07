@@ -122,6 +122,7 @@ Configuration is passed as an object to `startBrowserSdk`. The following options
 | `pageRoute`           | `((url: URL, inferPageRoute: (url: URL \| string) => string \| undefined) => string \| undefined) \| false` | Function that returns the low-cardinality route of a page, added as `url.template` to spans and log records. Set to `false` to stop inferring routes. Refer to [`pageRoute` details](#otel_browser_page-route-details). Optional. |
 | `ignoreFetchUrls`     | `(string \| RegExp)[]`   | URLs to exclude from fetch, XMLHttpRequest, and resource timing instrumentation. OTLP export URLs are always ignored. Refer to [`ignoreFetchUrls` details](#otel_browser_ignorefetchurls-details). Optional; defaults to `[]`. |
 | `frustration`         | `boolean \| { ignoreSelectors?: string[] }` | Reports rage, dead, and error clicks. Set to `false` to turn it off. Refer to [`frustration` details](#otel_browser_frustration-details). Optional; defaults to `true`. |
+| `replay`              | `{ enabled?: boolean; sampleRate?: number; errorSampleRate?: number; privacy?: object }` | **Experimental.** Session replay (rrweb DOM capture). Off by default. Requires the [replay bundle](#otel_browser_replay-bundle). Refer to [`replay` details](#otel_browser_replay-details). |
 | `exportConfig`    | `{ url?: string; tracesUrl?: string; logsUrl?: string; headers?: Record<string, string>}` | Configuration for exporters of the different signals. |
 | `exportConfig.url`    | `string` | Base URL of the OTLP export endpoint (reverse proxy). Do not include signal paths such as `/v1/traces`. Defaults to `http://localhost:4318`. |
 | `exportConfig.tracesUrl`, `exportConfig.logsUrl`    | `string` | Full URL for one signal, used as is without appending `/v1/<signal>`. Overrides `exportConfig.url` for that signal only. Optional. Refer to [Export endpoint configuration](#export-endpoint-configuration). |
@@ -355,6 +356,88 @@ startBrowserSdk({
 ```
 
 Invalid selectors are ignored with a warning.
+
+### `replay` details [otel_browser_replay-details]
+
+:::{warning}
+Session replay is **experimental**. Payload sizes can be large (full DOM snapshots are not split yet). Behaviour and configuration may change before general availability.
+:::
+
+Session replay captures DOM changes with [rrweb](https://github.com/rrweb-io/rrweb) and exports one OTLP log record per rrweb event under the instrumentation scope `@elastic/opentelemetry-browser/replay`. Wire format and attributes are defined in the [session replay design](https://github.com/elastic/elastic-otel-rum-js/blob/main/design/session-replay.md).
+
+The default `elastic-otel-browser` bundle does **not** include rrweb. With `replay.enabled: true` on the default bundle, the SDK logs a warning and does not record.
+
+#### Replay bundle [otel_browser_replay-bundle]
+
+Load the replay build and call `startBrowserSdk` as usual:
+
+```html
+<script src="https://unpkg.com/@elastic/opentelemetry-browser/build/elastic-otel-browser-replay.min.js" crossorigin></script>
+<script>
+  startBrowserSdk({
+    serviceName: 'my-web-app',
+    replay: { enabled: true },
+    session: { sampleRate: 1 },
+  });
+</script>
+```
+
+For bundler-based apps, import the replay entry point (same `startBrowserSdk` API, recorder included):
+
+```js
+import {startBrowserSdk} from '@elastic/opentelemetry-browser/replay';
+```
+
+The default npm entry (`@elastic/opentelemetry-browser`) does not include rrweb. Use the `/replay` import for bundled apps, or the script-tag snippet above for CDN deployments.
+
+#### When recording runs
+
+Recording starts only when **all** of the following are true:
+
+- The replay bundle (or an injected recorder) is loaded.
+- `replay.enabled` is `true` after normalization.
+- The tab runs in a browser with session storage (session attributes are attached to replay logs).
+- The [session is sampled](#otel_browser_session-sampling) (`session.sampleRate`).
+
+Unsampled sessions do not start the recorder. Replay log export also follows the session sampling decision on the replay logger.
+
+#### Configuration
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `enabled` | `boolean` | `false` | Master switch for replay capture. |
+| `sampleRate` | `number` | `0` | Reserved for per-session replay sampling (0–1). Normalized like `session.sampleRate` but **not applied yet**. |
+| `errorSampleRate` | `number` | `0` | Reserved for starting replay after errors (0–1). Normalized but **not applied yet**. |
+| `privacy` | `object` | See below | Masking and blocking rules passed to rrweb. |
+
+##### Privacy [otel_browser_replay-privacy]
+
+Privacy options map to rrweb `record()` settings. The SDK also honours `data-elastic-replay="mask"` and `data-elastic-replay="block"` on elements (combined with any selectors you set). `data-elastic-replay="ignore"` suppresses **input and change events** on matching elements; it does not omit elements from DOM snapshots or mutations (and does not hide initial values when `maskAllInputs` is `false`). To exclude sensitive subtrees from the recording, use `blockClass` or `blockSelector`.
+
+| Field | Default | Description |
+| --- | --- | --- |
+| `privacy.maskAllInputs` | `true` | When `true`, masks all input values in snapshots. |
+| `privacy.maskTextSelector` | — | CSS selectors (`string[]`) for text nodes to mask (in addition to `[data-elastic-replay="mask"]`). A single string is accepted and normalized to a one-element array. |
+| `privacy.blockSelector` | — | CSS selectors (`string[]`) for subtrees to replace with placeholders (plus `[data-elastic-replay="block"]`). A single string is accepted and normalized to a one-element array. |
+| `privacy.blockClass` | — | Class name; matching elements and descendants are blocked. |
+| `privacy.ignoreClass` | — | Class name; input and change events on matching elements are not recorded (plus `[data-elastic-replay="ignore"]`). Does not block DOM capture—use `blockClass` or `blockSelector` to omit subtrees. |
+| `privacy.maskInputOptions` | — | Per input-type masking options from rrweb (for example password fields). |
+
+Example:
+
+```js
+startBrowserSdk({
+  serviceName: 'my-web-app',
+  replay: {
+    enabled: true,
+    privacy: {
+      maskAllInputs: true,
+      blockSelector: ['.billing-details'],
+    },
+  },
+  session: { sampleRate: 1 },
+});
+```
 
 ## Next steps [next-steps]
 
