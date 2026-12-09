@@ -47,6 +47,8 @@ To check for security updates, go to [Security announcements for the Elastic sta
 
 * Add **experimental** session replay capture. Enable it with the `elastic-otel-browser-replay` bundle, `replay.enabled: true`, and a sampled session. DOM is recorded with rrweb and exported as `elastic.replay.*` log records. Refer to [Replay configuration](../reference/edot-browser/configuration.md#otel_browser_replay-details).
   Ref: https://github.com/elastic/elastic-otel-rum-js/issues/141
+* Add numeric `browser.screen.width` / `browser.screen.height` and `browser.viewport.width` / `browser.viewport.height` to every span and log record, in CSS pixels. Refer to [Screen and viewport dimensions](../reference/edot-browser/telemetry.md#screen-and-viewport).
+  Ref: https://github.com/elastic/elastic-otel-rum-js/issues/207
 * Add a `session.sequence` attribute to spans and log records. It grows monotonically within a session, is shared by all tabs, and resets when the session rotates. Refer to [Sessions](../reference/edot-browser/telemetry.md#sessions).
   Ref: https://github.com/elastic/elastic-otel-rum-js/issues/183
 * Default the `data_stream.dataset` resource attribute to `browser` for traces, logs, and metrics. Set a valid dataset string in `resourceAttributes` to override the default. Refer to [the migration guidance](breaking-changes.md#edot-browser-X.X.X-breaking-changes).

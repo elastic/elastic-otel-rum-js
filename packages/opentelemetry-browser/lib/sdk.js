@@ -23,6 +23,10 @@ import {AsyncApisContextManager} from './context.js';
 import {createLogger} from './logging.js';
 import {detectResource} from './detector.js';
 import {
+    BrowserDimensionsLogRecordProcessor,
+    BrowserDimensionsSpanProcessor,
+} from './browser-dimensions.js';
+import {
     RequestSpanProcessor,
     resolveFrustrationConfig,
     startFrustrationDetection,
@@ -202,6 +206,7 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
     const spanProcessors = [
         new UserSpanProcessor(userManager),
         new PageRouteSpanProcessor(pageRouteManager),
+        new BrowserDimensionsSpanProcessor(),
     ];
     /** @type {ReturnType<typeof startFrustrationDetection> | undefined} */
     let frustration;
@@ -255,6 +260,7 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
     const logProcessors = [
         new UserLogRecordProcessor(userManager),
         new PageRouteLogRecordProcessor(pageRouteManager),
+        new BrowserDimensionsLogRecordProcessor(),
     ];
 
     // Some of the logs configuration depend if we can provide sessions. If so:

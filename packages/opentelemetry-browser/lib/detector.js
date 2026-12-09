@@ -67,9 +67,6 @@ export function detectResource(attribs, serviceName, serviceVersion) {
     // This might be usefull info
     // ['browser.touch_screen_enabled']: navigator.maxTouchPoints > 0,
     // ['network.effective_type']: navigator['networkInformation']?.effectiveType || 'unknown',
-    // ['screen.width']: window.screen.width,
-    // ['screen.height']: window.screen.height,
-    // ['screen.size']: computeScreenSize(window.screen.width),
 
     return {...attribs, ...SDK_INFO};
 }
@@ -202,15 +199,3 @@ export function getBrowserInfo(userAgent) {
         }
     }
 }
-
-// /**
-//  * @param {number} screenWidth
-//  * @returns {'small' | 'medium' | 'large' | 'unknown'}
-//  */
-// function computeScreenSize (screenWidth) {
-//     if (screenWidth <= 768) return 'small';
-//     else if (screenWidth > 768 && screenWidth <= 1024) return 'medium';
-//     else if (screenWidth > 1024) return 'large';
-
-//     return 'unknown';
-// };

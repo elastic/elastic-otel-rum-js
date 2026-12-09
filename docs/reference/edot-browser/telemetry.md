@@ -111,6 +111,23 @@ In addition, your application can emit its own records:
 Automatic capture of `console` methods (for example `console.log`, `console.error`) is not provided by EDOT Browser. To send application logs to {{product.observability}}, use the OpenTelemetry Logs API from your application code. Automatic console instrumentation might be considered in the future.
 :::
 
+## Screen and viewport dimensions [screen-and-viewport]
+
+EDOT Browser adds raw numeric dimensions in CSS pixels, without device-pixel-ratio scaling or size buckets, to every span and log record:
+
+| Attribute | Source and capture time |
+|-----------|-------------------------|
+| `browser.screen.width` | `window.screen.width` when the span starts or the log record is emitted. |
+| `browser.screen.height` | `window.screen.height` when the span starts or the log record is emitted. |
+| `browser.viewport.width` | `window.innerWidth` when the span starts or the log record is emitted. |
+| `browser.viewport.height` | `window.innerHeight` when the span starts or the log record is emitted. |
+
+Screen dimensions describe the device display. Viewport dimensions describe the page's layout viewport, including scrollbars. Each record carries the dimensions at the moment it was created, so resizing, rotation, or moving to another display shows up on the next record and earlier records keep their original values. Dimensions are not resource attributes because they can change during a session. Missing, non-finite, and non-positive dimensions are omitted.
+
+These attribute names are EDOT extensions and are not yet part of the OpenTelemetry semantic conventions. Use the numeric attributes for range filters and breakdowns. Prefer viewport width when comparing responsive layouts; use screen width to compare device displays. Choose ranges appropriate for your application rather than relying on SDK-defined phone, tablet, or desktop buckets.
+
+Screen dimensions can contribute to browser fingerprinting. EDOT Browser has no option to turn this collection off. If you send telemetry through an OpenTelemetry Collector, you can drop these attributes there.
+
 ## Sessions [sessions]
 
 EDOT Browser groups telemetry from the same user into sessions. For **sampled** sessions, exported spans and log records include these attributes (whether from automatic instrumentation or your application code):
