@@ -138,3 +138,12 @@ export const ATTR_ELASTIC_USER_ATTRIBUTES_PREFIX: "elastic.user.attributes.";
  * @experimental This attribute is experimental and is subject to breaking changes in minor releases of `@opentelemetry/semantic-conventions`.
  */
 export const ATTR_SESSION_SAMPLING_RATE: "session.sampling_rate";
+/**
+ * Monotonic counter of the spans and log records of a session, starting at 1.
+ * Shared by all tabs of the session and reset when the session rotates.
+ *
+ * @example 42
+ *
+ * @note Not defined in semantic conventions. Elastic extension.
+ */
+export const ATTR_SESSION_SEQUENCE: "session.sequence";
