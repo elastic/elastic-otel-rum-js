@@ -32,6 +32,8 @@ To check for security updates, go to [Security announcements for the Elastic sta
   Ref: https://github.com/elastic/elastic-otel-rum-js/issues/129
 * Add a `session.sequence` attribute to spans and log records. It grows monotonically within a session, is shared by all tabs, and resets when the session rotates. Refer to [Sessions](../reference/edot-browser/telemetry.md#sessions).
   Ref: https://github.com/elastic/elastic-otel-rum-js/issues/183
+* Add `addAction()` to record app-defined events (search, checkout steps, and similar) as log records named `action.<name>` with session, user, page route, and `url.full` context. Refer to [Custom actions](../reference/edot-browser/telemetry.md#custom-actions).
+  Ref: https://github.com/elastic/elastic-otel-rum-js/issues/184
 
 ## 1.0.0 [edot-browser-1.0.0-release-notes]
 

@@ -50,5 +50,6 @@ export type BrowserSdk = {
     setUser: import("./user-identity/api.js").UserApi["setUser"];
     clearUser: import("./user-identity/api.js").UserApi["clearUser"];
     setPageRoute: import("./page-route/api.js").PageRouteApi["setPageRoute"];
+    addAction: import("./action/api.js").ActionApi["addAction"];
 };
 export type DefaultConfigProps = "logLevel" | "serviceName" | "resourceAttributes" | "exportConfig";

@@ -21,6 +21,7 @@ import {WebVitalsInstrumentation} from '@opentelemetry/browser-instrumentation/e
 import {AsyncApisContextManager} from './context.js';
 import {createLogger} from './logging.js';
 import {detectResource} from './detector.js';
+import {NOOP_ACTION_API} from './action/feature.js';
 import {NOOP_PAGE_ROUTE_API} from './page-route/feature.js';
 import {NOOP_SESSION_API} from './session/feature.js';
 import {NOOP_USER_API} from './user-identity/feature.js';
@@ -83,6 +84,7 @@ import {patchLoggerEmit} from './sdk/logger-patch.js';
  * @property {import('./user-identity/api.js').UserApi['setUser']} setUser
  * @property {import('./user-identity/api.js').UserApi['clearUser']} clearUser
  * @property {import('./page-route/api.js').PageRouteApi['setPageRoute']} setPageRoute
+ * @property {import('./action/api.js').ActionApi['addAction']} addAction
  */
 
 /**
@@ -99,6 +101,7 @@ const NOOP_SDK = {
     ...NOOP_SESSION_API,
     ...NOOP_USER_API,
     ...NOOP_PAGE_ROUTE_API,
+    ...NOOP_ACTION_API,
 };
 
 // To control multiple calls to `startBrowserSdk`
@@ -230,7 +233,8 @@ export function startBrowserSdk(cfg = {}) {
     /** @typedef {import('./user-identity/api.js').UserApi} UserApi */
     /** @typedef {import('./session/api.js').SessionApi} SessionApi */
     /** @typedef {import('./page-route/api.js').PageRouteApi} PageRouteApi */
-    /** @type {UserApi & SessionApi & PageRouteApi} */
+    /** @typedef {import('./action/api.js').ActionApi} ActionApi */
+    /** @type {UserApi & SessionApi & PageRouteApi & ActionApi} */
     // @ts-expect-error - needs to be filled
     let featureApis = {};
     for (const feature of features.features) {
