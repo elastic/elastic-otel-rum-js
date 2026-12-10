@@ -176,8 +176,7 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
         {
             ...config.resourceAttributes,
             'data_stream.dataset':
-                config.resourceAttributes?.['data_stream.dataset'] ??
-                'browser',
+                config.resourceAttributes?.['data_stream.dataset'] ?? 'browser',
         },
         serviceName,
         serviceVersion

@@ -100,8 +100,14 @@ test('createSdkFeatures - registers features in startup order', () => {
 
     const browserDimensions = getBrowserDimensionsFeature(features);
     assert.ok(browserDimensions);
-    assert.strictEqual(browserDimensions.components.traces?.processors?.length, 1);
-    assert.strictEqual(browserDimensions.components.logs?.processors?.length, 1);
+    assert.strictEqual(
+        browserDimensions.components.traces?.processors?.length,
+        1
+    );
+    assert.strictEqual(
+        browserDimensions.components.logs?.processors?.length,
+        1
+    );
 
     const frustration = getFrustrationFeature(features);
     assert.ok(frustration);
