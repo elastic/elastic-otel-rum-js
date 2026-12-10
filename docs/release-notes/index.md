@@ -21,9 +21,9 @@ To check for security updates, go to [Security announcements for the Elastic sta
 
 % Release notes include only features, enhancements, and fixes. Add breaking changes, deprecations, and known issues to the applicable release notes sections.
 %
-## X.X.X [edot-browser-X.X.X-release-notes]
+## 1.1.0 [edot-browser-1.1.0-release-notes]
 
-### Features and enhancements [edot-browser-X.X.X-features-enhancements]
+### Features and enhancements [edot-browser-1.1.0-features-enhancements]
 
 
 * Add a user identity API. `startBrowserSdk` returns `setUser()` and `clearUser()` to add `user.id`, `user.email`, `user.full_name`, `elastic.user.account` and custom `elastic.user.attributes.*` attributes to spans and log records. Refer to [User identity](../reference/edot-browser/telemetry.md#user-identity).
