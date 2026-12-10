@@ -13,7 +13,7 @@ import {
     MAX_ACTION_ITEMS,
     MAX_ACTION_NAME_LENGTH,
     MAX_ACTION_VALUE_LENGTH,
-} from '../../lib/action.js';
+} from '../../lib/action/api.js';
 
 const HREF = 'https://example.com/search?q=shoes';
 
@@ -32,7 +32,7 @@ function setup(opts = {}) {
         emit: (/** @type {any} */ record) => emitted.push(record),
         ...opts,
     };
-    return {api: createActionApi(/** @type {any} */ (logger)), emitted};
+    return {api: createActionApi(() => /** @type {any} */ (logger)), emitted};
 }
 
 /** Runs `fn` and returns the `diag.warn` messages. */
@@ -219,7 +219,7 @@ test('addAction never throws', () => {
             throw new Error('boom');
         },
     };
-    const api = createActionApi(/** @type {any} */ (logger));
+    const api = createActionApi(() => /** @type {any} */ (logger));
     const throwing = {
         get x() {
             throw new Error('getter');
@@ -235,6 +235,6 @@ test('addAction never throws', () => {
 });
 
 test('action api is a no-op without a logger', () => {
-    const api = createActionApi(undefined);
+    const api = createActionApi(() => undefined);
     assert.doesNotThrow(() => api.addAction('a', {b: 1}));
 });

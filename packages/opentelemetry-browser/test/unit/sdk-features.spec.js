@@ -1,0 +1,118 @@
+/*
+ * Copyright Elasticsearch B.V. and contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import assert from 'node:assert';
+import {test} from 'node:test';
+
+import {createSdkFeatures} from '../../lib/sdk/features.js';
+import {installUnitTestGlobals} from './session-utils.js';
+
+installUnitTestGlobals();
+
+function clearWebStorage() {
+    globalThis.localStorage.clear();
+    globalThis.sessionStorage.clear();
+}
+
+/**
+ * @param {import('../../lib/sdk/features.js').SdkFeatureBundle} bundle
+ */
+function getSessionsFeature(bundle) {
+    return bundle.features.find((f) => f.name === 'session');
+}
+
+/**
+ * @param {import('../../lib/sdk/features.js').SdkFeatureBundle} bundle
+ */
+function getUserIdentityFeature(bundle) {
+    return bundle.features.find((f) => f.name === 'user-identity');
+}
+
+/**
+ * @param {import('../../lib/sdk/features.js').SdkFeatureBundle} bundle
+ */
+function getPageRouteFeature(bundle) {
+    return bundle.features.find((f) => f.name === 'page-route');
+}
+
+/**
+ * @param {import('../../lib/sdk/features.js').SdkFeatureBundle} bundle
+ */
+function getActionFeature(bundle) {
+    return bundle.features.find((f) => f.name === 'action');
+}
+
+test('createSdkFeatures - registers user-identity before page-route, action, and sessions', () => {
+    const features = createSdkFeatures({session: {sampleRate: 1}});
+
+    assert.strictEqual(features.features.length, 4);
+    assert.strictEqual(features.features[0].name, 'user-identity');
+    assert.strictEqual(features.features[1].name, 'page-route');
+    assert.strictEqual(features.features[2].name, 'action');
+    assert.strictEqual(features.features[3].name, 'session');
+
+    /** @type {import('../../lib/sdk/features.js').AnySdkFeature} */
+    // @ts-expect-error - we check for `undefined` in the assertions below
+    const userIdentity = getUserIdentityFeature(features);
+    assert.ok(userIdentity);
+    assert.strictEqual(userIdentity.name, 'user-identity');
+    assert.strictEqual(userIdentity.components.traces?.processors?.length, 1);
+    assert.strictEqual(userIdentity.components.logs?.processors?.length, 1);
+    assert.strictEqual(typeof userIdentity.api.setUser, 'function');
+    assert.strictEqual(typeof userIdentity.api.clearUser, 'function');
+
+    /** @type {import('../../lib/sdk/features.js').AnySdkFeature} */
+    // @ts-expect-error - we check for `undefined` in the assertions below
+    const pageRoute = getPageRouteFeature(features);
+    assert.ok(pageRoute);
+    assert.strictEqual(pageRoute.name, 'page-route');
+    assert.strictEqual(pageRoute.components.traces?.processors?.length, 1);
+    assert.strictEqual(pageRoute.components.logs?.processors?.length, 1);
+    assert.strictEqual(typeof pageRoute.api.setPageRoute, 'function');
+
+    /** @type {import('../../lib/sdk/features.js').AnySdkFeature} */
+    // @ts-expect-error - we check for `undefined` in the assertions below
+    const action = getActionFeature(features);
+    assert.ok(action);
+    assert.strictEqual(action.name, 'action');
+    assert.strictEqual(typeof action.api.addAction, 'function');
+
+    /** @type {import('../../lib/sdk/features.js').AnySdkFeature} */
+    // @ts-expect-error - we check for `undefined` in the assertions below
+    const session = getSessionsFeature(features);
+    assert.ok(session);
+    assert.strictEqual(session.name, 'session');
+    assert.ok(session.components.traces?.sampler);
+    assert.strictEqual(typeof session.start, 'function');
+    assert.strictEqual(typeof session.shutdown, 'function');
+    assert.strictEqual(typeof session.api.getSession, 'function');
+    assert.strictEqual(typeof features.shutdown, 'function');
+});
+
+test('createSdkFeatures - shutdown stops every feature', (t) => {
+    clearWebStorage();
+    const features = createSdkFeatures({session: {sampleRate: 1}});
+    t.after(() => features.shutdown());
+
+    const session = getSessionsFeature(features);
+    session?.start();
+    assert.ok(session?.api.getSession());
+
+    features.shutdown();
+    assert.strictEqual(
+        getSessionsFeature(features)?.api.getSession(),
+        undefined
+    );
+});
+
+test('createSdkFeatures - each bundle owns an isolated sessions feature', () => {
+    const first = createSdkFeatures({session: {sampleRate: 1}});
+    const second = createSdkFeatures({session: {sampleRate: 1}});
+
+    const firstSession = getSessionsFeature(first);
+    const secondSession = getSessionsFeature(second);
+    assert.notStrictEqual(firstSession, secondSession);
+    assert.notStrictEqual(firstSession?.api, secondSession?.api);
+});

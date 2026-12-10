@@ -3,16 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {diag, SpanKind} from '@opentelemetry/api';
+import {diag} from '@opentelemetry/api';
 
-import {ATTR_URL_TEMPLATE} from './semconv.js';
-
-/**
- * Returns the low-cardinality route of the page at the given URL (e.g.
- * `/product/{id}`), or `undefined` to omit it. `inferPageRoute` is passed so
- * resolvers can fall back to it for the URLs they don't handle.
- * @typedef {(url: URL, inferPageRoute: (url: URL | string) => string | undefined) => string | undefined} PageRouteResolver
- */
+/** @typedef {import('./config.js').PageRouteResolver} PageRouteResolver */
 
 /**
  * @typedef {Object} PageRouteManagerOptions
@@ -22,9 +15,6 @@ import {ATTR_URL_TEMPLATE} from './semconv.js';
 // Matches the route part of hash-based routers (`#/cart` or `#!/cart`), so
 // plain in-page anchors (`#section`) are not treated as routes.
 const HASH_ROUTE_RE = /^#!?\//;
-// Log records of the resource-timing instrumentation describe a request, not
-// the page, like client spans.
-const EVENT_RESOURCE_TIMING = 'browser.resource_timing';
 const ID_SEGMENT_RES = [
     // numeric
     /^\d+$/,
@@ -125,25 +115,6 @@ export class PageRouteManager {
 }
 
 /**
- * Routes are inferred from URLs unless the configuration provides a resolver
- * or turns them off with `false`. Invalid values fall back to the default.
- * @param {PageRouteResolver | false | undefined} pageRoute
- * @returns {PageRouteResolver | undefined}
- */
-export function resolvePageRouteConfig(pageRoute) {
-    if (pageRoute === false) {
-        return undefined;
-    }
-    if (pageRoute !== undefined && typeof pageRoute !== 'function') {
-        diag.warn(
-            `Invalid "pageRoute" value: ${pageRoute}. It must be a function or false.`
-        );
-        return inferPageRoute;
-    }
-    return pageRoute ?? inferPageRoute;
-}
-
-/**
  * Infers a route from the URL by replacing ID-like path segments (numbers,
  * UUIDs, hashes and ULIDs) with `{id}`. The query string is dropped. The
  * route of hash-based routers (`#/cart/123`) is kept. Returns `undefined`
@@ -163,81 +134,6 @@ export function inferPageRoute(url) {
     return templatePath(pathname) + templatePath(getHashRoute(hash));
 }
 
-/** @typedef {import('@opentelemetry/sdk-trace').SpanProcessor} SpanProcessor */
-
-/**
- * Adds the page route on span start. Spans that already have a route are
- * left untouched, and so are client spans: on them `url.template` is the
- * template of the request URL, not of the page.
- * @implements {SpanProcessor}
- */
-export class PageRouteSpanProcessor {
-    /** @param {PageRouteManager} manager */
-    constructor(manager) {
-        this._manager = manager;
-    }
-    /** @param {Signal & {kind?: SpanKind}} span */
-    onStart(span) {
-        if (span.kind !== SpanKind.CLIENT) {
-            addRoute(span, this._manager);
-        }
-    }
-    onEnd() {}
-    forceFlush() {
-        return Promise.resolve();
-    }
-    shutdown() {
-        return Promise.resolve();
-    }
-}
-
-/**
- * Adds the page route on log emit, except on resource timings that describe
- * a request. Must be registered before exporting processors since records
- * become read-only after all `onEmit` calls.
- */
-export class PageRouteLogRecordProcessor {
-    /** @param {PageRouteManager} manager */
-    constructor(manager) {
-        this._manager = manager;
-    }
-    /** @param {Signal & {eventName?: string}} logRecord */
-    onEmit(logRecord) {
-        if (logRecord.eventName !== EVENT_RESOURCE_TIMING) {
-            addRoute(logRecord, this._manager);
-        }
-    }
-    forceFlush() {
-        return Promise.resolve();
-    }
-    shutdown() {
-        return Promise.resolve();
-    }
-}
-
-// -- helper functions
-
-/**
- * @typedef {{
- *  attributes: Record<string, unknown>;
- *  setAttribute: (key: string, value: string) => unknown;
- * }} Signal
- */
-
-/**
- * @param {Signal} signal
- * @param {PageRouteManager} manager
- */
-function addRoute(signal, manager) {
-    if (signal.attributes[ATTR_URL_TEMPLATE] !== undefined) {
-        return;
-    }
-    const route = manager.getRoute();
-    if (route !== undefined) {
-        signal.setAttribute(ATTR_URL_TEMPLATE, route);
-    }
-}
-
 /**
  * @param {PageRouteResolver} resolver
  * @param {string} href
@@ -249,9 +145,9 @@ function resolveRoute(resolver, href) {
         if (route === undefined || typeof route === 'string') {
             return route || undefined;
         }
-        diag.warn(`"pageRoute" returned a non-string value: ${route}.`);
+        diag.warn(`pageRoute.resolver returned a non-string value: ${route}.`);
     } catch (err) {
-        diag.warn(`"pageRoute" failed for ${href}`, err);
+        diag.warn(`pageRoute.resolver failed for ${href}`, err);
     }
     return undefined;
 }

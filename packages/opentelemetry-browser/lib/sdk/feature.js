@@ -1,0 +1,37 @@
+/*
+ * Copyright Elasticsearch B.V. and contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/** @typedef {import('@opentelemetry/sdk-trace').Sampler} Sampler */
+/** @typedef {import('@opentelemetry/sdk-trace').SpanProcessor} SpanProcessor */
+/** @typedef {import('./sampler.js').LogSampler} LogSampler */
+/** @typedef {import('@opentelemetry/sdk-logs').LogRecordProcessor} LogRecordProcessor */
+/**
+ * @typedef {Object} SdkComponents
+ * @property {Object} [traces]
+ * @property {SpanProcessor[]} [traces.processors] enrichment in the trace SDK pipeline
+ * @property {Sampler} [traces.sampler]
+ * @property {Object} [logs]
+ * @property {LogRecordProcessor[]} [logs.processors] enrichment in the logs SDK pipeline
+ * @property {LogSampler} [logs.sampler] drop/allow via patched `enabled` / `emit`; see {@link LogSampler}
+ */
+
+/**
+ * Object whose values are all functions (a feature’s public SDK methods).
+ * @typedef {Record<string, function(...any): any>} FeatureApi
+ */
+
+/**
+ * Pluggable browser SDK feature (session, future metrics, etc.).
+ * @template {FeatureApi} ApiType
+ * @typedef {Object} SdkFeature
+ * @property {string} name stable feature identifier (e.g. `"session"`)
+ * @property {ApiType} api public API to be exposed in the returned SDK
+ * @property {SdkComponents} components trace/log samplers and processors wired into the SDK
+ * @property {() => void} start
+ * runs feature lifecycle after components are registered in the SDK
+ * @property {() => void} shutdown
+ */
+
+export {};

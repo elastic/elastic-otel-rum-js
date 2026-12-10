@@ -15,21 +15,22 @@ test('should add session attributes to logs and emit session.start', async ({
     const collector = createCollector(page);
     await page.goto(FIXTURE);
 
-    const logs = await collector.getLogs();
-    const sessionId = logs[0].attributes['session.id'];
-    const tabId = logs[0].attributes['browser.tab.id'];
+    const [start, ...logs] = await collector.getLogs();
 
+    expect(start.eventName).toEqual('session.start');
+    expect(start.attributes['session.previous_id']).toBeUndefined();
+
+    const sessionId = start.attributes['session.id'];
+    const tabId = start.attributes['browser.tab.id'];
     expect(sessionId).toMatch(/^[0-9a-f-]{36}$/);
     expect(tabId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(logs[0].attributes['session.id']).toStrictEqual(sessionId);
+    expect(logs[0].attributes['browser.tab.id']).toStrictEqual(tabId);
     for (const log of logs) {
         expect(log.attributes['session.id']).toStrictEqual(sessionId);
         expect(log.attributes['browser.tab.id']).toStrictEqual(tabId);
         expect(log.resource.attributes['session.id']).toBeUndefined();
     }
-
-    const starts = logs.filter((l) => l.eventName === 'session.start');
-    expect(starts.length).toStrictEqual(1);
-    expect(starts[0].attributes['session.previous_id']).toBeUndefined();
 });
 
 test('should keep session and tab ids across reloads and share session between tabs', async ({
@@ -38,7 +39,8 @@ test('should keep session and tab ids across reloads and share session between t
 }) => {
     const collector = createCollector(page);
     await page.goto(FIXTURE);
-    const [first] = await collector.getLogs();
+
+    const [, first] = await collector.getLogs();
 
     collector.clear();
     await page.reload();
@@ -506,42 +508,6 @@ test('should not start a session from telemetry after the storage was cleared', 
             localStorage.getItem('elastic_otel_browser.session')
         )
     ).toBeNull();
-});
-
-test('should replace a session dated in the future without spinning on timers', async ({
-    page,
-}) => {
-    const collector = createCollector(page);
-    const planted = {
-        id: '00000000-0000-4000-8000-000000000000',
-        startTimestamp: Date.now() + 40 * 24 * 60 * 60 * 1000,
-        lastActivityTimestamp: Date.now() + 40 * 24 * 60 * 60 * 1000,
-    };
-    await page.addInitScript((session) => {
-        localStorage.setItem(
-            'elastic_otel_browser.session',
-            JSON.stringify(session)
-        );
-        // @ts-expect-error - test globals
-        globalThis.sessionReads = 0;
-        const getItem = Storage.prototype.getItem;
-        Storage.prototype.getItem = function (key) {
-            if (key === 'elastic_otel_browser.session') {
-                // @ts-expect-error - test globals
-                globalThis.sessionReads++;
-            }
-            return getItem.call(this, key);
-        };
-    }, planted);
-    await page.goto(FIXTURE);
-
-    const logs = await collector.getLogs();
-    await page.waitForTimeout(500);
-    // @ts-expect-error - test globals
-    const reads = await page.evaluate(() => globalThis.sessionReads);
-
-    expect.soft(reads).toBeLessThan(50);
-    expect.soft(logs[0].attributes['session.id']).not.toStrictEqual(planted.id);
 });
 
 test('should end the session from the API until the next user interaction', async ({

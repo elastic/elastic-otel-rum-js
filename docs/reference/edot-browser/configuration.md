@@ -65,46 +65,6 @@ startBrowserSdk({
 - `exportConfig.url` points to a reverse proxy, not directly to {{product.observability}}.
 - `logLevel` controls diagnostic output in the browser console.
 
-## Data stream routing [data-stream-routing]
-
-EDOT Browser sets `data_stream.dataset` to `browser` on the resource used for traces, logs, and metrics.
-
-If the dataset is absent, `undefined`, or `null`, the SDK uses `browser`. Set a valid dataset string in `resourceAttributes` to override this default. Other resource attributes do not remove the default.
-
-With the default Elastic OTel-native data stream routing, Elastic ingest uses these streams:
-
-| Signal | Data stream |
-|--------|-------------|
-| Traces | `traces-browser.otel-<namespace>` |
-| Logs | `logs-browser.otel-<namespace>` |
-| Metrics | `metrics-browser.otel-<namespace>` |
-
-The namespace is `default` unless another value is configured. Scope or record routing attributes can override resource routing attributes. Other ingest routing settings can also change the destination. For example, a fixed destination in the Elasticsearch exporter overrides dataset routing. Refer to [Data stream routing](docs-content://solutions/observability/apm/opentelemetry/data-stream-routing.md).
-
-To separate production data, set `data_stream.namespace` to `production`. You do not need to set the dataset:
-
-```js
-import { startBrowserSdk } from '@elastic/opentelemetry-browser';
-
-startBrowserSdk({
-  serviceName: 'my-web-app',
-  exportConfig: { url: 'https://telemetry.example.com' },
-  resourceAttributes: {
-    'data_stream.namespace': 'production',
-  },
-});
-```
-
-To retain the previous default dataset, set `data_stream.dataset` to `generic` in `resourceAttributes`:
-
-```js
-resourceAttributes: {
-  'data_stream.dataset': 'generic',
-}
-```
-
-Supply the dataset without the `.otel` suffix. Elastic ingest adds the suffix when it uses OTel-native data stream routing. Custom datasets can affect dashboards and integrations. Before you use another dataset, refer to [Custom data stream routing](elastic-agent://reference/edot-collector/config/custom-data-streams.md).
-
 ## Supported configuration settings [supported-configuration-settings]
 
 Configuration is passed as an object to `startBrowserSdk`. The following options are supported:
@@ -114,15 +74,13 @@ Configuration is passed as an object to `startBrowserSdk`. The following options
 | `serviceName`         | `string`                 | Logical name of the frontend service. Defaults to `unknown_service:web` if not set. |
 | `serviceVersion`      | `string`                 | Version of the application. Optional. |
 | `logLevel` | `"none" \| "error" \| "warn" \| "info" \| "debug" \| "verbose" \| "all"` | Diagnostic log level for the SDK internal logger. Defaults to `info`. Values are lowercase; the SDK accepts them case-insensitively. |
-| `resourceAttributes`  | `Record<string, any>`    | Optional resource attributes to attach to telemetry. The dataset defaults to `browser`. Refer to [Data stream routing](#data-stream-routing) for defaults and overrides. |
+| `resourceAttributes`  | `Record<string, any>`    | Optional resource attributes to attach to telemetry. For example: `{ 'deployment.environment.name': 'production' }`. |
 | `disabled`            | `boolean`                | If `true`, the SDK does not start. |
 | `instrumentations`    | `Record<string, Object>` | **Not recommended.** Advanced per-instrumentation config passed through to upstream OpenTelemetry Browser instrumentations. EDOT Browser logs a warning when this option is set. Refer to [instrumentations details](#otel_browser_instrumentations-details). |
 | `disableInstrumentations` | `string[]`            | Optional list of instrumentation keys to turn off. Values must match the keys in [instrumentations details](#otel_browser_instrumentations-details). Refer to [`disableInstrumentations` details](#otel_browser_disableinstrumentations-details). |
 | `session`             | `{ sampleRate?: number; inactivityTimeout?: number; maxDuration?: number }` | Session tracking and session-level sampling. Refer to [session details](#otel_browser_session-details) for more information. |
-| `pageRoute`           | `((url: URL, inferPageRoute: (url: URL \| string) => string \| undefined) => string \| undefined) \| false` | Function that returns the low-cardinality route of a page, added as `url.template` to spans and log records. Set to `false` to stop inferring routes. Refer to [`pageRoute` details](#otel_browser_page-route-details). Optional. |
+| `pageRoute`           | `{ resolver?: ((url: URL, inferPageRoute: (url: URL \| string) => string \| undefined) => string \| undefined) \| false }` | Low-cardinality route of the current page, added as `url.template` on spans and log records. Defaults to inferred routes from the URL. Refer to [`pageRoute` details](#otel_browser_pageRoute-details) for more information. |
 | `ignoreFetchUrls`     | `(string \| RegExp)[]`   | URLs to exclude from fetch, XMLHttpRequest, and resource timing instrumentation. OTLP export URLs are always ignored. Refer to [`ignoreFetchUrls` details](#otel_browser_ignorefetchurls-details). Optional; defaults to `[]`. |
-| `frustration`         | `boolean \| { ignoreSelectors?: string[] }` | Reports rage, dead, and error clicks. Set to `false` to turn it off. Refer to [`frustration` details](#otel_browser_frustration-details). Optional; defaults to `true`. |
-| `replay`              | `{ enabled?: boolean; sampleRate?: number; errorSampleRate?: number; privacy?: object }` | **Experimental.** Session replay (rrweb DOM capture). Off by default. Requires the [replay bundle](#otel_browser_replay-bundle). Refer to [`replay` details](#otel_browser_replay-details). |
 | `exportConfig`    | `{ url?: string; tracesUrl?: string; logsUrl?: string; headers?: Record<string, string>}` | Configuration for exporters of the different signals. |
 | `exportConfig.url`    | `string` | Base URL of the OTLP export endpoint (reverse proxy). Do not include signal paths such as `/v1/traces`. Defaults to `http://localhost:4318`. |
 | `exportConfig.tracesUrl`, `exportConfig.logsUrl`    | `string` | Full URL for one signal, used as is without appending `/v1/<signal>`. Overrides `exportConfig.url` for that signal only. Optional. Refer to [Export endpoint configuration](#export-endpoint-configuration). |
@@ -229,9 +187,8 @@ EDOT Browser adds `session.id`, `session.previous_id` (after a session rotates),
 | Option              | Type      | Description |
 |---------------------|-----------|-------------|
 | `sampleRate`        | `number`  | Fraction of sessions to record, in the range 0–1. Defaults to `1` (100%). The decision is made when a session starts and stays fixed until the session rotates. Invalid values log a warning and fall back to the default; out-of-range values are clamped. Values are truncated to four decimal places (minimum step 0.0001). At `0`, traces and logs—including spans and log records from your application code—are not exported for that session and the `session.start` log record is not emitted. |
-| `inactivityTimeout` | `number`  | Seconds without user activity after which the session ends. Defaults to `1800` (30 minutes). Must be between `300` (5 minutes) and `maxDuration`. |
+| `inactivityTimeout` | `number`  | Seconds without telemetry after which the session ends. Defaults to `1800` (30 minutes). Must be between `300` (5 minutes) and `maxDuration`. |
 | `maxDuration`       | `number`  | Maximum session length in seconds, regardless of activity. Defaults to `14400` (4 hours). Must be between `1800` (30 minutes) and `86400` (24 hours). |
-| `activityEvents`    | `string[]` | DOM events that count as user activity. Defaults to `["pointerdown", "keydown", "scroll", "wheel"]`. Must be a non-empty list of event names; unknown names are used as given but log a warning, because event names are case sensitive. Events not triggered by the user (for example `dispatchEvent` calls) are ignored. |
 
 Incorrect values for `inactivityTimeout` and `maxDuration` fall back to the default and out-of-range values are clamped to the closest limit. In both cases EDOT Browser logs a warning.
 
@@ -281,33 +238,45 @@ The session ends in every tab of the application and handlers registered with `o
 
 When web storage is unavailable or after `sdk.shutdown()`, `getSession()` returns `undefined`, and `observe()` and `endSession()` have no effect.
 
-### `pageRoute` details [otel_browser_page-route-details]
+### `pageRoute` details [otel_browser_pageRoute-details]
 
 EDOT Browser adds a `url.template` attribute with the route of the current page (for example `/product/{id}`) to spans and log records. Refer to [Page routes](telemetry.md#page-routes) for details.
 
-By default, EDOT Browser infers the route from the URL with `inferPageRoute`. It replaces ID-like path segments (numbers, UUIDs, hashes, and ULIDs) with `{id}`, drops the query string, and keeps the route of hash-based routers. For example, `/product/123?ref=ad` becomes `/product/{id}` and `/#/cart/42` becomes `/#/cart/{id}`.
+Pass an object with a `resolver` property (the same nesting pattern as `session`).
 
-Inferred routes keep other path segments as they are, so URLs with slugs (for example `/blog/my-first-post`) still produce one route per page. To control the routes, set `pageRoute` to a function that receives the URL of the current page and returns its route, or `undefined` to omit the attribute. EDOT Browser calls it once per URL, including after in-page (SPA) navigations. The function also receives `inferPageRoute` as second argument, so you can fall back to it for URLs you don't handle. The following example doesn't depend on any framework:
+| Option     | Type | Description |
+|------------|------|-------------|
+| `resolver` | `((url: URL, inferPageRoute: (url: URL \| string) => string \| undefined) => string \| undefined) \| false` | Function that returns the route of the current page, or `undefined` to omit the attribute. Defaults to URL inference (ID-like path segments become `{id}`, query string dropped, hash routes kept). Set to `false` to stop inferring routes; only routes from `setPageRoute` are added then. Invalid values log a warning and fall back to the default. A non-object `pageRoute` value logs a warning and uses the defaults. |
+
+By default, EDOT Browser infers the route from the URL. It replaces ID-like path segments (numbers, UUIDs, hashes, and ULIDs) with `{id}`, drops the query string, and keeps the route of hash-based routers (`#/` or `#!/`). Plain in-page anchors (`#section`) are ignored for routing. For example, `/product/123?ref=ad` becomes `/product/{id}` and `/#/cart/42` becomes `/#/cart/{id}`.
+
+Inferred routes keep other path segments as they are, so URLs with slugs (for example `/blog/my-first-post`) still produce one route per page. To control the routes, set `pageRoute.resolver` to a function that receives the URL of the current page and returns its route, or `undefined` to omit the attribute. EDOT Browser calls it once per URL, including after in-page (SPA) navigations. The function also receives `inferPageRoute` as a second argument (the built-in inference logic), so you can fall back to it for URLs you don't handle. The following example doesn't depend on any framework:
 
 ```js
+import { startBrowserSdk } from '@elastic/opentelemetry-browser';
+
 startBrowserSdk({
   serviceName: 'my-web-app',
-  pageRoute: (url, inferPageRoute) =>
-    url.pathname.startsWith('/blog/') ? '/blog/{slug}' : inferPageRoute(url),
+  pageRoute: {
+    resolver: (url, inferPageRoute) =>
+      url.pathname.startsWith('/blog/') ? '/blog/{slug}' : inferPageRoute(url),
+  },
 });
 ```
 
-Set `pageRoute` to `false` to stop inferring routes. Only routes passed to `setPageRoute` are added then.
+Set `pageRoute.resolver` to `false` to stop inferring routes. Only routes passed to `setPageRoute` are added then.
 
-Routers already know the route of the current page. Pass it with the `setPageRoute` method of the object returned by `startBrowserSdk`, after the router updates the URL, for example in an after-navigation hook. The route applies until the page path or hash route changes, and takes precedence over `pageRoute`. Passing `undefined` falls back to `pageRoute`. The following example uses the [`afterEach` hook](https://router.vuejs.org/guide/advanced/navigation-guards.html#Global-After-Hooks) of Vue Router. Other routers have similar hooks:
+Routers already know the route of the current page. Pass it with the `setPageRoute` method of the object returned by `startBrowserSdk`, after the router updates the URL, for example in an after-navigation hook. The route applies until the page path or hash route changes; query-string changes and plain fragment anchors (`#section`) keep a route set with `setPageRoute`. The override takes precedence over `pageRoute.resolver`. Passing `undefined` to `setPageRoute` clears the override and falls back to `pageRoute.resolver`. The following example uses the [`afterEach` hook](https://router.vuejs.org/guide/advanced/navigation-guards.html#Global-After-Hooks) of Vue Router. Other routers have similar hooks:
 
 ```js
+import { startBrowserSdk } from '@elastic/opentelemetry-browser';
+
 const sdk = startBrowserSdk({ serviceName: 'my-web-app' });
 
 router.afterEach((to) => sdk.setPageRoute(to.matched.at(-1)?.path));
 ```
 
-Start EDOT Browser before your router, so `setPageRoute` is available for the first navigation. Routes for the page where EDOT Browser starts come from `pageRoute`, so use a `pageRoute` function if the inferred route of that first page isn't good enough. When EDOT Browser doesn't start, for example because it's disabled, `setPageRoute` does nothing.
+Start EDOT Browser before your router, so `setPageRoute` is available for the first navigation. Routes for the page where EDOT Browser starts come from `pageRoute.resolver`, so use a resolver function if the inferred route of that first page isn't good enough. When EDOT Browser doesn't start, for example because it's disabled, configuration is invalid, or `startBrowserSdk` is called again, `setPageRoute` does nothing. After `sdk.shutdown()`, `setPageRoute` has no effect.
 
 ### `ignoreFetchUrls` details [otel_browser_ignorefetchurls-details]
 
@@ -337,105 +306,6 @@ startBrowserSdk({
     // Partial match (RegExp)
     /https:\/\/analytics\.example\.net\//,
   ],
-});
-```
-
-### `frustration` details [otel_browser_frustration-details]
-
-EDOT Browser reports [frustration signals](telemetry.md#frustration-signals) by default. Set `frustration` to `false` to turn them off.
-
-Some elements react to repeated clicks by design, such as quantity steppers, carousels, or maps. Add their CSS selectors to `ignoreSelectors` so clicks on them, or inside them, are not reported:
-
-```js
-startBrowserSdk({
-  serviceName: 'my-web-app',
-  frustration: {
-    ignoreSelectors: ['.quantity-stepper', '[data-no-frustration]'],
-  },
-});
-```
-
-Invalid selectors are ignored with a warning.
-
-### `replay` details [otel_browser_replay-details]
-
-:::{warning}
-Session replay is **experimental**. Payload sizes can be large (full DOM snapshots are not split yet). Behaviour and configuration may change before general availability.
-:::
-
-Session replay captures DOM changes with [rrweb](https://github.com/rrweb-io/rrweb) and exports one OTLP log record per rrweb event under the instrumentation scope `@elastic/opentelemetry-browser/replay`. Wire format and attributes are defined in the [session replay design](https://github.com/elastic/elastic-otel-rum-js/blob/main/design/session-replay.md).
-
-The default `elastic-otel-browser` bundle does **not** include rrweb. With `replay.enabled: true` on the default bundle, the SDK logs a warning and does not record.
-
-#### Replay bundle [otel_browser_replay-bundle]
-
-Load the replay build and call `startBrowserSdk` as usual:
-
-```html
-<script src="https://unpkg.com/@elastic/opentelemetry-browser/build/elastic-otel-browser-replay.min.js" crossorigin></script>
-<script>
-  startBrowserSdk({
-    serviceName: 'my-web-app',
-    replay: { enabled: true },
-    session: { sampleRate: 1 },
-  });
-</script>
-```
-
-For bundler-based apps, import the replay entry point (same `startBrowserSdk` API, recorder included):
-
-```js
-import {startBrowserSdk} from '@elastic/opentelemetry-browser/replay';
-```
-
-The default npm entry (`@elastic/opentelemetry-browser`) does not include rrweb. Use the `/replay` import for bundled apps, or the script-tag snippet above for CDN deployments.
-
-#### When recording runs
-
-Recording starts only when **all** of the following are true:
-
-- The replay bundle (or an injected recorder) is loaded.
-- `replay.enabled` is `true` after normalization.
-- The tab runs in a browser with session storage (session attributes are attached to replay logs).
-- The [session is sampled](#otel_browser_session-sampling) (`session.sampleRate`).
-
-Unsampled sessions do not start the recorder. Replay log export also follows the session sampling decision on the replay logger.
-
-#### Configuration
-
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `enabled` | `boolean` | `false` | Master switch for replay capture. |
-| `sampleRate` | `number` | `0` | Reserved for per-session replay sampling (0–1). Normalized like `session.sampleRate` but **not applied yet**. |
-| `errorSampleRate` | `number` | `0` | Reserved for starting replay after errors (0–1). Normalized but **not applied yet**. |
-| `privacy` | `object` | See below | Masking and blocking rules passed to rrweb. |
-
-##### Privacy [otel_browser_replay-privacy]
-
-Privacy options map to rrweb `record()` settings. The SDK also honours `data-elastic-replay="mask"` and `data-elastic-replay="block"` on elements (combined with any selectors you set). `data-elastic-replay="ignore"` suppresses **input and change events** on matching elements; it does not omit elements from DOM snapshots or mutations (and does not hide initial values when `maskAllInputs` is `false`). To exclude sensitive subtrees from the recording, use `blockClass` or `blockSelector`.
-
-| Field | Default | Description |
-| --- | --- | --- |
-| `privacy.maskAllInputs` | `true` | When `true`, masks all input values in snapshots. |
-| `privacy.maskTextSelector` | — | CSS selectors (`string[]`) for text nodes to mask (in addition to `[data-elastic-replay="mask"]`). A single string is accepted and normalized to a one-element array. |
-| `privacy.blockSelector` | — | CSS selectors (`string[]`) for subtrees to replace with placeholders (plus `[data-elastic-replay="block"]`). A single string is accepted and normalized to a one-element array. |
-| `privacy.blockClass` | — | Class name; matching elements and descendants are blocked. |
-| `privacy.ignoreClass` | — | Class name; input and change events on matching elements are not recorded (plus `[data-elastic-replay="ignore"]`). Does not block DOM capture—use `blockClass` or `blockSelector` to omit subtrees. |
-| `privacy.maskInputOptions` | — | Per input-type masking options from rrweb (for example password fields). |
-
-Example:
-
-```js
-startBrowserSdk({
-  serviceName: 'my-web-app',
-  replay: {
-    enabled: true,
-    privacy: {
-      maskAllInputs: true,
-      blockSelector: ['.billing-details'],
-    },
-  },
-  session: { sampleRate: 1 },
 });
 ```
 

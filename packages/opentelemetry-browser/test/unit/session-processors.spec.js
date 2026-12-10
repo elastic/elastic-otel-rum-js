@@ -11,6 +11,9 @@ import {
     SessionLogRecordProcessor,
     SessionSpanProcessor,
 } from '../../lib/session/processors.js';
+import {installUnitTestGlobals} from './session-utils.js';
+
+installUnitTestGlobals();
 
 test('SessionSpanProcessor - should add session attributes', () => {
     const id = generateUUID();
@@ -88,39 +91,6 @@ test('SessionLogRecorsProcessor - should add session attributes', () => {
     assert.deepStrictEqual(
         logRecordMock.setAttributes.mock.calls[0].arguments,
         [attrs]
-    );
-
-    mock.reset();
-});
-
-test('SessionLogRecordProcessor - should skip nextSequence when disabled', () => {
-    const id = 'session-replay';
-    const session = {id, sampled: true, samplingRate: 1};
-    const tabId = 'tab-replay';
-    const managerMock = {
-        getSession: mock.fn(() => session),
-        getTabId: mock.fn(() => tabId),
-        nextSequence: mock.fn(() => 7),
-    };
-    const processor = new SessionLogRecordProcessor({
-        // @ts-expect-error -- using a mock
-        manager: managerMock,
-        incrementSessionSequence: false,
-    });
-    const logRecordMock = {setAttributes: mock.fn(() => undefined)};
-
-    // @ts-expect-error -- minimal log record
-    processor.onEmit(logRecordMock, {});
-    assert.strictEqual(managerMock.nextSequence.mock.callCount(), 0);
-    assert.deepStrictEqual(
-        logRecordMock.setAttributes.mock.calls[0].arguments,
-        [
-            {
-                'session.id': id,
-                'session.sampling_rate': 1,
-                'browser.tab.id': tabId,
-            },
-        ]
     );
 
     mock.reset();

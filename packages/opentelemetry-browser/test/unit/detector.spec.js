@@ -5,7 +5,8 @@
 
 import assert from 'node:assert';
 import {readFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {dirname, join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
 
 import {getBrowserInfo, getPlatformInfo} from '../../lib/detector.js';
@@ -17,6 +18,9 @@ import {getBrowserInfo, getPlatformInfo} from '../../lib/detector.js';
 // - user agent processor https://www.elastic.co/docs/reference/enrich-processor/user-agent-processor
 // - data set for tests https://github.com/EngineeringSample/UserAgentsDatabase/blob/main/BreadcrumbsUserAgentsDatabase.txt
 
+const unitTestDir =
+    import.meta.dirname ?? dirname(fileURLToPath(import.meta.url));
+
 // Test for each fixture
 [
     ['baseline', 0.8],
@@ -25,7 +29,7 @@ import {getBrowserInfo, getPlatformInfo} from '../../lib/detector.js';
     const [testType, threshold] = spec;
     test(`getBrowserInfo ${testType} - should get the right browser name`, () => {
         const fixturesPath = join(
-            import.meta.dirname,
+            unitTestDir,
             `./fixtures/browser-${testType}.json`
         );
         const userAgentList = JSON.parse(
@@ -88,10 +92,7 @@ import {getBrowserInfo, getPlatformInfo} from '../../lib/detector.js';
 });
 
 test('getPlatformInfo - should get the right platform name', () => {
-    const osFixturesPath = join(
-        import.meta.dirname,
-        './fixtures/os-baseline.json'
-    );
+    const osFixturesPath = join(unitTestDir, './fixtures/os-baseline.json');
     const userAgentList = JSON.parse(
         readFileSync(osFixturesPath, {encoding: 'utf-8'})
     );

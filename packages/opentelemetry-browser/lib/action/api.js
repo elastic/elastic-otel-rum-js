@@ -5,7 +5,7 @@
 
 import {diag} from '@opentelemetry/api';
 
-import {ATTR_URL_FULL} from './semconv.js';
+import {ATTR_URL_FULL} from '../semconv.js';
 
 /**
  * @typedef {Object} ActionApi
@@ -35,14 +35,13 @@ const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 const RESERVED_PREFIXES = ['session.', 'user.', 'url.', 'elastic.', 'event.'];
 
 /**
- * Public API returned by `startBrowserSdk`. Without a logger (SDK disabled or
- * failed to start) `addAction` is a no-op.
- * @param {import('@opentelemetry/api').Logger | undefined} logger
+ * @param {() => import('@opentelemetry/api').Logger | undefined} resolveLogger
  * @returns {ActionApi}
  */
-export function createActionApi(logger) {
+export function createActionApi(resolveLogger) {
     return {
         addAction(name, attributes) {
+            const logger = resolveLogger();
             if (!logger) {
                 return;
             }
@@ -157,3 +156,6 @@ function normalizeScalar(value) {
     }
     return undefined;
 }
+
+/** @type {ActionApi} */
+export const NOOP_ACTION_API = createActionApi(() => undefined);

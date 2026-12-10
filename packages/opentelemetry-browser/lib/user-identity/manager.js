@@ -11,9 +11,7 @@ import {
     ATTR_USER_EMAIL,
     ATTR_USER_FULL_NAME,
     ATTR_USER_ID,
-} from './semconv.js';
-
-/** @typedef {import('@opentelemetry/sdk-trace').SpanProcessor} SpanProcessor */
+} from '../semconv.js';
 
 /**
  * @typedef {Object} UserIdentity
@@ -23,12 +21,6 @@ import {
  * @property {string} [account]
  * @property {Record<string, string | number | boolean>} [attributes] Custom
  *  attributes, added with the `elastic.user.attributes.` prefix.
- */
-
-/**
- * @typedef {Object} UserApi
- * @property {(user: UserIdentity) => void} setUser
- * @property {() => void} clearUser
  */
 
 /** Custom attributes beyond this count are ignored */
@@ -125,64 +117,6 @@ export class UserManager {
         return this._attributes;
     }
 }
-
-/**
- * Public API returned by `startBrowserSdk`. Without a manager (SDK disabled
- * or failed to start) both methods are no-ops.
- * @param {UserManager | undefined} manager
- * @returns {UserApi}
- */
-export function createUserApi(manager) {
-    return {
-        setUser: (user) => manager?.setUser(user),
-        clearUser: () => manager?.clearUser(),
-    };
-}
-
-/**
- * Adds user attributes on span start.
- * @implements {SpanProcessor}
- */
-export class UserSpanProcessor {
-    /** @param {UserManager} manager */
-    constructor(manager) {
-        this._manager = manager;
-    }
-    /** @param {import('@opentelemetry/sdk-trace').Span} span */
-    onStart(span) {
-        span.setAttributes(this._manager.getAttributes());
-    }
-    onEnd() {}
-    forceFlush() {
-        return Promise.resolve();
-    }
-    shutdown() {
-        return Promise.resolve();
-    }
-}
-
-/**
- * Adds user attributes on log emit. Must be registered before exporting
- * processors since records become read-only after all `onEmit` calls.
- */
-export class UserLogRecordProcessor {
-    /** @param {UserManager} manager */
-    constructor(manager) {
-        this._manager = manager;
-    }
-    /** @param {{setAttributes: (attrs: import('@opentelemetry/api').Attributes) => unknown}} logRecord */
-    onEmit(logRecord) {
-        logRecord.setAttributes(this._manager.getAttributes());
-    }
-    forceFlush() {
-        return Promise.resolve();
-    }
-    shutdown() {
-        return Promise.resolve();
-    }
-}
-
-// -- helper functions
 
 /**
  * @param {unknown} value

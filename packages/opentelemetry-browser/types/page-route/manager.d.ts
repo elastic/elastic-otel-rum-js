@@ -1,11 +1,4 @@
 /**
- * Routes are inferred from URLs unless the configuration provides a resolver
- * or turns them off with `false`. Invalid values fall back to the default.
- * @param {PageRouteResolver | false | undefined} pageRoute
- * @returns {PageRouteResolver | undefined}
- */
-export function resolvePageRouteConfig(pageRoute: PageRouteResolver | false | undefined): PageRouteResolver | undefined;
-/**
  * Infers a route from the URL by replacing ID-like path segments (numbers,
  * UUIDs, hashes and ULIDs) with `{id}`. The query string is dropped. The
  * route of hash-based routers (`#/cart/123`) is kept. Returns `undefined`
@@ -58,56 +51,10 @@ export class PageRouteManager {
      */
     _getPageKey(href: string | undefined): string | undefined;
 }
-/** @typedef {import('@opentelemetry/sdk-trace').SpanProcessor} SpanProcessor */
-/**
- * Adds the page route on span start. Spans that already have a route are
- * left untouched, and so are client spans: on them `url.template` is the
- * template of the request URL, not of the page.
- * @implements {SpanProcessor}
- */
-export class PageRouteSpanProcessor implements SpanProcessor {
-    /** @param {PageRouteManager} manager */
-    constructor(manager: PageRouteManager);
-    _manager: PageRouteManager;
-    /** @param {Signal & {kind?: SpanKind}} span */
-    onStart(span: Signal & {
-        kind?: SpanKind;
-    }): void;
-    onEnd(): void;
-    forceFlush(): Promise<void>;
-    shutdown(): Promise<void>;
-}
-/**
- * Adds the page route on log emit, except on resource timings that describe
- * a request. Must be registered before exporting processors since records
- * become read-only after all `onEmit` calls.
- */
-export class PageRouteLogRecordProcessor {
-    /** @param {PageRouteManager} manager */
-    constructor(manager: PageRouteManager);
-    _manager: PageRouteManager;
-    /** @param {Signal & {eventName?: string}} logRecord */
-    onEmit(logRecord: Signal & {
-        eventName?: string;
-    }): void;
-    forceFlush(): Promise<void>;
-    shutdown(): Promise<void>;
-}
-export type Signal = {
-    attributes: Record<string, unknown>;
-    setAttribute: (key: string, value: string) => unknown;
-};
-/**
- * Returns the low-cardinality route of the page at the given URL (e.g.
- * `/product/{id}`), or `undefined` to omit it. `inferPageRoute` is passed so
- * resolvers can fall back to it for the URLs they don't handle.
- */
-export type PageRouteResolver = (url: URL, inferPageRoute: (url: URL | string) => string | undefined) => string | undefined;
+export type PageRouteResolver = import("./config.js").PageRouteResolver;
 export type PageRouteManagerOptions = {
     /**
      * returns the current page URL
      */
     getHref?: (() => string | undefined) | undefined;
 };
-export type SpanProcessor = import("@opentelemetry/sdk-trace").SpanProcessor;
-import { SpanKind } from '@opentelemetry/api';
