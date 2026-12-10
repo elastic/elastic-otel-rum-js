@@ -1,5 +1,9 @@
+/** @typedef {import('./sdk.js').BrowserSdkConfiguration} BrowserSdkConfiguration */
+/** @typedef {import('./sdk.js').BrowserSdk} BrowserSdk */
 /**
- * @param {import('./sdk.js').BrowserSdkConfiguration} [cfg]
- * @returns {import('./sdk.js').BrowserSdk}
+ * @param {BrowserSdkConfiguration} [cfg]
+ * @returns {BrowserSdk}
  */
-export function startBrowserSdk(cfg?: import("./sdk.js").BrowserSdkConfiguration): import("./sdk.js").BrowserSdk;
+export function startBrowserSdk(cfg?: BrowserSdkConfiguration): BrowserSdk;
+export type BrowserSdkConfiguration = import("./sdk.js").BrowserSdkConfiguration;
+export type BrowserSdk = import("./sdk.js").BrowserSdk;

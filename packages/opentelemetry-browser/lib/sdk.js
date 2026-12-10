@@ -143,6 +143,7 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
     const {serviceName, serviceVersion} = cfg;
     const config = {...defaultConfig, ...cfg};
 
+    /** @type {ReturnType<typeof resolveExportUrls>} */
     let exportUrls;
     try {
         exportUrls = resolveExportUrls(config.exportConfig);
@@ -152,8 +153,13 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
     }
     const {tracesUrl, logsUrl} = exportUrls;
 
+    /** @type {Array<string | RegExp>} */
     const ignoreFetchUrls = [tracesUrl, logsUrl];
     if (config.ignoreFetchUrls) {
+        /**
+         * @param {unknown} i
+         * @returns {boolean}
+         */
         const isValidIgnore = (i) =>
             typeof i === 'string' || i instanceof RegExp;
         if (isValidArray(config.ignoreFetchUrls, isValidIgnore)) {
@@ -184,7 +190,9 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
 
     diag.disable();
 
+    /** @type {import('@opentelemetry/sdk-trace').SpanProcessor[]} */
     const spanProcessors = [];
+    /** @type {import('@opentelemetry/sdk-trace').Sampler[]} */
     const traceSamplers = [{shouldSample: () => ({decision: 2})}];
 
     const tracesSdk = startTracesSdk({
@@ -199,7 +207,9 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
         },
     });
 
+    /** @type {import('@opentelemetry/sdk-logs').LogRecordProcessor[]} */
     const logProcessors = [];
+    /** @type {import('./sdk/sampler.js').LogSampler[]} */
     const logSamplers = [{shouldSample: () => true}];
     const sdkLogSampler = createSdkLogSampler(logSamplers);
 
@@ -222,6 +232,12 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
         logSamplers,
         logProcessors,
     };
+    /** @typedef {import('./user-identity/api.js').UserApi} UserApi */
+    /** @typedef {import('./session/api.js').SessionApi} SessionApi */
+    /** @typedef {import('./page-route/api.js').PageRouteApi} PageRouteApi */
+    /** @typedef {import('./action/api.js').ActionApi} ActionApi */
+    /** @type {UserApi & SessionApi & PageRouteApi & ActionApi} */
+    // @ts-expect-error - filled while registering features
     let featureApis = {};
     for (const feature of features.features) {
         registerSdkComponents(feature.components, componentRegistries);
@@ -239,6 +255,7 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
         deps.recorderFactory &&
         sessionManager &&
         typeof globalThis.window !== 'undefined';
+    /** @type {import('./replay/capture.js').ReplayLogsSdk | undefined} */
     let replayLogsSdk;
     if (shouldStartReplayPipeline) {
         const startedReplayLogs = startLogsSdk({
@@ -257,12 +274,16 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
             },
         });
         if (startedReplayLogs.loggerProvider) {
-            replayLogsSdk = startedReplayLogs;
+            replayLogsSdk =
+                /** @type {import('./replay/capture.js').ReplayLogsSdk} */ (
+                    startedReplayLogs
+                );
         } else {
             diag.warn('Replay logs pipeline did not start.');
         }
     }
 
+    /** @type {import('./replay/capture.js').ReplayCapture | undefined} */
     let replayCapture;
     if (
         deps.recorderFactory &&
@@ -282,6 +303,7 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
 
     replayCapture?.start();
 
+    /** @param {{ignoreUrls?: any}} [cfg] */
     const withIgnoreUrls = (cfg) => {
         const ignoreUrls = [...ignoreFetchUrls];
         if (Array.isArray(cfg?.ignoreUrls)) {
@@ -290,6 +312,7 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
         return {...cfg, ignoreUrls};
     };
 
+    /** @type {Record<keyof InstrumentationsConfigMap, (cfg: any) => any>} */
     const instrFactoriesMap = {
         'document-load': (cfg) => new DocumentLoadInstrumentation(cfg),
         'long-animation-frame': (cfg) =>
@@ -305,6 +328,7 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
         'web-vitals': (cfg) => new WebVitalsInstrumentation(cfg),
     };
 
+    /** @type {Set<string>} */
     const disableInstrumentations = new Set();
     if (config.disableInstrumentations) {
         if (
@@ -330,6 +354,7 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
     }
 
     const instrConfigType = typeof config.instrumentations;
+    /** @type {Record<string, unknown>} */
     let instrConfigMap = {};
     if (instrConfigType !== 'undefined') {
         const docsUrl = instrumentationDocsUrl(
@@ -347,6 +372,7 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
         }
     }
 
+    /** @type {Array<{name: string, instr: import('@opentelemetry/browser-sdk').Instrumentation}>} */
     const instrEntries = Object.entries(instrFactoriesMap).map(
         ([name, factory]) => {
             const instr = factory(instrConfigMap[name]);
