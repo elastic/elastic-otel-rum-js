@@ -34,14 +34,30 @@
     "package.json"
   ],
   "main": "./lib/index.js",
-  "types": "./types/index.d.ts",
+  "types": "./types/default-entry.d.ts",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./types/default-entry.d.ts",
+      "import": "./lib/index.js",
+      "default": "./lib/index.js"
+    },
+    "./replay": {
+      "types": "./types/replay-entry.d.ts",
+      "import": "./lib/replay-entry.js",
+      "default": "./lib/replay-entry.js"
+    },
+    "./package.json": "./package.json"
+  },
   "scripts": {
     "prepublishOnly": "npm run build",
     "clean": "rm -rf build",
     "build:version": "npm ls | node ../../scripts/set-edot-versions.js > tmp && mv tmp lib/version.js",
-    "build:iife": "esbuild ./lib/bundle.js --bundle --conditions=esnext,module --sourcemap --platform=browser --target=es2022 --outfile=build/elastic-otel-browser.js",
-    "build:min": "esbuild ./lib/bundle.js --bundle --conditions=esnext,module --minify --sourcemap --platform=browser --target=es2022 --outfile=build/elastic-otel-browser.min.js",
-    "build": "npm run clean && npm run build:version && npm run build:iife && npm run build:min",
+    "build:iife": "esbuild ./lib/bundles/base.js --bundle --conditions=esnext,module --sourcemap --platform=browser --target=es2022 --outfile=build/elastic-otel-browser.js",
+    "build:min": "esbuild ./lib/bundles/base.js --bundle --conditions=esnext,module --minify --sourcemap --platform=browser --target=es2022 --outfile=build/elastic-otel-browser.min.js",
+    "build:iife:replay": "esbuild ./lib/bundles/replay.js --bundle --conditions=esnext,module --sourcemap --platform=browser --target=es2022 --outfile=build/elastic-otel-browser-replay.js",
+    "build:min:replay": "esbuild ./lib/bundles/replay.js --bundle --conditions=esnext,module --minify --sourcemap --platform=browser --target=es2022 --outfile=build/elastic-otel-browser-replay.min.js",
+    "build": "npm run clean && npm run build:version && npm run build:iife && npm run build:min && npm run build:iife:replay && npm run build:min:replay",
     "gen:types": "rm -rf types && tsc # TODO: would be nice to tree-shake the *.d.ts files",
     "lint": "npm run lint:eslint && npm run lint:prettier && npm run lint:licenses && npm run lint:version && npm run lint:types",
     "lint:eslint": "eslint .",
@@ -53,9 +69,9 @@
     "lint:ci": " npm run lint:licenses && npm run lint:version && npm run lint:types # eslint/prettier ran in repo root",
     "test:smoke:build": "npm run build && cp build/* ./test/smoke/assets",
     "test:smoke:debug": "npm run test:smoke:build && node ./test/smoke/server.js",
-    "test:smoke": "npm run test:smoke:build && playwright test",
+    "test:smoke": "npm run build && cp build/* ./test/smoke/assets && playwright test",
     "test:unit": "node --test test/unit/*.spec.js 'test/unit/**/*.spec.js'",
-    "report:bundle-size": "node ../../scripts/report-bundle-size.js build/elastic-otel-browser.js build/elastic-otel-browser.min.js",
+    "report:bundle-size": "node ../../scripts/report-bundle-size.js build/elastic-otel-browser.js build/elastic-otel-browser.min.js build/elastic-otel-browser-replay.js build/elastic-otel-browser-replay.min.js",
     "test:bundle": "set -e; for d in ./test/bundle/*/; do (cd \"$d\" && npm run test:bundle); done"
   },
   "dependencies": {
@@ -63,8 +79,7 @@
     "@opentelemetry/browser-instrumentation": "^0.12.1",
     "@opentelemetry/browser-sdk": "^0.9.1",
     "@opentelemetry/core": "^3.1.1",
-    "@rrweb/types": "^2.4.0",
-    "rrweb": "^2.4.0"
+    "rrweb": "2.2.2"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
