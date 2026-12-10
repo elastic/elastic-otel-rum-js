@@ -44,14 +44,33 @@ function getActionFeature(bundle) {
     return bundle.features.find((f) => f.name === 'action');
 }
 
-test('createSdkFeatures - registers user-identity before page-route, action, and sessions', () => {
-    const features = createSdkFeatures({session: {sampleRate: 1}});
+/**
+ * @param {import('../../lib/sdk/features.js').SdkFeatureBundle} bundle
+ */
+function getBrowserDimensionsFeature(bundle) {
+    return bundle.features.find((f) => f.name === 'browser-dimensions');
+}
 
-    assert.strictEqual(features.features.length, 4);
+/**
+ * @param {import('../../lib/sdk/features.js').SdkFeatureBundle} bundle
+ */
+function getFrustrationFeature(bundle) {
+    return bundle.features.find((f) => f.name === 'frustration');
+}
+
+test('createSdkFeatures - registers features in startup order', () => {
+    const features = createSdkFeatures({
+        session: {sampleRate: 1},
+        frustration: false,
+    });
+
+    assert.strictEqual(features.features.length, 6);
     assert.strictEqual(features.features[0].name, 'user-identity');
     assert.strictEqual(features.features[1].name, 'page-route');
-    assert.strictEqual(features.features[2].name, 'action');
-    assert.strictEqual(features.features[3].name, 'session');
+    assert.strictEqual(features.features[2].name, 'browser-dimensions');
+    assert.strictEqual(features.features[3].name, 'action');
+    assert.strictEqual(features.features[4].name, 'frustration');
+    assert.strictEqual(features.features[5].name, 'session');
 
     /** @type {import('../../lib/sdk/features.js').AnySdkFeature} */
     // @ts-expect-error - we check for `undefined` in the assertions below
@@ -78,6 +97,15 @@ test('createSdkFeatures - registers user-identity before page-route, action, and
     assert.ok(action);
     assert.strictEqual(action.name, 'action');
     assert.strictEqual(typeof action.api.addAction, 'function');
+
+    const browserDimensions = getBrowserDimensionsFeature(features);
+    assert.ok(browserDimensions);
+    assert.strictEqual(browserDimensions.components.traces?.processors?.length, 1);
+    assert.strictEqual(browserDimensions.components.logs?.processors?.length, 1);
+
+    const frustration = getFrustrationFeature(features);
+    assert.ok(frustration);
+    assert.deepStrictEqual(frustration.components, {});
 
     /** @type {import('../../lib/sdk/features.js').AnySdkFeature} */
     // @ts-expect-error - we check for `undefined` in the assertions below

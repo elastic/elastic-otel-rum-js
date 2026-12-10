@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {diag, DiagLogLevel, logs} from '@opentelemetry/api';
+import {diag, DiagLogLevel} from '@opentelemetry/api';
 import {startLogsSdk} from '@opentelemetry/browser-sdk/logs';
 import {startTracesSdk} from '@opentelemetry/browser-sdk/traces';
 
@@ -25,24 +25,12 @@ import {NOOP_ACTION_API} from './action/feature.js';
 import {NOOP_PAGE_ROUTE_API} from './page-route/feature.js';
 import {NOOP_SESSION_API} from './session/feature.js';
 import {NOOP_USER_API} from './user-identity/feature.js';
-import {
-    BrowserDimensionsLogRecordProcessor,
-    BrowserDimensionsSpanProcessor,
-} from './browser-dimensions.js';
-import {
-    RequestSpanProcessor,
-    resolveFrustrationConfig,
-    startFrustrationDetection,
-} from './frustration.js';
 import {createReplayCapture} from './replay/capture.js';
 import {resolveReplayConfig} from './replay/config.js';
 import {createSessionManager} from './session/manager.js';
-import {
-    SessionLogRecordProcessor,
-    SessionSpanProcessor,
-} from './session/processors.js';
+import {SessionLogRecordProcessor} from './session/processors.js';
 import {isValidArray, resolveExportUrls} from './utils.js';
-import {EDOT_VERSION, OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
+import {OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
 import {createSdkFeatures} from './sdk/features.js';
 import {registerSdkComponents} from './sdk/register-components.js';
 import {createSdkLogSampler, createSdkTraceSampler} from './sdk/sampler.js';
@@ -84,7 +72,7 @@ import {patchLoggerEmit} from './sdk/logger-patch.js';
  * @property {Partial<InstrumentationsConfigMap>} [instrumentations]
  * @property {import('./session/config.js').SessionConfig} [session]
  * @property {import('./page-route/config.js').PageRouteConfig} [pageRoute]
- * @property {boolean | import('./frustration.js').FrustrationConfig} [frustration]
+ * @property {boolean | import('./frustration/config.js').FrustrationConfig} [frustration]
  * @property {import('./replay/types.js').ReplayConfig} [replay]
  * @property {Array<string | RegExp>} [ignoreFetchUrls]
  * @property {Array<keyof InstrumentationsConfigMap>} [disableInstrumentations]
@@ -104,8 +92,6 @@ import {patchLoggerEmit} from './sdk/logger-patch.js';
  * @property {import('./page-route/api.js').PageRouteApi['setPageRoute']} setPageRoute
  * @property {import('./action/api.js').ActionApi['addAction']} addAction
  */
-
-const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
 
 /**
  * @param {string} version
@@ -137,42 +123,6 @@ const defaultConfig = {
         url: 'http://localhost:4318',
     },
 };
-
-/**
- * Inserts canary-only span/log processors before session enrichment processors.
- * @param {import('@opentelemetry/sdk-trace').SpanProcessor[]} spanProcessors
- * @param {import('@opentelemetry/sdk-logs').LogRecordProcessor[]} logProcessors
- * @param {{
- *  dimensionsSpan: BrowserDimensionsSpanProcessor,
- *  dimensionsLog: BrowserDimensionsLogRecordProcessor,
- *  frustrationRequest?: RequestSpanProcessor,
- * }} canaryProcessors
- */
-function insertCanaryProcessors(spanProcessors, logProcessors, canaryProcessors) {
-    const {dimensionsSpan, dimensionsLog, frustrationRequest} = canaryProcessors;
-    const sessionSpanIdx = spanProcessors.findIndex(
-        (p) => p instanceof SessionSpanProcessor
-    );
-    const sessionLogIdx = logProcessors.findIndex(
-        (p) => p instanceof SessionLogRecordProcessor
-    );
-
-    const extraSpan = frustrationRequest
-        ? [dimensionsSpan, frustrationRequest]
-        : [dimensionsSpan];
-    const extraLog = [dimensionsLog];
-
-    if (sessionSpanIdx >= 0) {
-        spanProcessors.splice(sessionSpanIdx, 0, ...extraSpan);
-    } else {
-        spanProcessors.push(...extraSpan);
-    }
-    if (sessionLogIdx >= 0) {
-        logProcessors.splice(sessionLogIdx, 0, ...extraLog);
-    } else {
-        logProcessors.push(...extraLog);
-    }
-}
 
 /**
  * @param {BrowserSdkConfiguration} cfg
@@ -217,7 +167,6 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
     }
 
     const sessionManager = createSessionManager(config.session);
-    const frustrationConfig = resolveFrustrationConfig(config.frustration);
     const replayConfig = resolveReplayConfig(
         config.replay,
         deps.recorderFactory
@@ -282,22 +231,6 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
         }
     }
 
-    /** @type {ReturnType<typeof startFrustrationDetection> | undefined} */
-    let frustration;
-    let frustrationRequestProcessor;
-    if (frustrationConfig) {
-        frustrationRequestProcessor = new RequestSpanProcessor({
-            requestStarted: (span) => frustration?.requestStarted(span),
-            requestEnded: (span) => frustration?.requestEnded(span),
-        });
-    }
-
-    insertCanaryProcessors(spanProcessors, logProcessors, {
-        dimensionsSpan: new BrowserDimensionsSpanProcessor(),
-        dimensionsLog: new BrowserDimensionsLogRecordProcessor(),
-        frustrationRequest: frustrationRequestProcessor,
-    });
-
     for (const feature of features.features) {
         feature.start();
     }
@@ -346,13 +279,6 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
                     replayLogsSdk
                 ),
         });
-    }
-
-    if (frustrationConfig) {
-        frustration = startFrustrationDetection(
-            logs.getLogger(EDOT_SCOPE_NAME, EDOT_VERSION),
-            frustrationConfig
-        );
     }
 
     replayCapture?.start();
@@ -442,7 +368,6 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
     return {
         ...featureApis,
         shutdown() {
-            frustration?.stop();
             features.shutdown();
             const shutdowns = [tracesSdk.shutdown(), logsSdk.shutdown()];
             if (replayCapture) {

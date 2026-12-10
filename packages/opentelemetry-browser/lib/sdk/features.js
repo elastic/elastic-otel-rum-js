@@ -4,6 +4,8 @@
  */
 
 import {createActionFeature} from '../action/feature.js';
+import {createBrowserDimensionsFeature} from '../browser-dimensions/feature.js';
+import {createFrustrationFeature} from '../frustration/feature.js';
 import {createPageRouteFeature} from '../page-route/feature.js';
 import {createSessionFeature} from '../session/feature.js';
 import {createUserIdentityFeature} from '../user-identity/feature.js';
@@ -26,7 +28,9 @@ export function createSdkFeatures(config, runtime = {}) {
     const features = [
         createUserIdentityFeature(),
         createPageRouteFeature(config.pageRoute),
+        createBrowserDimensionsFeature(),
         createActionFeature(),
+        createFrustrationFeature(config.frustration),
         createSessionFeature(config.session, runtime),
         // NOTE: add here other features
     ];
