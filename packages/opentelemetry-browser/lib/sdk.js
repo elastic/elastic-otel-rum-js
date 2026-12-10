@@ -398,9 +398,6 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
             if (replayCapture) {
                 shutdowns.push(replayCapture.stop());
             }
-            if (replayLogsSdk) {
-                shutdowns.push(replayLogsSdk.shutdown());
-            }
             instrEntries.forEach((e) => e.instr.disable());
             return Promise.allSettled(shutdowns).then((results) => {
                 restoreLoggerProvider();
