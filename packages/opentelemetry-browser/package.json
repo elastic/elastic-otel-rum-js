@@ -79,6 +79,10 @@
     "@opentelemetry/browser-instrumentation": "^0.12.1",
     "@opentelemetry/browser-sdk": "^0.9.1",
     "@opentelemetry/core": "^3.1.1",
+    "@opentelemetry/exporter-logs-otlp-http": "^0.301.2",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.301.2",
+    "@opentelemetry/sdk-logs": "^3.1.1",
+    "@opentelemetry/sdk-trace": "^3.1.1",
     "rrweb": "2.2.2"
   },
   "devDependencies": {

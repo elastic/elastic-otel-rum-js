@@ -27,6 +27,7 @@ import {NOOP_SESSION_API} from './session/feature.js';
 import {NOOP_USER_API} from './user-identity/feature.js';
 import {createReplayCapture} from './replay/capture.js';
 import {resolveReplayConfig} from './replay/config.js';
+import {isReplayLog} from './replay/log-record.js';
 import {createSessionManager} from './session/manager.js';
 import {SessionLogAttributesProcessor} from './session/processors.js';
 import {isValidArray, resolveExportUrls} from './utils.js';
@@ -35,9 +36,14 @@ import {createSdkFeatures} from './sdk/features.js';
 import {registerSdkComponents} from './sdk/register-components.js';
 import {createSdkLogSampler, createSdkTraceSampler} from './sdk/sampler.js';
 import {
+    createFilteredLogRecordProcessor,
     createSdkLogRecordProcessor,
     createSdkSpanProcessor,
 } from './sdk/processors.js';
+import {
+    createOtlpBatchLogRecordProcessor,
+    createOtlpBatchSpanProcessor,
+} from './sdk/otlp-export.js';
 import {patchLoggerEmit} from './sdk/logger-patch.js';
 
 /**
@@ -188,42 +194,15 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
         serviceVersion
     );
 
-    diag.disable();
-
     /** @type {import('@opentelemetry/sdk-trace').SpanProcessor[]} */
     const spanProcessors = [];
     /** @type {import('@opentelemetry/sdk-trace').Sampler[]} */
     const traceSamplers = [{shouldSample: () => ({decision: 2})}];
 
-    const tracesSdk = startTracesSdk({
-        logLevel,
-        resourceAttributes,
-        contextManager: AsyncApisContextManager.enable(),
-        processors: [createSdkSpanProcessor(spanProcessors)],
-        sampler: createSdkTraceSampler(traceSamplers),
-        exportConfig: {
-            url: tracesUrl,
-            headers: config.exportConfig.headers,
-        },
-    });
-
     /** @type {import('@opentelemetry/sdk-logs').LogRecordProcessor[]} */
     const logProcessors = [];
     /** @type {import('./sdk/sampler.js').LogSampler[]} */
     const logSamplers = [{shouldSample: () => true}];
-    const sdkLogSampler = createSdkLogSampler(logSamplers);
-
-    const logsSdk = startLogsSdk({
-        logLevel,
-        resourceAttributes,
-        processors: [createSdkLogRecordProcessor(logProcessors)],
-        exportConfig: {
-            url: logsUrl,
-            headers: config.exportConfig.headers,
-        },
-    });
-
-    const restoreLoggerProvider = patchLoggerEmit(sdkLogSampler);
 
     const features = createSdkFeatures(config, {sessionManager});
     const componentRegistries = {
@@ -246,57 +225,77 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
         }
     }
 
-    for (const feature of features.features) {
-        feature.start();
-    }
+    // traces/logs SDKs register a diag so we should disable the current one
+    diag.disable();
+
+    const exportHeaders = config.exportConfig.headers;
+    const tracesSdk = startTracesSdk({
+        logLevel,
+        resourceAttributes,
+        contextManager: AsyncApisContextManager.enable(),
+        processors: [
+            createSdkSpanProcessor([
+                ...spanProcessors,
+                createOtlpBatchSpanProcessor(tracesUrl, exportHeaders),
+            ]),
+        ],
+        sampler: createSdkTraceSampler(traceSamplers),
+    });
 
     const shouldStartReplayPipeline =
         replayConfig.enabled &&
         deps.recorderFactory &&
         sessionManager &&
         typeof globalThis.window !== 'undefined';
-    /** @type {import('./replay/capture.js').ReplayLogsSdk | undefined} */
-    let replayLogsSdk;
+
+    const telemetryLogsPipeline = createSdkLogRecordProcessor([
+        ...logProcessors,
+        createOtlpBatchLogRecordProcessor(logsUrl, exportHeaders),
+    ]);
+
+    /** @type {import('@opentelemetry/sdk-logs').LogRecordProcessor[]} */
+    const loggerProviderProcessors = [
+        createFilteredLogRecordProcessor(
+            (record) => !isReplayLog(record),
+            telemetryLogsPipeline
+        ),
+    ];
+
     if (shouldStartReplayPipeline) {
-        const startedReplayLogs = startLogsSdk({
-            logLevel,
-            resourceAttributes,
-            setGlobals: false,
-            processors: [
-                new SessionLogAttributesProcessor({
-                    manager: sessionManager,
-                }),
-            ],
-            exportConfig: {
-                url: logsUrl,
-                headers: config.exportConfig.headers,
-            },
-        });
-        if (startedReplayLogs.loggerProvider) {
-            replayLogsSdk =
-                /** @type {import('./replay/capture.js').ReplayLogsSdk} */ (
-                    startedReplayLogs
-                );
-        } else {
-            diag.warn('Replay logs pipeline did not start.');
-        }
+        const replayLogsPipeline = createSdkLogRecordProcessor([
+            new SessionLogAttributesProcessor({manager: sessionManager}),
+            createOtlpBatchLogRecordProcessor(logsUrl, exportHeaders),
+        ]);
+        loggerProviderProcessors.push(
+            createFilteredLogRecordProcessor(isReplayLog, replayLogsPipeline)
+        );
+    }
+
+    const logsSdk = startLogsSdk({
+        logLevel,
+        resourceAttributes,
+        processors: loggerProviderProcessors,
+    });
+
+    if (!logsSdk.loggerProvider) {
+        diag.error('Logs SDK did not start.');
+        return NOOP_SDK;
+    }
+
+    const sdkLogSampler = createSdkLogSampler(logSamplers);
+    const restoreLoggerProvider = patchLoggerEmit(sdkLogSampler);
+
+    for (const feature of features.features) {
+        feature.start();
     }
 
     /** @type {import('./replay/capture.js').ReplayCapture | undefined} */
     let replayCapture;
-    if (
-        deps.recorderFactory &&
-        sessionManager &&
-        replayLogsSdk?.loggerProvider
-    ) {
+    if (deps.recorderFactory && sessionManager && shouldStartReplayPipeline) {
         replayCapture = createReplayCapture({
             config: replayConfig,
             recorderFactory: deps.recorderFactory,
             sessionManager,
-            replayLogsSdk:
-                /** @type {import('./replay/capture.js').ReplayLogsSdk} */ (
-                    replayLogsSdk
-                ),
         });
     }
 

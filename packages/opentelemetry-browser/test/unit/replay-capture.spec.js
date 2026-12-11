@@ -6,6 +6,8 @@
 import assert from 'node:assert';
 import {test} from 'node:test';
 
+import {logs} from '@opentelemetry/api';
+
 import {createReplayCapture} from '../../lib/replay/capture.js';
 import {
     defaultReplayPrivacy,
@@ -20,13 +22,38 @@ import {
     ATTR_REPLAY_TRIGGER,
     EVENT_REPLAY_EVENT,
     EVENT_REPLAY_START,
+    REPLAY_SCOPE_NAME,
 } from '../../lib/semconv.js';
 import {UUID_V4, ensureSessionStorageWindow} from './session-utils.js';
 
 ensureSessionStorageWindow();
 
+/** @type {() => void} */
+let restoreReplayLoggerGetters = () => undefined;
+
+test.afterEach(() => {
+    restoreReplayLoggerGetters();
+});
+
+/**
+ * @param {ReplayCaptureTestLogger} logger
+ */
+function bindTestReplayLogger(logger) {
+    const provider = logs.getLoggerProvider();
+    const getLogger = provider.getLogger.bind(provider);
+    provider.getLogger = function (name, version, options) {
+        if (name === REPLAY_SCOPE_NAME) {
+            return /** @type {any} */ (logger);
+        }
+        return getLogger(name, version, options);
+    };
+    restoreReplayLoggerGetters = () => {
+        provider.getLogger = getLogger;
+    };
+}
+
 /** @typedef {import('../../lib/replay/emit.js').ReplayRrwebEvent} ReplayRrwebEvent */
-/** @typedef {import('@opentelemetry/api/logs').LogRecord} EmitLogRecord */
+/** @typedef {import('@opentelemetry/api').LogRecord} EmitLogRecord */
 /** @typedef {ReturnType<typeof resolveRrwebRecordOptions>} RrwebRecordOptions */
 
 /**
@@ -127,36 +154,20 @@ function requireAttributes(record) {
 }
 
 /**
- * @param {ReplayCaptureTestLogger} logger
- * @param {{ shutdown?: () => Promise<void> }} [opts]
- */
-function mockReplayLogsSdk(logger, opts = {}) {
-    return {
-        loggerProvider: {
-            getLogger: () => logger,
-        },
-        shutdown: opts.shutdown ?? (async () => {}),
-    };
-}
-
-/**
  * @param {Object} input
  * @param {ReplayCaptureTestLogger} input.logger
  * @param {import('../../lib/replay/types.js').NormalizedReplayConfig} input.config
  * @param {MockReplayer['factory']} input.recorderFactory
  * @param {ReturnType<typeof mockSessionManager>} [input.sessionManager]
- * @param {ReturnType<typeof mockReplayLogsSdk>} [input.replayLogsSdk]
  */
 function startCapture(input) {
+    bindTestReplayLogger(input.logger);
     const sessionManager =
         input.sessionManager ?? mockSessionManager({sampled: true});
-    const replayLogsSdk =
-        input.replayLogsSdk ?? mockReplayLogsSdk(input.logger);
     return createReplayCapture({
         config: input.config,
         recorderFactory: input.recorderFactory,
         sessionManager: /** @type {any} */ (sessionManager),
-        replayLogsSdk: /** @type {any} */ (replayLogsSdk),
     });
 }
 
@@ -275,10 +286,11 @@ test('createReplayCapture emits start then events with monotonic sequence', () =
 });
 
 test('createReplayCapture defers start until the logger is enabled', () => {
-    const logger = mockLogger();
+    let sampled = true;
+    const logger = mockLogger({enabled: () => sampled});
+    bindTestReplayLogger(logger);
     const recorder = mockRecorderFactory();
     const config = normalizeReplayConfig({enabled: true});
-    let sampled = true;
     const capture = createReplayCapture({
         config,
         recorderFactory: recorder.factory,
@@ -286,7 +298,6 @@ test('createReplayCapture defers start until the logger is enabled', () => {
             getSession: () => ({id: 's', sampled, samplingRate: 1}),
             exportsWithoutSession: () => false,
         }),
-        replayLogsSdk: /** @type {any} */ (mockReplayLogsSdk(logger)),
     });
     capture.start();
     sampled = false;
@@ -304,10 +315,11 @@ test('createReplayCapture defers start until the logger is enabled', () => {
 });
 
 test('createReplayCapture does not emit after session becomes unsampled', () => {
-    const logger = mockLogger();
+    let sampled = true;
+    const logger = mockLogger({enabled: () => sampled});
+    bindTestReplayLogger(logger);
     const recorder = mockRecorderFactory();
     const config = normalizeReplayConfig({enabled: true});
-    let sampled = true;
     const capture = createReplayCapture({
         config,
         recorderFactory: recorder.factory,
@@ -315,7 +327,6 @@ test('createReplayCapture does not emit after session becomes unsampled', () => 
             getSession: () => ({id: 's', sampled, samplingRate: 1}),
             exportsWithoutSession: () => false,
         }),
-        replayLogsSdk: /** @type {any} */ (mockReplayLogsSdk(logger)),
     });
     capture.start();
     recorder.emitEvent({type: 2, timestamp: 500});
@@ -341,15 +352,9 @@ test('createReplayCapture stop tears down recorder', async () => {
     assert.strictEqual(logger.emits.length, 0);
 });
 
-test('createReplayCapture stop shuts down replay logs when recorder.stop throws', async () => {
+test('createReplayCapture stop resolves when recorder.stop throws', async () => {
     const logger = mockLogger();
     const recorder = mockRecorderFactory();
-    let shutdownCalls = 0;
-    const replayLogsSdk = mockReplayLogsSdk(logger, {
-        shutdown: async () => {
-            shutdownCalls += 1;
-        },
-    });
     const throwingFactory = (recordOptions) => {
         const built = recorder.factory(recordOptions);
         return {
@@ -364,33 +369,23 @@ test('createReplayCapture stop shuts down replay logs when recorder.stop throws'
         logger,
         config,
         recorderFactory: throwingFactory,
-        replayLogsSdk,
     });
     capture.start();
-    await capture.stop();
-    assert.strictEqual(shutdownCalls, 1);
+    await assert.doesNotReject(async () => capture.stop());
 });
 
-test('createReplayCapture stop shuts down replay logs sdk once', async () => {
+test('createReplayCapture stop is idempotent', async () => {
     const logger = mockLogger();
     const recorder = mockRecorderFactory();
     const config = normalizeReplayConfig({enabled: true});
-    let shutdownCalls = 0;
-    const replayLogsSdk = mockReplayLogsSdk(logger, {
-        shutdown: async () => {
-            shutdownCalls += 1;
-        },
-    });
     const capture = startCapture({
         logger,
         config,
         recorderFactory: recorder.factory,
-        replayLogsSdk,
     });
     capture.start();
     await capture.stop();
-    await capture.stop();
-    assert.strictEqual(shutdownCalls, 1);
+    await assert.doesNotReject(async () => capture.stop());
 });
 
 test('createReplayCapture passes privacy options to recorder factory', () => {

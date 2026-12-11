@@ -3,14 +3,12 @@
  * @param {NormalizedReplayConfig} options.config
  * @param {ReplayRecorderFactory} options.recorderFactory
  * @param {SessionManager} options.sessionManager
- * @param {ReplayLogsSdk} options.replayLogsSdk
  * @returns {ReplayCapture}
  */
-export function createReplayCapture({ config, recorderFactory, sessionManager, replayLogsSdk, }: {
+export function createReplayCapture({ config, recorderFactory, sessionManager, }: {
     config: NormalizedReplayConfig;
     recorderFactory: ReplayRecorderFactory;
     sessionManager: SessionManager;
-    replayLogsSdk: ReplayLogsSdk;
 }): ReplayCapture;
 export type ReplayRrwebEvent = import("./emit.js").ReplayRrwebEvent;
 export type ReplayBuiltLogRecord = import("./emit.js").ReplayBuiltLogRecord;
@@ -22,12 +20,6 @@ export type ReplayRecorder = {
 };
 export type RrwebRecordOptions = import("./types.js").RrwebRecordOptions;
 export type ReplayRecorderFactory = (recordOptions: RrwebRecordOptions) => ReplayRecorder;
-export type ReplayLogsSdk = {
-    loggerProvider: {
-        getLogger: Function;
-    };
-    shutdown: () => Promise<void>;
-};
 export type ReplayCapture = {
     start: () => void;
     stop: () => Promise<void>;

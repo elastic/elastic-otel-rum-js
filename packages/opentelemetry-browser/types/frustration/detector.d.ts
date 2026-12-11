@@ -135,6 +135,6 @@ export type ClickChain = {
      */
     requests: Set<object>;
     attributes: Attributes;
-    timer?: number | undefined;
+    timer?: NodeJS.Timeout | undefined;
 };
 export type EmitFn = (eventName: string, attributes: Attributes, timestamp: number) => any;

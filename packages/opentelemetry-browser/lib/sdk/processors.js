@@ -68,8 +68,38 @@ export function createSdkSpanProcessor(processors) {
 }
 
 /**
- * Returns a Span processor that proxies the methos to the ones in the array.
- * It keeps the array reference so processors can grow or shrink
+ * Runs `processor` only when `predicate(logRecord)` is true.
+ *
+ * @param {(logRecord: import('@opentelemetry/sdk-logs').ReadWriteLogRecord) => boolean} predicate
+ * @param {import('@opentelemetry/sdk-logs').LogRecordProcessor} processor
+ * @returns {import('@opentelemetry/sdk-logs').LogRecordProcessor}
+ */
+export function createFilteredLogRecordProcessor(predicate, processor) {
+    return {
+        onEmit: function (logRecord, context) {
+            if (!predicate(logRecord)) {
+                return;
+            }
+            processor.onEmit(logRecord, context);
+        },
+        forceFlush: async function (options) {
+            if (processor.forceFlush) {
+                return processor.forceFlush(options);
+            }
+            return Promise.resolve();
+        },
+        shutdown: async function () {
+            if (processor.shutdown) {
+                return processor.shutdown();
+            }
+            return Promise.resolve();
+        },
+    };
+}
+
+/**
+ * Log record processor that proxies `onEmit` to the processors in the array.
+ * It keeps the array reference so processors can grow or shrink.
  * @param {import('@opentelemetry/sdk-logs').LogRecordProcessor[]} processors
  * @returns {import('@opentelemetry/sdk-logs').LogRecordProcessor}
  */
