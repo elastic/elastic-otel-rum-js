@@ -194,8 +194,6 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
         serviceVersion
     );
 
-    diag.disable();
-
     /** @type {import('@opentelemetry/sdk-trace').SpanProcessor[]} */
     const spanProcessors = [];
     /** @type {import('@opentelemetry/sdk-trace').Sampler[]} */
@@ -226,6 +224,9 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
             featureApis = {...featureApis, ...feature.api};
         }
     }
+
+    // traces/logs SDKs register a diag so we should disable the current one
+    diag.disable();
 
     const exportHeaders = config.exportConfig.headers;
     const tracesSdk = startTracesSdk({
