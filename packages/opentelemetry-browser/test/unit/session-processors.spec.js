@@ -126,6 +126,33 @@ test('SessionLogSequenceProcessor - should add session.sequence', () => {
     mock.reset();
 });
 
+test('SessionLogSequenceProcessor - should not set sequence when nextSequence returns undefined', () => {
+    const id = 'session-rotated';
+    const managerMock = {
+        nextSequence: mock.fn(() => undefined),
+    };
+    const processor = new SessionLogSequenceProcessor({
+        // @ts-expect-error -- using a mock
+        manager: managerMock,
+    });
+    const logRecordMock = {
+        attributes: {[ATTR_SESSION_ID]: id},
+        setAttribute: mock.fn(() => undefined),
+        setAttributes: mock.fn(() => undefined),
+    };
+
+    // @ts-expect-error -- minimal log record
+    processor.onEmit(logRecordMock, {});
+    assert.strictEqual(managerMock.nextSequence.mock.callCount(), 1);
+    assert.deepStrictEqual(managerMock.nextSequence.mock.calls[0].arguments, [
+        id,
+    ]);
+    assert.strictEqual(logRecordMock.setAttribute.mock.callCount(), 0);
+    assert.strictEqual(logRecordMock.setAttributes.mock.callCount(), 0);
+
+    mock.reset();
+});
+
 test('SessionLogSequenceProcessor - should skip when session.id is missing on the log record', () => {
     const managerMock = {
         nextSequence: mock.fn(() => 1),
