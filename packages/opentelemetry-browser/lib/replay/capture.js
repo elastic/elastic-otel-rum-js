@@ -76,11 +76,7 @@ function emitReplayRecord(logger, record) {
  * @param {SessionManager} options.sessionManager
  * @returns {ReplayCapture}
  */
-export function createReplayCapture({
-    config,
-    recorderFactory,
-    sessionManager,
-}) {
+export function createReplayCapture({config, recorderFactory, sessionManager}) {
     const logger = logs
         .getLoggerProvider()
         .getLogger(REPLAY_SCOPE_NAME, EDOT_VERSION);
