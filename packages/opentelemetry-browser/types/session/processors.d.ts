@@ -47,8 +47,9 @@ export class SessionLogAttributesProcessor implements LogRecordProcessor {
  * @property {SessionManager} manager
  */
 /**
- * Adds `session.sequence` on log emit when a session is active. Register after
- * {@link SessionLogAttributesProcessor} and before exporting processors.
+ * Adds `session.sequence` on log emit when the record already has
+ * {@link ATTR_SESSION_ID} from {@link SessionLogAttributesProcessor}. Register
+ * after that processor and before exporting processors.
  * @implements {LogRecordProcessor}
  */
 export class SessionLogSequenceProcessor implements LogRecordProcessor {
