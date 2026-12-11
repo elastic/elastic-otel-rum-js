@@ -5,8 +5,8 @@
 
 import {startBrowserSdkWithDeps} from './sdk.js';
 
-/** @typedef {import('./browser-sdk-configuration.js').BrowserSdkConfiguration} BrowserSdkConfiguration */
-/** @typedef {import('./browser-sdk-configuration.js').BrowserSdk} BrowserSdk */
+/** @typedef {import('./sdk.js').BrowserSdkConfiguration} BrowserSdkConfiguration */
+/** @typedef {import('./sdk.js').BrowserSdk} BrowserSdk */
 
 /**
  * @param {BrowserSdkConfiguration} [cfg]

@@ -1,0 +1,33 @@
+/*
+ * Copyright Elasticsearch B.V. and contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import assert from 'node:assert';
+import {test} from 'node:test';
+
+import {createFrustrationFeature} from '../../../lib/frustration/feature.js';
+import {RequestSpanProcessor} from '../../../lib/frustration/processor.js';
+
+test('createFrustrationFeature - disabled when frustration is false', () => {
+    const feature = createFrustrationFeature(false);
+
+    assert.strictEqual(feature.name, 'frustration');
+    assert.deepStrictEqual(feature.components, {});
+    feature.start();
+    feature.shutdown();
+});
+
+test('createFrustrationFeature - enabled registers request span processor', (t) => {
+    const feature = createFrustrationFeature(true);
+    t.after(() => feature.shutdown());
+
+    assert.strictEqual(feature.name, 'frustration');
+    assert.strictEqual(feature.components.traces?.processors?.length, 1);
+    assert.ok(
+        feature.components.traces?.processors?.[0] instanceof
+            RequestSpanProcessor
+    );
+    assert.strictEqual(typeof feature.start, 'function');
+    assert.strictEqual(typeof feature.shutdown, 'function');
+});

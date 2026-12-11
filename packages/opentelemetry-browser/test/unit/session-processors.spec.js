@@ -11,6 +11,9 @@ import {
     SessionLogRecordProcessor,
     SessionSpanProcessor,
 } from '../../lib/session/processors.js';
+import {installUnitTestGlobals} from './session-utils.js';
+
+installUnitTestGlobals();
 
 test('SessionSpanProcessor - should add session attributes', () => {
     const id = generateUUID();

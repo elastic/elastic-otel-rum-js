@@ -119,7 +119,7 @@ Configuration is passed as an object to `startBrowserSdk`. The following options
 | `instrumentations`    | `Record<string, Object>` | **Not recommended.** Advanced per-instrumentation config passed through to upstream OpenTelemetry Browser instrumentations. EDOT Browser logs a warning when this option is set. Refer to [instrumentations details](#otel_browser_instrumentations-details). |
 | `disableInstrumentations` | `string[]`            | Optional list of instrumentation keys to turn off. Values must match the keys in [instrumentations details](#otel_browser_instrumentations-details). Refer to [`disableInstrumentations` details](#otel_browser_disableinstrumentations-details). |
 | `session`             | `{ sampleRate?: number; inactivityTimeout?: number; maxDuration?: number }` | Session tracking and session-level sampling. Refer to [session details](#otel_browser_session-details) for more information. |
-| `pageRoute`           | `((url: URL, inferPageRoute: (url: URL \| string) => string \| undefined) => string \| undefined) \| false` | Function that returns the low-cardinality route of a page, added as `url.template` to spans and log records. Set to `false` to stop inferring routes. Refer to [`pageRoute` details](#otel_browser_page-route-details). Optional. |
+| `pageRoute`           | `{ resolver?: ((url: URL, inferPageRoute: (url: URL \| string) => string \| undefined) => string \| undefined) \| false }` | Low-cardinality route of the current page, added as `url.template` on spans and log records. Defaults to inferred routes from the URL. Refer to [`pageRoute` details](#otel_browser_pageRoute-details) for more information. |
 | `ignoreFetchUrls`     | `(string \| RegExp)[]`   | URLs to exclude from fetch, XMLHttpRequest, and resource timing instrumentation. OTLP export URLs are always ignored. Refer to [`ignoreFetchUrls` details](#otel_browser_ignorefetchurls-details). Optional; defaults to `[]`. |
 | `frustration`         | `boolean \| { ignoreSelectors?: string[] }` | Reports rage, dead, and error clicks. Set to `false` to turn it off. Refer to [`frustration` details](#otel_browser_frustration-details). Optional; defaults to `true`. |
 | `replay`              | `{ enabled?: boolean; sampleRate?: number; errorSampleRate?: number; privacy?: object }` | **Experimental.** Session replay (rrweb DOM capture). Off by default. Requires the [replay bundle](#otel_browser_replay-bundle). Refer to [`replay` details](#otel_browser_replay-details). |
@@ -281,33 +281,45 @@ The session ends in every tab of the application and handlers registered with `o
 
 When web storage is unavailable or after `sdk.shutdown()`, `getSession()` returns `undefined`, and `observe()` and `endSession()` have no effect.
 
-### `pageRoute` details [otel_browser_page-route-details]
+### `pageRoute` details [otel_browser_pageRoute-details]
 
 EDOT Browser adds a `url.template` attribute with the route of the current page (for example `/product/{id}`) to spans and log records. Refer to [Page routes](telemetry.md#page-routes) for details.
 
-By default, EDOT Browser infers the route from the URL with `inferPageRoute`. It replaces ID-like path segments (numbers, UUIDs, hashes, and ULIDs) with `{id}`, drops the query string, and keeps the route of hash-based routers. For example, `/product/123?ref=ad` becomes `/product/{id}` and `/#/cart/42` becomes `/#/cart/{id}`.
+Pass an object with a `resolver` property (the same nesting pattern as `session`).
 
-Inferred routes keep other path segments as they are, so URLs with slugs (for example `/blog/my-first-post`) still produce one route per page. To control the routes, set `pageRoute` to a function that receives the URL of the current page and returns its route, or `undefined` to omit the attribute. EDOT Browser calls it once per URL, including after in-page (SPA) navigations. The function also receives `inferPageRoute` as second argument, so you can fall back to it for URLs you don't handle. The following example doesn't depend on any framework:
+| Option     | Type | Description |
+|------------|------|-------------|
+| `resolver` | `((url: URL, inferPageRoute: (url: URL \| string) => string \| undefined) => string \| undefined) \| false` | Function that returns the route of the current page, or `undefined` to omit the attribute. Defaults to URL inference (ID-like path segments become `{id}`, query string dropped, hash routes kept). Set to `false` to stop inferring routes; only routes from `setPageRoute` are added then. Invalid values log a warning and fall back to the default. A non-object `pageRoute` value logs a warning and uses the defaults. |
+
+By default, EDOT Browser infers the route from the URL. It replaces ID-like path segments (numbers, UUIDs, hashes, and ULIDs) with `{id}`, drops the query string, and keeps the route of hash-based routers (`#/` or `#!/`). Plain in-page anchors (`#section`) are ignored for routing. For example, `/product/123?ref=ad` becomes `/product/{id}` and `/#/cart/42` becomes `/#/cart/{id}`.
+
+Inferred routes keep other path segments as they are, so URLs with slugs (for example `/blog/my-first-post`) still produce one route per page. To control the routes, set `pageRoute.resolver` to a function that receives the URL of the current page and returns its route, or `undefined` to omit the attribute. EDOT Browser calls it once per URL, including after in-page (SPA) navigations. The function also receives `inferPageRoute` as a second argument (the built-in inference logic), so you can fall back to it for URLs you don't handle. The following example doesn't depend on any framework:
 
 ```js
+import { startBrowserSdk } from '@elastic/opentelemetry-browser';
+
 startBrowserSdk({
   serviceName: 'my-web-app',
-  pageRoute: (url, inferPageRoute) =>
-    url.pathname.startsWith('/blog/') ? '/blog/{slug}' : inferPageRoute(url),
+  pageRoute: {
+    resolver: (url, inferPageRoute) =>
+      url.pathname.startsWith('/blog/') ? '/blog/{slug}' : inferPageRoute(url),
+  },
 });
 ```
 
-Set `pageRoute` to `false` to stop inferring routes. Only routes passed to `setPageRoute` are added then.
+Set `pageRoute.resolver` to `false` to stop inferring routes. Only routes passed to `setPageRoute` are added then.
 
-Routers already know the route of the current page. Pass it with the `setPageRoute` method of the object returned by `startBrowserSdk`, after the router updates the URL, for example in an after-navigation hook. The route applies until the page path or hash route changes, and takes precedence over `pageRoute`. Passing `undefined` falls back to `pageRoute`. The following example uses the [`afterEach` hook](https://router.vuejs.org/guide/advanced/navigation-guards.html#Global-After-Hooks) of Vue Router. Other routers have similar hooks:
+Routers already know the route of the current page. Pass it with the `setPageRoute` method of the object returned by `startBrowserSdk`, after the router updates the URL, for example in an after-navigation hook. The route applies until the page path or hash route changes; query-string changes and plain fragment anchors (`#section`) keep a route set with `setPageRoute`. The override takes precedence over `pageRoute.resolver`. Passing `undefined` to `setPageRoute` clears the override and falls back to `pageRoute.resolver`. The following example uses the [`afterEach` hook](https://router.vuejs.org/guide/advanced/navigation-guards.html#Global-After-Hooks) of Vue Router. Other routers have similar hooks:
 
 ```js
+import { startBrowserSdk } from '@elastic/opentelemetry-browser';
+
 const sdk = startBrowserSdk({ serviceName: 'my-web-app' });
 
 router.afterEach((to) => sdk.setPageRoute(to.matched.at(-1)?.path));
 ```
 
-Start EDOT Browser before your router, so `setPageRoute` is available for the first navigation. Routes for the page where EDOT Browser starts come from `pageRoute`, so use a `pageRoute` function if the inferred route of that first page isn't good enough. When EDOT Browser doesn't start, for example because it's disabled, `setPageRoute` does nothing.
+Start EDOT Browser before your router, so `setPageRoute` is available for the first navigation. Routes for the page where EDOT Browser starts come from `pageRoute.resolver`, so use a resolver function if the inferred route of that first page isn't good enough. When EDOT Browser doesn't start, for example because it's disabled, configuration is invalid, or `startBrowserSdk` is called again, `setPageRoute` does nothing. After `sdk.shutdown()`, `setPageRoute` has no effect.
 
 ### `ignoreFetchUrls` details [otel_browser_ignorefetchurls-details]
 
@@ -347,6 +359,8 @@ EDOT Browser reports [frustration signals](telemetry.md#frustration-signals) by 
 Some elements react to repeated clicks by design, such as quantity steppers, carousels, or maps. Add their CSS selectors to `ignoreSelectors` so clicks on them, or inside them, are not reported:
 
 ```js
+import { startBrowserSdk } from '@elastic/opentelemetry-browser';
+
 startBrowserSdk({
   serviceName: 'my-web-app',
   frustration: {

@@ -15,21 +15,22 @@ test('should add session attributes to logs and emit session.start', async ({
     const collector = createCollector(page);
     await page.goto(FIXTURE);
 
-    const logs = await collector.getLogs();
-    const sessionId = logs[0].attributes['session.id'];
-    const tabId = logs[0].attributes['browser.tab.id'];
+    const [start, ...logs] = await collector.getLogs();
 
+    expect(start.eventName).toEqual('session.start');
+    expect(start.attributes['session.previous_id']).toBeUndefined();
+
+    const sessionId = start.attributes['session.id'];
+    const tabId = start.attributes['browser.tab.id'];
     expect(sessionId).toMatch(/^[0-9a-f-]{36}$/);
     expect(tabId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(logs[0].attributes['session.id']).toStrictEqual(sessionId);
+    expect(logs[0].attributes['browser.tab.id']).toStrictEqual(tabId);
     for (const log of logs) {
         expect(log.attributes['session.id']).toStrictEqual(sessionId);
         expect(log.attributes['browser.tab.id']).toStrictEqual(tabId);
         expect(log.resource.attributes['session.id']).toBeUndefined();
     }
-
-    const starts = logs.filter((l) => l.eventName === 'session.start');
-    expect(starts.length).toStrictEqual(1);
-    expect(starts[0].attributes['session.previous_id']).toBeUndefined();
 });
 
 test('should keep session and tab ids across reloads and share session between tabs', async ({
@@ -38,7 +39,8 @@ test('should keep session and tab ids across reloads and share session between t
 }) => {
     const collector = createCollector(page);
     await page.goto(FIXTURE);
-    const [first] = await collector.getLogs();
+
+    const [, first] = await collector.getLogs();
 
     collector.clear();
     await page.reload();

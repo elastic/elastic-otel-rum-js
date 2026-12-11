@@ -7,7 +7,9 @@ import assert from 'node:assert';
 import {test} from 'node:test';
 
 import {generateUUID} from '../../lib/session/id.js';
-import {UUID_V4} from './session-utils.js';
+import {installUnitTestGlobals, UUID_V4} from './session-utils.js';
+
+installUnitTestGlobals();
 
 test('generateUUID - returns RFC 4122 v4 UUIDs', () => {
     const ids = new Set();
