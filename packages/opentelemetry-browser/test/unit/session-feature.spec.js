@@ -11,6 +11,7 @@ import {logs} from '@opentelemetry/api';
 import {
     ATTR_BROWSER_TAB_ID,
     ATTR_SESSION_ID,
+    ATTR_SESSION_SEQUENCE,
     EVENT_SESSION_START,
 } from '../../lib/semconv.js';
 import {createSessionFeature} from '../../lib/session/feature.js';
@@ -120,6 +121,7 @@ test('createSessionFeature - session.start log includes session and tab id after
     const tabId = startLog.attributes[ATTR_BROWSER_TAB_ID];
     assert.match(sessionId, /^[0-9a-f-]{36}$/);
     assert.match(tabId, /^[0-9a-f-]{36}$/);
+    assert.strictEqual(startLog.attributes[ATTR_SESSION_SEQUENCE], 1);
     assert.strictEqual(feature.api.getSession()?.id, sessionId);
 });
 
