@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {ATTR_SESSION_SEQUENCE} from '../semconv.js';
+import {ATTR_SESSION_ID, ATTR_SESSION_SEQUENCE} from '../semconv.js';
 import {sessionToAttributes} from './state.js';
 
 /** @typedef {import('./manager.js').SessionManager} SessionManager */
@@ -77,8 +77,9 @@ export class SessionLogAttributesProcessor {
  */
 
 /**
- * Adds `session.sequence` on log emit when a session is active. Register after
- * {@link SessionLogAttributesProcessor} and before exporting processors.
+ * Adds `session.sequence` on log emit when the record already has
+ * {@link ATTR_SESSION_ID} from {@link SessionLogAttributesProcessor}. Register
+ * after that processor and before exporting processors.
  * @implements {LogRecordProcessor}
  */
 export class SessionLogSequenceProcessor {
@@ -90,13 +91,13 @@ export class SessionLogSequenceProcessor {
      * @param {import('@opentelemetry/sdk-logs').ReadWriteLogRecord} logRecord
      */
     onEmit(logRecord) {
-        const session = this._manager.getSession();
-        const sequenceAttributes = sessionSequenceAttributes(
-            this._manager,
-            session
-        );
-        if (Object.keys(sequenceAttributes).length > 0) {
-            logRecord.setAttributes(sequenceAttributes);
+        const sessionId = logRecord.attributes?.[ATTR_SESSION_ID];
+        if (typeof sessionId !== 'string') {
+            return;
+        }
+        const sequence = this._manager.nextSequence(sessionId);
+        if (sequence !== undefined) {
+            logRecord.setAttribute(ATTR_SESSION_SEQUENCE, sequence);
         }
     }
     forceFlush() {
@@ -117,29 +118,18 @@ function sessionLogAttributes(manager, session) {
 }
 
 /**
+ * Session attributes for traces including `session.sequence`.
  * @param {SessionManager} manager
  * @param {import('./state.js').SessionState | undefined} session
  * @returns {import('@opentelemetry/api').Attributes}
  */
-function sessionSequenceAttributes(manager, session) {
-    if (!session) {
-        return {};
-    }
-    const sequence = manager.nextSequence(session.id);
-    if (sequence === undefined) {
-        return {};
-    }
-    return {[ATTR_SESSION_SEQUENCE]: sequence};
-}
-
-/**
- * Session attributes for traces including `session.sequence`.
- * @param {SessionManager} manager
- * @param {import('./state.js').SessionState | undefined} session
- */
 function telemetrySessionAttributes(manager, session) {
-    return {
-        ...sessionLogAttributes(manager, session),
-        ...sessionSequenceAttributes(manager, session),
-    };
+    const attributes = sessionLogAttributes(manager, session);
+    if (session) {
+        const sequence = manager.nextSequence(session.id);
+        if (sequence !== undefined) {
+            attributes[ATTR_SESSION_SEQUENCE] = sequence;
+        }
+    }
+    return attributes;
 }

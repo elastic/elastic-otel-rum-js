@@ -7,6 +7,7 @@ import assert from 'node:assert';
 import {mock, test} from 'node:test';
 
 import {generateUUID} from '../../lib/session/id.js';
+import {ATTR_SESSION_ID, ATTR_SESSION_SEQUENCE} from '../../lib/semconv.js';
 import {
     SessionLogAttributesProcessor,
     SessionLogSequenceProcessor,
@@ -97,17 +98,18 @@ test('SessionLogAttributesProcessor - should add session attributes without sequ
 
 test('SessionLogSequenceProcessor - should add session.sequence', () => {
     const id = 'session-replay';
-    const session = {id, sampled: true, samplingRate: 1};
     const managerMock = {
-        getSession: mock.fn(() => session),
-        getTabId: mock.fn(() => 'tab-replay'),
         nextSequence: mock.fn(() => 7),
     };
     const processor = new SessionLogSequenceProcessor({
         // @ts-expect-error -- using a mock
         manager: managerMock,
     });
-    const logRecordMock = {setAttributes: mock.fn(() => undefined)};
+    const logRecordMock = {
+        attributes: {[ATTR_SESSION_ID]: id},
+        setAttribute: mock.fn(() => undefined),
+        setAttributes: mock.fn(() => undefined),
+    };
 
     // @ts-expect-error -- minimal log record
     processor.onEmit(logRecordMock, {});
@@ -115,29 +117,59 @@ test('SessionLogSequenceProcessor - should add session.sequence', () => {
     assert.deepStrictEqual(managerMock.nextSequence.mock.calls[0].arguments, [
         id,
     ]);
-    assert.deepStrictEqual(
-        logRecordMock.setAttributes.mock.calls[0].arguments,
-        [{'session.sequence': 7}]
-    );
+    assert.deepStrictEqual(logRecordMock.setAttribute.mock.calls[0].arguments, [
+        ATTR_SESSION_SEQUENCE,
+        7,
+    ]);
+    assert.strictEqual(logRecordMock.setAttributes.mock.callCount(), 0);
 
     mock.reset();
 });
 
-test('SessionLogSequenceProcessor - should skip nextSequence without a session', () => {
+test('SessionLogSequenceProcessor - should not set sequence when nextSequence returns undefined', () => {
+    const id = 'session-rotated';
     const managerMock = {
-        getSession: mock.fn(() => undefined),
-        getTabId: mock.fn(() => 'tab'),
+        nextSequence: mock.fn(() => undefined),
+    };
+    const processor = new SessionLogSequenceProcessor({
+        // @ts-expect-error -- using a mock
+        manager: managerMock,
+    });
+    const logRecordMock = {
+        attributes: {[ATTR_SESSION_ID]: id},
+        setAttribute: mock.fn(() => undefined),
+        setAttributes: mock.fn(() => undefined),
+    };
+
+    // @ts-expect-error -- minimal log record
+    processor.onEmit(logRecordMock, {});
+    assert.strictEqual(managerMock.nextSequence.mock.callCount(), 1);
+    assert.deepStrictEqual(managerMock.nextSequence.mock.calls[0].arguments, [
+        id,
+    ]);
+    assert.strictEqual(logRecordMock.setAttribute.mock.callCount(), 0);
+    assert.strictEqual(logRecordMock.setAttributes.mock.callCount(), 0);
+
+    mock.reset();
+});
+
+test('SessionLogSequenceProcessor - should skip when session.id is missing on the log record', () => {
+    const managerMock = {
         nextSequence: mock.fn(() => 1),
     };
     const processor = new SessionLogSequenceProcessor({
         // @ts-expect-error -- using a mock
         manager: managerMock,
     });
-    const logRecordMock = {setAttributes: mock.fn(() => undefined)};
+    const logRecordMock = {
+        setAttribute: mock.fn(() => undefined),
+        setAttributes: mock.fn(() => undefined),
+    };
 
     // @ts-expect-error -- minimal log record
     processor.onEmit(logRecordMock, {});
     assert.strictEqual(managerMock.nextSequence.mock.callCount(), 0);
+    assert.strictEqual(logRecordMock.setAttribute.mock.callCount(), 0);
     assert.strictEqual(logRecordMock.setAttributes.mock.callCount(), 0);
 
     mock.reset();
