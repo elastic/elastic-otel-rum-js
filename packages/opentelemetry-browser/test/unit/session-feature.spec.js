@@ -88,7 +88,7 @@ test('createSessionFeature - exposes session trace and log components', (t) => {
     assert.ok(feature.components.traces?.sampler);
     assert.strictEqual(feature.components.traces?.processors?.length, 1);
     assert.ok(feature.components.logs?.sampler);
-    assert.strictEqual(feature.components.logs?.processors?.length, 1);
+    assert.strictEqual(feature.components.logs?.processors?.length, 2);
     assert.strictEqual(feature.api.getSession(), undefined);
 
     feature.start();

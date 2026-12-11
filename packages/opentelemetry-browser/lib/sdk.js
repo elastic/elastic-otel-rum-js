@@ -28,7 +28,7 @@ import {NOOP_USER_API} from './user-identity/feature.js';
 import {createReplayCapture} from './replay/capture.js';
 import {resolveReplayConfig} from './replay/config.js';
 import {createSessionManager} from './session/manager.js';
-import {SessionLogRecordProcessor} from './session/processors.js';
+import {SessionLogAttributesProcessor} from './session/processors.js';
 import {isValidArray, resolveExportUrls} from './utils.js';
 import {OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
 import {createSdkFeatures} from './sdk/features.js';
@@ -263,9 +263,8 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
             resourceAttributes,
             setGlobals: false,
             processors: [
-                new SessionLogRecordProcessor({
+                new SessionLogAttributesProcessor({
                     manager: sessionManager,
-                    incrementSessionSequence: false,
                 }),
             ],
             exportConfig: {

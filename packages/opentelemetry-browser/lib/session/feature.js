@@ -17,7 +17,11 @@ import {
     ATTR_SESSION_PREVIOUS_ID,
     EVENT_SESSION_START,
 } from '../semconv.js';
-import {SessionLogRecordProcessor, SessionSpanProcessor} from './processors.js';
+import {
+    SessionLogAttributesProcessor,
+    SessionLogSequenceProcessor,
+    SessionSpanProcessor,
+} from './processors.js';
 import {NOOP_SESSION_API} from './api.js';
 import {createSessionApi} from './api.js';
 import {shouldExportSessionTelemetry} from './telemetry.js';
@@ -77,13 +81,19 @@ export function createSessionFeature(config, runtime = {}) {
                 return shouldExportSessionTelemetry(manager);
             },
         };
-        const logProcessor = new SessionLogRecordProcessor({
+        const logAttributesProcessor = new SessionLogAttributesProcessor({
+            manager,
+        });
+        const logSequenceProcessor = new SessionLogSequenceProcessor({
             manager,
         });
 
         components = {
             traces: {sampler: spanSampler, processors: [spanProcessor]},
-            logs: {sampler: logSampler, processors: [logProcessor]},
+            logs: {
+                sampler: logSampler,
+                processors: [logAttributesProcessor, logSequenceProcessor],
+            },
         };
     }
 
