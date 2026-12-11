@@ -118,29 +118,18 @@ function sessionLogAttributes(manager, session) {
 }
 
 /**
+ * Session attributes for traces including `session.sequence`.
  * @param {SessionManager} manager
  * @param {import('./state.js').SessionState | undefined} session
  * @returns {import('@opentelemetry/api').Attributes}
  */
-function sessionSequenceAttributes(manager, session) {
-    if (!session) {
-        return {};
-    }
-    const sequence = manager.nextSequence(session.id);
-    if (sequence === undefined) {
-        return {};
-    }
-    return {[ATTR_SESSION_SEQUENCE]: sequence};
-}
-
-/**
- * Session attributes for traces including `session.sequence`.
- * @param {SessionManager} manager
- * @param {import('./state.js').SessionState | undefined} session
- */
 function telemetrySessionAttributes(manager, session) {
-    return {
-        ...sessionLogAttributes(manager, session),
-        ...sessionSequenceAttributes(manager, session),
-    };
+    const attributes = sessionLogAttributes(manager, session);
+    if (session) {
+        const sequence = manager.nextSequence(session.id);
+        if (sequence !== undefined) {
+            attributes[ATTR_SESSION_SEQUENCE] = sequence;
+        }
+    }
+    return attributes;
 }
