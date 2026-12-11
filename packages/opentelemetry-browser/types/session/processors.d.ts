@@ -1,5 +1,6 @@
 /** @typedef {import('./manager.js').SessionManager} SessionManager */
 /** @typedef {import('@opentelemetry/sdk-trace').SpanProcessor} SpanProcessor */
+/** @typedef {import('@opentelemetry/sdk-logs').LogRecordProcessor} LogRecordProcessor */
 /**
  * @typedef {Object} SessionSpanProcessorOptions
  * @property {SessionManager} manager
@@ -20,22 +21,41 @@ export class SessionSpanProcessor implements SpanProcessor {
     forceFlush(): Promise<void>;
     shutdown(): Promise<void>;
 }
-/** @typedef {import('@opentelemetry/sdk-logs').LogRecordProcessor} LogRecordProcessor */
 /**
- * @typedef {Object} SessionLogRecordProcessorOptions
+ * @typedef {Object} SessionLogAttributesProcessorOptions
  * @property {SessionManager} manager
- * @property {boolean} [incrementSessionSequence] defaults to `true`; set `false` for high-volume log pipelines such as replay
  */
 /**
- * Adds session attributes on log emit. Must be registered before exporting
- * processors since records become read-only after all `onEmit` calls.
+ * Adds session attributes (without `session.sequence`) on log emit. Must be
+ * registered before exporting processors since records become read-only after
+ * all `onEmit` calls.
  * @implements {LogRecordProcessor}
  */
-export class SessionLogRecordProcessor implements LogRecordProcessor {
-    /** @param {SessionLogRecordProcessorOptions} options */
-    constructor(options: SessionLogRecordProcessorOptions);
+export class SessionLogAttributesProcessor implements LogRecordProcessor {
+    /** @param {SessionLogAttributesProcessorOptions} options */
+    constructor(options: SessionLogAttributesProcessorOptions);
     _manager: import("./manager.js").SessionManager;
-    _incrementSessionSequence: boolean;
+    /**
+     * @param {import('@opentelemetry/sdk-logs').ReadWriteLogRecord} logRecord
+     */
+    onEmit(logRecord: import("@opentelemetry/sdk-logs").ReadWriteLogRecord): void;
+    forceFlush(): Promise<void>;
+    shutdown(): Promise<void>;
+}
+/**
+ * @typedef {Object} SessionLogSequenceProcessorOptions
+ * @property {SessionManager} manager
+ */
+/**
+ * Adds `session.sequence` on log emit when the record already has
+ * {@link ATTR_SESSION_ID} from {@link SessionLogAttributesProcessor}. Register
+ * after that processor and before exporting processors.
+ * @implements {LogRecordProcessor}
+ */
+export class SessionLogSequenceProcessor implements LogRecordProcessor {
+    /** @param {SessionLogSequenceProcessorOptions} options */
+    constructor(options: SessionLogSequenceProcessorOptions);
+    _manager: import("./manager.js").SessionManager;
     /**
      * @param {import('@opentelemetry/sdk-logs').ReadWriteLogRecord} logRecord
      */
@@ -45,14 +65,13 @@ export class SessionLogRecordProcessor implements LogRecordProcessor {
 }
 export type SessionManager = import("./manager.js").SessionManager;
 export type SpanProcessor = import("@opentelemetry/sdk-trace").SpanProcessor;
+export type LogRecordProcessor = import("@opentelemetry/sdk-logs").LogRecordProcessor;
 export type SessionSpanProcessorOptions = {
     manager: SessionManager;
 };
-export type LogRecordProcessor = import("@opentelemetry/sdk-logs").LogRecordProcessor;
-export type SessionLogRecordProcessorOptions = {
+export type SessionLogAttributesProcessorOptions = {
     manager: SessionManager;
-    /**
-     * defaults to `true`; set `false` for high-volume log pipelines such as replay
-     */
-    incrementSessionSequence?: boolean | undefined;
+};
+export type SessionLogSequenceProcessorOptions = {
+    manager: SessionManager;
 };

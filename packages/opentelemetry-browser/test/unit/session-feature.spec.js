@@ -11,6 +11,7 @@ import {logs} from '@opentelemetry/api';
 import {
     ATTR_BROWSER_TAB_ID,
     ATTR_SESSION_ID,
+    ATTR_SESSION_SEQUENCE,
     EVENT_SESSION_START,
 } from '../../lib/semconv.js';
 import {createSessionFeature} from '../../lib/session/feature.js';
@@ -26,15 +27,22 @@ function clearWebStorage() {
 
 /**
  * @param {import('@opentelemetry/api').LogRecord} record
+ * @returns {import('@opentelemetry/sdk-logs').ReadWriteLogRecord}
  */
 function createWritableLogRecord(record) {
     /** @type {import('@opentelemetry/api').Attributes} */
     const attributes = {...(record.attributes ?? {})};
+    // @ts-expect-error - mocks
     return {
         eventName: record.eventName,
         attributes,
         setAttributes(attrs) {
             Object.assign(attributes, attrs);
+            return this;
+        },
+        setAttribute(key, value) {
+            attributes[key] = value;
+            return this;
         },
     };
 }
@@ -88,7 +96,7 @@ test('createSessionFeature - exposes session trace and log components', (t) => {
     assert.ok(feature.components.traces?.sampler);
     assert.strictEqual(feature.components.traces?.processors?.length, 1);
     assert.ok(feature.components.logs?.sampler);
-    assert.strictEqual(feature.components.logs?.processors?.length, 1);
+    assert.strictEqual(feature.components.logs?.processors?.length, 2);
     assert.strictEqual(feature.api.getSession(), undefined);
 
     feature.start();
@@ -113,6 +121,7 @@ test('createSessionFeature - session.start log includes session and tab id after
     const tabId = startLog.attributes[ATTR_BROWSER_TAB_ID];
     assert.match(sessionId, /^[0-9a-f-]{36}$/);
     assert.match(tabId, /^[0-9a-f-]{36}$/);
+    assert.strictEqual(startLog.attributes[ATTR_SESSION_SEQUENCE], 1);
     assert.strictEqual(feature.api.getSession()?.id, sessionId);
 });
 
