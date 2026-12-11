@@ -3,9 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {diag} from '@opentelemetry/api';
+import {diag, logs} from '@opentelemetry/api';
 
-import {patchLoggerProviderForSessionSampling} from '../session/logger-provider.js';
 import {REPLAY_SCOPE_NAME} from '../semconv.js';
 import {generateUUID} from '../session/id.js';
 import {EDOT_VERSION} from '../version.js';
@@ -29,12 +28,6 @@ import {resolveRrwebRecordOptions} from './privacy.js';
 
 /**
  * @typedef {(recordOptions: RrwebRecordOptions) => ReplayRecorder} ReplayRecorderFactory
- */
-
-/**
- * @typedef {Object} ReplayLogsSdk
- * @property {{ getLogger: Function }} loggerProvider
- * @property {() => Promise<void>} shutdown
  */
 
 /**
@@ -81,21 +74,16 @@ function emitReplayRecord(logger, record) {
  * @param {NormalizedReplayConfig} options.config
  * @param {ReplayRecorderFactory} options.recorderFactory
  * @param {SessionManager} options.sessionManager
- * @param {ReplayLogsSdk} options.replayLogsSdk
  * @returns {ReplayCapture}
  */
 export function createReplayCapture({
     config,
     recorderFactory,
     sessionManager,
-    replayLogsSdk,
 }) {
-    const replayLoggerProvider = replayLogsSdk.loggerProvider;
-    patchLoggerProviderForSessionSampling(replayLoggerProvider, sessionManager);
-    const logger = replayLoggerProvider.getLogger(
-        REPLAY_SCOPE_NAME,
-        EDOT_VERSION
-    );
+    const logger = logs
+        .getLoggerProvider()
+        .getLogger(REPLAY_SCOPE_NAME, EDOT_VERSION);
 
     /** @type {ReplayRecorder | undefined} */
     let recorder;
@@ -103,7 +91,6 @@ export function createReplayCapture({
     let segmentId;
     let sequence = 0;
     let startEmitted = false;
-    let replayLogsShutDown = false;
 
     /** @param {ReplayRrwebEvent} event */
     const onRrwebEvent = (event) => {
@@ -182,10 +169,6 @@ export function createReplayCapture({
             }
             recorder = undefined;
             segmentId = undefined;
-            if (replayLogsSdk && !replayLogsShutDown) {
-                replayLogsShutDown = true;
-                return replayLogsSdk.shutdown();
-            }
             return Promise.resolve();
         },
     };
