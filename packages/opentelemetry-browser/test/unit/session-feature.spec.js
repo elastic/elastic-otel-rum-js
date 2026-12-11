@@ -26,15 +26,22 @@ function clearWebStorage() {
 
 /**
  * @param {import('@opentelemetry/api').LogRecord} record
+ * @returns {import('@opentelemetry/sdk-logs').ReadWriteLogRecord}
  */
 function createWritableLogRecord(record) {
     /** @type {import('@opentelemetry/api').Attributes} */
     const attributes = {...(record.attributes ?? {})};
+    // @ts-expect-error - mocks
     return {
         eventName: record.eventName,
         attributes,
         setAttributes(attrs) {
             Object.assign(attributes, attrs);
+            return this;
+        },
+        setAttribute(key, value) {
+            attributes[key] = value;
+            return this;
         },
     };
 }
