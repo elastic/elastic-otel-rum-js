@@ -28,18 +28,27 @@ export function appendPath(url, path) {
 }
 
 /**
+ * Retuns URL object if the value is valud and has http/https protocol
  * @param {unknown} value
  * @param {string} name option name used in the error message
  * @returns {URL}
  */
 function parseUrl(value, name) {
+    /** @type {URL} */
+    let url;
     try {
-        return new URL(/** @type {string} */ (value) || '');
+        url = new URL(/** @type {string} */ (value) || '');
     } catch (_err) {
         throw new Error(
             `The value "${value}" for "${name}" configuration is not an URL.`
         );
     }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+        throw new Error(
+            `The value "${value}" for "${name}" must have http or https protocol.`
+        );
+    }
+    return url;
 }
 
 /**
