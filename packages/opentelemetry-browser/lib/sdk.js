@@ -225,9 +225,6 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
         }
     }
 
-    // traces/logs SDKs register a diag so we should disable the current one
-    diag.disable();
-
     const exportHeaders = config.exportConfig.headers;
     const tracesSdk = startTracesSdk({
         logLevel,
