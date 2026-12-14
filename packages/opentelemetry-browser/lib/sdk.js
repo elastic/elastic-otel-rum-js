@@ -293,6 +293,7 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
             config: replayConfig,
             recorderFactory: deps.recorderFactory,
             sessionManager,
+            loggerProvider: logsSdk.loggerProvider,
         });
     }
 

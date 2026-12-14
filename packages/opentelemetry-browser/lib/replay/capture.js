@@ -74,12 +74,16 @@ function emitReplayRecord(logger, record) {
  * @param {NormalizedReplayConfig} options.config
  * @param {ReplayRecorderFactory} options.recorderFactory
  * @param {SessionManager} options.sessionManager
+ * @param {import('@opentelemetry/api').LoggerProvider} options.loggerProvider
  * @returns {ReplayCapture}
  */
-export function createReplayCapture({config, recorderFactory, sessionManager}) {
-    const logger = logs
-        .getLoggerProvider()
-        .getLogger(REPLAY_SCOPE_NAME, EDOT_VERSION);
+export function createReplayCapture({
+    config,
+    recorderFactory,
+    sessionManager,
+    loggerProvider,
+}) {
+    const logger = loggerProvider.getLogger(REPLAY_SCOPE_NAME, EDOT_VERSION);
 
     /** @type {ReplayRecorder | undefined} */
     let recorder;
