@@ -5,7 +5,7 @@
  * @param {SessionManager} options.sessionManager
  * @returns {ReplayCapture}
  */
-export function createReplayCapture({ config, recorderFactory, sessionManager, }: {
+export function createReplayCapture({ config, recorderFactory, sessionManager }: {
     config: NormalizedReplayConfig;
     recorderFactory: ReplayRecorderFactory;
     sessionManager: SessionManager;
