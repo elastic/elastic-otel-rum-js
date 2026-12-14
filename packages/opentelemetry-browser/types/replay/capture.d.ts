@@ -3,12 +3,14 @@
  * @param {NormalizedReplayConfig} options.config
  * @param {ReplayRecorderFactory} options.recorderFactory
  * @param {SessionManager} options.sessionManager
+ * @param {import('@opentelemetry/api').LoggerProvider} options.loggerProvider
  * @returns {ReplayCapture}
  */
-export function createReplayCapture({ config, recorderFactory, sessionManager }: {
+export function createReplayCapture({ config, recorderFactory, sessionManager, loggerProvider, }: {
     config: NormalizedReplayConfig;
     recorderFactory: ReplayRecorderFactory;
     sessionManager: SessionManager;
+    loggerProvider: import("@opentelemetry/api").LoggerProvider;
 }): ReplayCapture;
 export type ReplayRrwebEvent = import("./emit.js").ReplayRrwebEvent;
 export type ReplayBuiltLogRecord = import("./emit.js").ReplayBuiltLogRecord;
