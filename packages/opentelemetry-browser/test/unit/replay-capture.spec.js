@@ -6,8 +6,6 @@
 import assert from 'node:assert';
 import {test} from 'node:test';
 
-import {logs} from '@opentelemetry/api';
-
 import {createReplayCapture} from '../../lib/replay/capture.js';
 import {
     defaultReplayPrivacy,
@@ -24,33 +22,10 @@ import {
     EVENT_REPLAY_START,
     REPLAY_SCOPE_NAME,
 } from '../../lib/semconv.js';
+import {EDOT_VERSION} from '../../lib/version.js';
 import {UUID_V4, ensureSessionStorageWindow} from './session-utils.js';
 
 ensureSessionStorageWindow();
-
-/** @type {() => void} */
-let restoreReplayLoggerGetters = () => undefined;
-
-test.afterEach(() => {
-    restoreReplayLoggerGetters();
-});
-
-/**
- * @param {ReplayCaptureTestLogger} logger
- */
-function bindTestReplayLogger(logger) {
-    const provider = logs.getLoggerProvider();
-    const getLogger = provider.getLogger.bind(provider);
-    provider.getLogger = function (name, version, options) {
-        if (name === REPLAY_SCOPE_NAME) {
-            return /** @type {any} */ (logger);
-        }
-        return getLogger(name, version, options);
-    };
-    restoreReplayLoggerGetters = () => {
-        provider.getLogger = getLogger;
-    };
-}
 
 /** @typedef {import('../../lib/replay/emit.js').ReplayRrwebEvent} ReplayRrwebEvent */
 /** @typedef {import('@opentelemetry/api').LogRecord} EmitLogRecord */
@@ -102,6 +77,23 @@ function mockLogger(options = {}) {
          */
         emit(record) {
             emits.push(record);
+        },
+    };
+}
+
+/**
+ * @param {ReplayCaptureTestLogger} logger
+ * @returns {import('@opentelemetry/api').LoggerProvider}
+ */
+function mockLoggerProvider(logger) {
+    return {
+        getLogger(name, version) {
+            if (name === REPLAY_SCOPE_NAME && version === EDOT_VERSION) {
+                return /** @type {any} */ (logger);
+            }
+            throw new Error(
+                `unexpected getLogger(${String(name)}, ${String(version)})`
+            );
         },
     };
 }
@@ -161,13 +153,13 @@ function requireAttributes(record) {
  * @param {ReturnType<typeof mockSessionManager>} [input.sessionManager]
  */
 function startCapture(input) {
-    bindTestReplayLogger(input.logger);
     const sessionManager =
         input.sessionManager ?? mockSessionManager({sampled: true});
     return createReplayCapture({
         config: input.config,
         recorderFactory: input.recorderFactory,
         sessionManager: /** @type {any} */ (sessionManager),
+        loggerProvider: mockLoggerProvider(input.logger),
     });
 }
 
@@ -288,7 +280,6 @@ test('createReplayCapture emits start then events with monotonic sequence', () =
 test('createReplayCapture defers start until the logger is enabled', () => {
     let sampled = true;
     const logger = mockLogger({enabled: () => sampled});
-    bindTestReplayLogger(logger);
     const recorder = mockRecorderFactory();
     const config = normalizeReplayConfig({enabled: true});
     const capture = createReplayCapture({
@@ -298,6 +289,7 @@ test('createReplayCapture defers start until the logger is enabled', () => {
             getSession: () => ({id: 's', sampled, samplingRate: 1}),
             exportsWithoutSession: () => false,
         }),
+        loggerProvider: mockLoggerProvider(logger),
     });
     capture.start();
     sampled = false;
@@ -317,7 +309,6 @@ test('createReplayCapture defers start until the logger is enabled', () => {
 test('createReplayCapture does not emit after session becomes unsampled', () => {
     let sampled = true;
     const logger = mockLogger({enabled: () => sampled});
-    bindTestReplayLogger(logger);
     const recorder = mockRecorderFactory();
     const config = normalizeReplayConfig({enabled: true});
     const capture = createReplayCapture({
@@ -327,6 +318,7 @@ test('createReplayCapture does not emit after session becomes unsampled', () => 
             getSession: () => ({id: 's', sampled, samplingRate: 1}),
             exportsWithoutSession: () => false,
         }),
+        loggerProvider: mockLoggerProvider(logger),
     });
     capture.start();
     recorder.emitEvent({type: 2, timestamp: 500});
