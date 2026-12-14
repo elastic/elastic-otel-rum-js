@@ -14,14 +14,15 @@ test('should export document load spans', async ({page}) => {
     const traceparent = content.match(
         /<meta\s+name="traceparent"\s+content="([^"]+)"/
     )?.[1];
-    const traceId = traceparent?.split('-')[1];
+    const [, traceId, parentSpanId] = traceparent?.split('-') ?? [];
 
     const spans = await collector.getSpans();
     expect(spans.length).toEqual(1);
 
     const span = spans[0];
-    // The instrumentation doe not get the traceId from the meta tag (the former instr did)
-    expect(span.traceId).not.toEqual(traceId);
+    // Since browser-instrumentation 0.13.0 the span joins the server trace from the meta tag
+    expect(span.traceId).toEqual(traceId);
+    expect(span.parentSpanId).toEqual(parentSpanId);
     expect(span.scope.name).toEqual(
         '@opentelemetry/browser-instrumentation/document-load'
     );
