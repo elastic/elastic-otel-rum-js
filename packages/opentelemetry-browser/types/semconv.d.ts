@@ -81,6 +81,22 @@ export const EVENT_SESSION_START: "session.start";
  */
 export const ATTR_BROWSER_TAB_ID: "browser.tab.id";
 /**
+ * Absolute URL describing a network resource according to [RFC3986](https://www.rfc-editor.org/rfc/rfc3986)
+ *
+ * @example https://www.foo.bar/search?q=OpenTelemetry#SemConv
+ */
+export const ATTR_URL_FULL: "url.full";
+/**
+ * The low-cardinality template of an [absolute path reference](https://www.rfc-editor.org/rfc/rfc3986#section-4.2).
+ *
+ * @example /users/{id}
+ * @example /users/:id
+ * @example /users?id={id}
+ *
+ * @experimental This attribute is experimental and is subject to breaking changes in minor releases of `@opentelemetry/semantic-conventions`.
+ */
+export const ATTR_URL_TEMPLATE: "url.template";
+/**
  * Unique identifier of the user.
  *
  * @example a9a7f8b0-1c2d-4e3f-8a9b-0c1d2e3f4a5b
@@ -128,3 +144,12 @@ export const ATTR_ELASTIC_USER_ATTRIBUTES_PREFIX: "elastic.user.attributes.";
  * @experimental This attribute is experimental and is subject to breaking changes in minor releases of `@opentelemetry/semantic-conventions`.
  */
 export const ATTR_SESSION_SAMPLING_RATE: "session.sampling_rate";
+/**
+ * Monotonic counter of the spans and log records of a session, starting at 1.
+ * Shared by all tabs of the session and reset when the session rotates.
+ *
+ * @example 42
+ *
+ * @note Not defined in semantic conventions. Elastic extension.
+ */
+export const ATTR_SESSION_SEQUENCE: "session.sequence";

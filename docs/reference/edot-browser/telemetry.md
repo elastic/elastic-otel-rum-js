@@ -116,6 +116,7 @@ EDOT Browser groups telemetry from the same user into sessions. For **sampled** 
 - `session.id`: a random UUID shared by all tabs and windows of the application. It survives page reloads.
 - `session.previous_id`: the `session.id` of the session that ended right before the current one, when it started less than 24 hours ago.
 - `session.sampling_rate`: the configured `session.sampleRate` for this session. Use it in backends to weight or correct metrics when sampling is below 100%.
+- `session.sequence`: a counter that grows with every span and log record of the session, starting at 1. Use it to order signals that share a timestamp or arrive out of order, and to spot gaps. It is shared by all tabs of the session and starts over when the session rotates. This attribute is an Elastic extension and is not part of the OpenTelemetry semantic conventions.
 - `browser.tab.id`: a random UUID for the current tab or window. It survives page reloads within the same tab. This attribute is not part of the OpenTelemetry semantic conventions yet.
 
 A `session.start` log record is emitted when a new **sampled** session starts. It is not emitted for sampled-out sessions.
@@ -133,8 +134,26 @@ Session attributes are not added to metrics. If you configure metrics separately
 - Only user activity extends the session (by default `pointerdown`, `keydown`, `scroll`, and `wheel`, plus a tab becoming visible). Telemetry produced while the user is idle, such as background requests, does not.
 - After a session expires or is ended by the application, telemetry carries `browser.tab.id` but no `session.id` until the next user interaction starts a new session. The same happens when `localStorage` is cleared, and the new session has no `session.previous_id`.
 - Loading a page counts as activity. A page that reloads itself with no user present, such as a wall dashboard, keeps its session until the maximum duration.
+- `session.sequence` is kept in `localStorage`, which cannot be updated atomically. Two tabs emitting at the same instant can report the same value, so treat the counter as an ordering aid, not as a unique key.
 - If the device clock moves back by more than 5 minutes, the stored session is treated as expired.
 - Sampled-out sessions do not export traces or logs. Metrics emitted through the OpenTelemetry API in application code are not gated by session sampling.
+
+## Page routes [page-routes]
+
+Full URLs are a poor way to group pages: `/product/123` and `/product/456?ref=ad` are the same page for your users. EDOT Browser adds the route of the current page to spans and log records as the `url.template` attribute (for example `/product/{id}`), so you can aggregate telemetry such as Core Web Vitals, errors, or navigations per page.
+
+By default, the route is inferred from the URL by replacing ID-like path segments with `{id}` and dropping the query string. Hash-based client routers (`#/` or `#!/`) are included in the inferred route; plain fragment anchors are not. Use the `pageRoute` configuration or the `setPageRoute` method of the SDK to provide the routes your application knows. Refer to [`pageRoute` details](configuration.md#otel_browser_pageRoute-details).
+
+Page routes are not added to metrics to avoid high-cardinality attributes.
+
+### Known limitations of page routes [page-routes-limitations]
+
+- The route is the one of the page displayed when the span starts or the log record is emitted. Telemetry reported after an in-page navigation, such as Core Web Vitals, gets the route of the new page.
+- Inferred routes only replace numbers, UUIDs, hashes, and ULIDs. Other dynamic segments such as slugs are kept, and segments such as years are replaced with `{id}`.
+- Spans that already have a `url.template` attribute keep their value. Client spans, such as `fetch` and `XMLHttpRequest` requests, don't get the page route, since on them `url.template` is the template of the request URL. Resource timing log records (`browser.resource_timing`) don't get it either, since they also describe a request.
+- A route passed to `setPageRoute` before the router updates the URL is discarded when the path or hash route changes. Query-string updates and plain in-page anchors keep an override until the path changes.
+- `setPageRoute` is only available on the SDK returned when EDOT Browser starts successfully. The route of the page where it starts comes from `pageRoute.resolver` (or inference when `resolver` is omitted). If `startBrowserSdk` is called more than once, later calls return a no-op SDK and `setPageRoute` on that object has no effect, the same as `setUser` and the session API.
+- After `sdk.shutdown()`, `setPageRoute` has no effect.
 
 ## User identity [user-identity]
 
@@ -173,8 +192,38 @@ User attributes are not added to metrics to avoid high-cardinality attributes. T
 `email` and `name` are personal data. EDOT Browser only sends what you pass to `setUser`, so pass only the fields you are allowed to collect.
 :::
 
+## Custom actions [custom-actions]
+
+Product analytics needs events that only your application knows about, such as a search, an add-to-cart, or a checkout step. Call `addAction` on the object returned by `startBrowserSdk` to record them. Each call is exported as a log record whose `event.name` is the action name with an `action.` prefix (for example `action.product.search`), so it never clashes with the events EDOT Browser emits:
+
+```js
+const sdk = startBrowserSdk({ /* ... */ });
+
+// A search, and the result the user picked
+sdk.addAction('product.search', {
+  'search.query': query,
+  'search.result_count': results.length,
+});
+sdk.addAction('product.search.result_click', {
+  'search.query': query,
+  'search.result_position': 3,
+  'product.id': 'p-42',
+});
+```
+
+The log record has the attributes you pass, plus the usual session, user, and page route attributes (`session.id`, `user.*`, `url.template`) and the current page URL as `url.full`. Name actions and attributes in the OpenTelemetry style, lowercase and dot-separated, so they are easy to query.
+
+Limits protect the page and the export payload. Anything outside them is ignored, and a warning lists the attribute names but never their values:
+
+- The action name must be a string of 1 to 128 characters without control characters (such as newlines). Otherwise the call is ignored.
+- Values must be strings, finite numbers, or booleans, or arrays of one of those types. String values are truncated to 1024 characters and arrays to their first 20 items. Nested objects are not supported.
+- Only the first 20 attributes are kept.
+- Attribute names starting with `session.`, `user.`, `url.`, `elastic.`, or `event.` (in any letter case) are reserved and ignored.
+
+Actions are only exported for sampled sessions, like other telemetry. Don't pass personal data, such as the text a user typed in a form, unless you're allowed to collect it.
+
 ## Next steps [next-steps]
 
 - Refer to [Set up EDOT Browser](setup.md), [Install the agent](install-agent.md), and [Proxy and CORS](proxy-cors.md) for installation and export configuration.
 - Refer to [What to expect in {{kib}}](setup.md#what-to-expect-in-kibana) for how traces appear in the Observability app.
-- Refer to [Supported technologies](supported-technologies.md) for included instrumentations and [Configure EDOT Browser](configuration.md) for instrumentations, session sampling, and related options.
+- Refer to [Supported technologies](supported-technologies.md) for included instrumentations and [Configure EDOT Browser](configuration.md) for instrumentations, session sampling, page routes, and related options.
