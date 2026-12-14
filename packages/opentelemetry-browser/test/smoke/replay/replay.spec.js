@@ -4,7 +4,7 @@
  */
 
 import {test, expect} from '@playwright/test';
-import {createCollector} from './test-utils';
+import {createCollector} from '../test-utils';
 
 const FIXTURE = '/fixtures/use-replay.html';
 const REPLAY_SCOPE = '@elastic/opentelemetry-browser/replay';
@@ -20,12 +20,13 @@ async function open(page, config = {}, bundle = 'core') {
     const collector = createCollector(page);
     const query = encodeURIComponent(JSON.stringify(config));
     await page.goto(`${FIXTURE}?config=${query}&bundle=${bundle}&sync=true`);
+    // @ts-expect-error - set by the injected snippet
     await page.waitForFunction(() => globalThis.edotBrowser);
     return collector;
 }
 
 /**
- * @param {import('./test-utils').CollectedLog[]} logs
+ * @param {import('../test-utils').CollectedLog[]} logs
  */
 function replayLogs(logs) {
     return logs.filter((l) => l.scope?.name === REPLAY_SCOPE);
