@@ -4,9 +4,14 @@
  */
 
 import assert from 'node:assert';
-import {test} from 'node:test';
+import {mock, test} from 'node:test';
+
+import {logs} from '@opentelemetry/api';
 
 import {createReplayCapture} from '../../lib/replay/capture.js';
+import {patchLoggerEmit} from '../../lib/sdk/logger-patch.js';
+import {createSdkLogSampler} from '../../lib/sdk/sampler.js';
+import {shouldExportSessionTelemetry} from '../../lib/session/telemetry.js';
 import {
     defaultReplayPrivacy,
     normalizeReplayConfig,
@@ -326,6 +331,78 @@ test('createReplayCapture does not emit after session becomes unsampled', () => 
     sampled = false;
     recorder.emitEvent({type: 3, timestamp: 600});
     assert.strictEqual(logger.emits.length, 2);
+});
+
+test('createReplayCapture drops replay after endSession when session sampling is patched on EDOT logger provider', (t) => {
+    const foreignEmit = mock.fn(() => undefined);
+    const edotEmit = mock.fn(() => undefined);
+    /** @type {{ id: string, sampled: boolean } | undefined} */
+    let session = {id: 'session-1', sampled: true};
+    const sessionManager = {
+        getSession: () => session,
+        exportsWithoutSession: () => false,
+    };
+    const sessionLogSampler = {
+        // @ts-expect-error - session manager mock
+        shouldSample: () => shouldExportSessionTelemetry(sessionManager),
+    };
+
+    /** Provider already on the page; patching only this one must not affect replay. */
+    const foreignProvider = {
+        getLogger() {
+            return {emit: foreignEmit, enabled: () => true};
+        },
+    };
+    const restoreForeignPatch = patchLoggerEmit(
+        foreignProvider,
+        createSdkLogSampler([sessionLogSampler])
+    );
+
+    const edotProvider = {
+        getLogger(name, version) {
+            assert.strictEqual(name, REPLAY_SCOPE_NAME);
+            assert.strictEqual(version, EDOT_VERSION);
+            return {emit: edotEmit, enabled: () => true};
+        },
+    };
+    const restoreEdotPatch = patchLoggerEmit(
+        edotProvider,
+        createSdkLogSampler([sessionLogSampler])
+    );
+
+    t.after(() => {
+        restoreForeignPatch();
+        restoreEdotPatch();
+        mock.reset();
+    });
+
+    assert.notStrictEqual(
+        foreignProvider,
+        logs.getLoggerProvider(),
+        'global logger provider is a stand-in for a pre-existing foreign provider'
+    );
+
+    const recorder = mockRecorderFactory();
+    const config = normalizeReplayConfig({enabled: true});
+    const capture = createReplayCapture({
+        config,
+        recorderFactory: recorder.factory,
+        sessionManager: /** @type {any} */ (sessionManager),
+        loggerProvider: /** @type {any} */ (edotProvider),
+    });
+    capture.start();
+    recorder.emitEvent({
+        type: 4,
+        timestamp: 1_000,
+        data: {href: 'https://example.test/'},
+    });
+    assert.strictEqual(edotEmit.mock.callCount(), 2);
+    assert.strictEqual(foreignEmit.mock.callCount(), 0);
+
+    session = undefined;
+    recorder.emitEvent({type: 3, timestamp: 1_100, data: {source: 1}});
+    assert.strictEqual(edotEmit.mock.callCount(), 2);
+    assert.strictEqual(foreignEmit.mock.callCount(), 0);
 });
 
 test('createReplayCapture stop tears down recorder', async () => {
