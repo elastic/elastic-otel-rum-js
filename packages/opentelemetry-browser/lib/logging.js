@@ -16,8 +16,19 @@ const logLevelMap = {
     NONE: DiagLogLevel.NONE,
 };
 
+// As a hack for occasional unergonomic diag logging from upstream OTel JS, we
+// sometimes filter out specific log messages. This should be used sparingly,
+// and each case should ideally have an upstream issue to remove it or downgrade
+// the log level.
+const FILTER_OUT_DIAG_WARN_MESSAGES = [
+    // EDOT do not pass URLs to the upstream SDKs on purpose so it controls the exporters
+    // - logs: https://github.com/open-telemetry/opentelemetry-browser/blob/59eaaa43a383b41522cef4d5fa7caf481c2b11d6/packages/sdk/src/logs/startLogsSdk.ts#L48
+    'Export configuration URL is missing. Configured processors should handle LogRecord exports.',
+    // - traces: https://github.com/open-telemetry/opentelemetry-browser/blob/59eaaa43a383b41522cef4d5fa7caf481c2b11d6/packages/sdk/src/traces/startTracesSdk.ts#L53
+    'Export configuration URL is missing. Configured processors should handle Span exports.',
+];
+
 /**
- * TODO: luggite like?
  * @param {Object} config
  * @param {string} config.logLevel
  * @returns {import('@opentelemetry/api').DiagLogger}
@@ -34,7 +45,7 @@ export function createLogger(config) {
         _logLevel = logLevelMap.INFO;
     }
 
-    return {
+    const logFns = {
         error: makeLogFunction(logLevelMap.ERROR, console.error.bind(console)),
         warn: makeLogFunction(logLevelMap.WARN, console.error.bind(console)),
         info: makeLogFunction(logLevelMap.INFO, console.log.bind(console)),
@@ -43,6 +54,19 @@ export function createLogger(config) {
             logLevelMap.VERBOSE,
             console.trace.bind(console)
         ),
+    };
+
+    return {
+        error: logFns.error,
+        warn: (msg, ...args) => {
+            if (FILTER_OUT_DIAG_WARN_MESSAGES.includes(msg)) {
+                return;
+            }
+            logFns.warn(msg, ...args);
+        },
+        info: logFns.info,
+        debug: logFns.debug,
+        verbose: logFns.verbose,
     };
 }
 
