@@ -23,13 +23,20 @@
  */
 
 /**
+ * Dependencies passed when the browser SDK starts a feature (after logs/traces SDKs).
+ * @typedef {Object} SdkFeatureStartDeps
+ * @property {import('@opentelemetry/api').LoggerProvider} loggerProvider
+ * EDOT logs provider after {@link import('./logger-patch.js').patchLoggerEmit}
+ */
+
+/**
  * Pluggable browser SDK feature (session, future metrics, etc.).
  * @template {FeatureApi} ApiType
  * @typedef {Object} SdkFeature
  * @property {string} name stable feature identifier (e.g. `"session"`)
  * @property {ApiType} api public API to be exposed in the returned SDK
  * @property {SdkComponents} components trace/log samplers and processors wired into the SDK
- * @property {() => void} start
+ * @property {(deps: SdkFeatureStartDeps) => void} start
  * runs feature lifecycle after components are registered in the SDK
  * @property {() => void} shutdown
  */

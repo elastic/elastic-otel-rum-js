@@ -33,7 +33,7 @@ export function createUserIdentityFeature() {
         name: 'user-identity',
         api: createUserApi(() => userManager),
         components,
-        start() {},
+        start(_deps) {},
         shutdown() {
             userManager?.clearUser();
             userManager = undefined;

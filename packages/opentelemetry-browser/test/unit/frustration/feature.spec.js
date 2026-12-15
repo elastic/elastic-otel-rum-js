@@ -8,13 +8,14 @@ import {test} from 'node:test';
 
 import {createFrustrationFeature} from '../../../lib/frustration/feature.js';
 import {RequestSpanProcessor} from '../../../lib/frustration/processor.js';
+import {mockFeatureStartDeps} from '../sdk-feature-test-utils.js';
 
 test('createFrustrationFeature - disabled when frustration is false', () => {
     const feature = createFrustrationFeature(false);
 
     assert.strictEqual(feature.name, 'frustration');
     assert.deepStrictEqual(feature.components, {});
-    feature.start();
+    feature.start(mockFeatureStartDeps());
     feature.shutdown();
 });
 

@@ -288,7 +288,7 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
     );
 
     for (const feature of features.features) {
-        feature.start();
+        feature.start({loggerProvider});
     }
 
     /** @type {import('./replay/capture.js').ReplayCapture | undefined} */

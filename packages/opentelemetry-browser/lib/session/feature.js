@@ -101,7 +101,7 @@ export function createSessionFeature(config, runtime = {}) {
         name: 'session',
         api: createSessionApi(() => sessionManager),
         components,
-        start: function () {
+        start: function (_deps) {
             if (!sessionManager) {
                 return;
             }

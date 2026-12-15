@@ -40,7 +40,7 @@ export function createPageRouteFeature(config) {
         name: 'page-route',
         api: createPageRouteApi(() => pageRouteManager),
         components,
-        start() {},
+        start(_deps) {},
         shutdown() {
             pageRouteManager?.setResolver(undefined);
             pageRouteManager?.setRoute(undefined);

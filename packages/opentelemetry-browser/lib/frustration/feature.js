@@ -27,7 +27,7 @@ export function createFrustrationFeature(config) {
             name: 'frustration',
             api: {},
             components: {},
-            start() {},
+            start(_deps) {},
             shutdown() {},
         };
     }
@@ -46,7 +46,7 @@ export function createFrustrationFeature(config) {
         components: {
             traces: {processors: [requestProcessor]},
         },
-        start() {
+        start(_deps) {
             frustration = startFrustrationDetection(
                 logs.getLogger(EDOT_SCOPE_NAME, EDOT_VERSION),
                 frustrationConfig

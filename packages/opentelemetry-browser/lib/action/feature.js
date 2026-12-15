@@ -25,7 +25,7 @@ export function createActionFeature() {
         name: 'action',
         api: createActionApi(() => resolveLogger()),
         components: {},
-        start() {},
+        start(_deps) {},
         shutdown() {
             resolveLogger = () => undefined;
         },
