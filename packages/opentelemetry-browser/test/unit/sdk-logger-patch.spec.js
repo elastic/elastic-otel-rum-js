@@ -18,6 +18,7 @@ test('patchLoggerEmit - restores getLogger on teardown', (t) => {
     const provider = logs.getLoggerProvider();
     const originalGetLogger = provider.getLogger;
     const restore = patchLoggerEmit(
+        provider,
         createSdkLogSampler([{shouldSample: () => true}])
     );
     t.after(() => restore());
@@ -38,6 +39,7 @@ test('patchLoggerEmit - does not forward emit when the sampler rejects', (t) => 
     };
 
     const restore = patchLoggerEmit(
+        provider,
         createSdkLogSampler([{shouldSample: () => false}])
     );
     t.after(() => {
@@ -64,6 +66,7 @@ test('patchLoggerEmit - forwards emit when the sampler accepts', (t) => {
     };
 
     const restore = patchLoggerEmit(
+        provider,
         createSdkLogSampler([{shouldSample: () => true}])
     );
     t.after(() => {
@@ -90,6 +93,7 @@ test('patchLoggerEmit - does not call emit when enabled is checked first', (t) =
     };
 
     const restore = patchLoggerEmit(
+        provider,
         createSdkLogSampler([{shouldSample: () => false}])
     );
     t.after(() => {

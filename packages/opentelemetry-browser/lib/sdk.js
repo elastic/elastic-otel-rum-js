@@ -279,8 +279,13 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
         return NOOP_SDK;
     }
 
+    const tracerProvider = tracesSdk.tracerProvider;
+    const loggerProvider = logsSdk.loggerProvider;
     const sdkLogSampler = createSdkLogSampler(logSamplers);
-    const restoreLoggerProvider = patchLoggerEmit(sdkLogSampler);
+    const restoreLoggerProvider = patchLoggerEmit(
+        loggerProvider,
+        sdkLogSampler
+    );
 
     for (const feature of features.features) {
         feature.start();
@@ -378,7 +383,8 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
 
     for (const entry of instrEntries) {
         const {name, instr} = entry;
-        instr.enable();
+        // Ensure intrumentations get the providers we configured
+        instr.enable({loggerProvider, tracerProvider});
         if (disableInstrumentations.has(name)) {
             instr.disable();
         }
