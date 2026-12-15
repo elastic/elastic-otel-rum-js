@@ -9,14 +9,14 @@ import {mock, test} from 'node:test';
 import {logs} from '@opentelemetry/api';
 
 import {createReplayCapture} from '../../lib/replay/capture.js';
-import {patchLoggerEmit} from '../../lib/sdk/logger-patch.js';
-import {createSdkLogSampler} from '../../lib/sdk/sampler.js';
-import {shouldExportSessionTelemetry} from '../../lib/session/telemetry.js';
 import {
     defaultReplayPrivacy,
     normalizeReplayConfig,
 } from '../../lib/replay/config.js';
 import {resolveRrwebRecordOptions} from '../../lib/replay/privacy.js';
+import {patchLoggerEmit} from '../../lib/sdk/logger-patch.js';
+import {createSdkLogSampler} from '../../lib/sdk/sampler.js';
+import {shouldExportSessionTelemetry} from '../../lib/session/telemetry.js';
 import {
     ATTR_REPLAY_EVENT_TYPE,
     ATTR_REPLAY_FORMAT,
@@ -152,19 +152,23 @@ function requireAttributes(record) {
 
 /**
  * @param {Object} input
- * @param {ReplayCaptureTestLogger} input.logger
  * @param {import('../../lib/replay/types.js').NormalizedReplayConfig} input.config
  * @param {MockReplayer['factory']} input.recorderFactory
+ * @param {ReplayCaptureTestLogger} [input.logger]
+ * @param {import('@opentelemetry/api').LoggerProvider} [input.loggerProvider]
  * @param {ReturnType<typeof mockSessionManager>} [input.sessionManager]
  */
 function startCapture(input) {
     const sessionManager =
         input.sessionManager ?? mockSessionManager({sampled: true});
+    const loggerProvider =
+        input.loggerProvider ??
+        mockLoggerProvider(input.logger ?? mockLogger());
     return createReplayCapture({
         config: input.config,
         recorderFactory: input.recorderFactory,
         sessionManager: /** @type {any} */ (sessionManager),
-        loggerProvider: mockLoggerProvider(input.logger),
+        loggerProvider,
     });
 }
 
@@ -287,14 +291,14 @@ test('createReplayCapture defers start until the logger is enabled', () => {
     const logger = mockLogger({enabled: () => sampled});
     const recorder = mockRecorderFactory();
     const config = normalizeReplayConfig({enabled: true});
-    const capture = createReplayCapture({
+    const capture = startCapture({
+        logger,
         config,
         recorderFactory: recorder.factory,
         sessionManager: /** @type {any} */ ({
             getSession: () => ({id: 's', sampled, samplingRate: 1}),
             exportsWithoutSession: () => false,
         }),
-        loggerProvider: mockLoggerProvider(logger),
     });
     capture.start();
     sampled = false;
@@ -316,14 +320,14 @@ test('createReplayCapture does not emit after session becomes unsampled', () => 
     const logger = mockLogger({enabled: () => sampled});
     const recorder = mockRecorderFactory();
     const config = normalizeReplayConfig({enabled: true});
-    const capture = createReplayCapture({
+    const capture = startCapture({
+        logger,
         config,
         recorderFactory: recorder.factory,
         sessionManager: /** @type {any} */ ({
             getSession: () => ({id: 's', sampled, samplingRate: 1}),
             exportsWithoutSession: () => false,
         }),
-        loggerProvider: mockLoggerProvider(logger),
     });
     capture.start();
     recorder.emitEvent({type: 2, timestamp: 500});
@@ -384,7 +388,7 @@ test('createReplayCapture drops replay after endSession when session sampling is
 
     const recorder = mockRecorderFactory();
     const config = normalizeReplayConfig({enabled: true});
-    const capture = createReplayCapture({
+    const capture = startCapture({
         config,
         recorderFactory: recorder.factory,
         sessionManager: /** @type {any} */ (sessionManager),

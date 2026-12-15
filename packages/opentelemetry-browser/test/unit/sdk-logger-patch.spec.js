@@ -13,9 +13,21 @@ import {logs} from '@opentelemetry/api';
 import {patchLoggerEmit} from '../../lib/sdk/logger-patch.js';
 import {createSdkLogSampler} from '../../lib/sdk/sampler.js';
 
+/**
+ * @param {import('node:test').Mock<() => undefined>} innerEmit
+ * @returns {import('@opentelemetry/api').LoggerProvider}
+ */
+function mockLoggerProvider(innerEmit) {
+    return {
+        getLogger() {
+            return {emit: innerEmit, enabled: () => true};
+        },
+    };
+}
+
 // @ts-ignore
 test('patchLoggerEmit - restores getLogger on teardown', (t) => {
-    const provider = logs.getLoggerProvider();
+    const provider = mockLoggerProvider(mock.fn(() => undefined));
     const originalGetLogger = provider.getLogger;
     const restore = patchLoggerEmit(
         provider,
@@ -30,13 +42,8 @@ test('patchLoggerEmit - restores getLogger on teardown', (t) => {
 
 // @ts-ignore
 test('patchLoggerEmit - does not forward emit when the sampler rejects', (t) => {
-    const provider = logs.getLoggerProvider();
     const innerEmit = mock.fn(() => undefined);
-    const underlyingGetLogger = provider.getLogger;
-    // @ts-ignore
-    provider.getLogger = function () {
-        return {emit: innerEmit, enabled: () => true};
-    };
+    const provider = mockLoggerProvider(innerEmit);
 
     const restore = patchLoggerEmit(
         provider,
@@ -44,26 +51,20 @@ test('patchLoggerEmit - does not forward emit when the sampler rejects', (t) => 
     );
     t.after(() => {
         restore();
-        provider.getLogger = underlyingGetLogger;
+        mock.reset();
     });
 
-    const logger = logs.getLogger('test-scope');
+    const logger = provider.getLogger('test-scope');
     assert.strictEqual(logger.enabled({eventName: 'blocked'}), false);
     logger.emit({eventName: 'blocked'});
 
     assert.strictEqual(innerEmit.mock.callCount(), 0);
-    mock.reset();
 });
 
 // @ts-ignore
 test('patchLoggerEmit - forwards emit when the sampler accepts', (t) => {
-    const provider = logs.getLoggerProvider();
     const innerEmit = mock.fn(() => undefined);
-    const underlyingGetLogger = provider.getLogger;
-    // @ts-ignore
-    provider.getLogger = function () {
-        return {emit: innerEmit, enabled: () => true};
-    };
+    const provider = mockLoggerProvider(innerEmit);
 
     const restore = patchLoggerEmit(
         provider,
@@ -71,26 +72,20 @@ test('patchLoggerEmit - forwards emit when the sampler accepts', (t) => {
     );
     t.after(() => {
         restore();
-        provider.getLogger = underlyingGetLogger;
+        mock.reset();
     });
 
-    const logger = logs.getLogger('test-scope');
+    const logger = provider.getLogger('test-scope');
     logger.emit({eventName: 'allowed'});
 
     assert.strictEqual(logger.enabled({eventName: 'allowed'}), true);
     assert.strictEqual(innerEmit.mock.callCount(), 1);
-    mock.reset();
 });
 
 // @ts-ignore
 test('patchLoggerEmit - does not call emit when enabled is checked first', (t) => {
-    const provider = logs.getLoggerProvider();
     const innerEmit = mock.fn(() => undefined);
-    const underlyingGetLogger = provider.getLogger;
-    // @ts-ignore
-    provider.getLogger = function () {
-        return {emit: innerEmit, enabled: () => true};
-    };
+    const provider = mockLoggerProvider(innerEmit);
 
     const restore = patchLoggerEmit(
         provider,
@@ -98,14 +93,43 @@ test('patchLoggerEmit - does not call emit when enabled is checked first', (t) =
     );
     t.after(() => {
         restore();
-        provider.getLogger = underlyingGetLogger;
+        mock.reset();
     });
 
-    const logger = logs.getLogger('test-scope');
+    const logger = provider.getLogger('test-scope');
     if (logger.enabled({eventName: 'blocked'})) {
         logger.emit({eventName: 'blocked'});
     }
 
     assert.strictEqual(innerEmit.mock.callCount(), 0);
-    mock.reset();
+});
+
+// @ts-ignore
+test('patchLoggerEmit - patches the given provider when it is not the global one', (t) => {
+    const globalEmit = mock.fn(() => undefined);
+    const edotEmit = mock.fn(() => undefined);
+    const globalProvider = mockLoggerProvider(globalEmit);
+    const edotProvider = mockLoggerProvider(edotEmit);
+
+    assert.notStrictEqual(edotProvider, logs.getLoggerProvider());
+
+    const restoreGlobal = patchLoggerEmit(
+        globalProvider,
+        createSdkLogSampler([{shouldSample: () => false}])
+    );
+    const restoreEdot = patchLoggerEmit(
+        edotProvider,
+        createSdkLogSampler([{shouldSample: () => true}])
+    );
+    t.after(() => {
+        restoreGlobal();
+        restoreEdot();
+        mock.reset();
+    });
+
+    edotProvider.getLogger('edot').emit({eventName: 'allowed'});
+    globalProvider.getLogger('foreign').emit({eventName: 'blocked'});
+
+    assert.strictEqual(edotEmit.mock.callCount(), 1);
+    assert.strictEqual(globalEmit.mock.callCount(), 0);
 });
