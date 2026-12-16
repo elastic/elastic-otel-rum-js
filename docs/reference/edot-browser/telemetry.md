@@ -119,7 +119,7 @@ EDOT Browser groups telemetry from the same user into sessions. For **sampled** 
 - `session.sequence`: a counter that grows with every span and log record of the session, starting at 1. Use it to order signals that share a timestamp or arrive out of order, and to spot gaps. It is shared by all tabs of the session and starts over when the session rotates. This attribute is an Elastic extension and is not part of the OpenTelemetry semantic conventions.
 - `browser.tab.id`: a random UUID for the current tab or window. It survives page reloads within the same tab. This attribute is not part of the OpenTelemetry semantic conventions yet.
 
-A `session.start` log record is emitted when a new **sampled** session starts. It is not emitted for sampled-out sessions.
+A `session.start` log record is emitted when a new **sampled** session starts. It is not emitted for sampled-out sessions. The record has the current page URL as `url.full`. A session can start on a page that is already loaded, for example when a user interacts with a single-page app after the inactivity timeout, and then no navigation record marks where the session began.
 
 The sampling decision is fixed for the lifetime of a session until it rotates (inactivity timeout, maximum duration, or invalid stored session data). Refer to [session details](configuration.md#otel_browser_session-details) to change timeouts and the sample rate.
 
