@@ -16,8 +16,11 @@ import {
 } from '../../lib/semconv.js';
 import {createSessionFeature} from '../../lib/session/feature.js';
 import {createSdkLogRecordProcessor} from '../../lib/sdk/processors.js';
+import {EDOT_VERSION} from '../../lib/version.js';
 import {mockFeatureStartDeps} from './sdk-feature-test-utils.js';
 import {installUnitTestGlobals, MemoryStorage} from './session-utils.js';
+
+const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
 
 installUnitTestGlobals();
 
@@ -102,6 +105,26 @@ test('createSessionFeature - exposes session trace and log components', (t) => {
 
     feature.start(mockFeatureStartDeps());
     assert.ok(feature.api.getSession()?.id);
+});
+
+test('createSessionFeature - session.start uses logger from start deps', (t) => {
+    clearWebStorage();
+    let getLoggerCalls = 0;
+    const loggerProvider = {
+        getLogger(name, version) {
+            getLoggerCalls += 1;
+            assert.strictEqual(name, EDOT_SCOPE_NAME);
+            assert.strictEqual(version, EDOT_VERSION);
+            return {
+                emit() {},
+                enabled: () => true,
+            };
+        },
+    };
+    const feature = createSessionFeature({sampleRate: 1});
+    t.after(() => feature.shutdown());
+    feature.start({loggerProvider});
+    assert.strictEqual(getLoggerCalls, 1);
 });
 
 test('createSessionFeature - session.start log includes session and tab id after processors run', (t) => {

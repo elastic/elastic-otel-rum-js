@@ -5,8 +5,6 @@
 
 /** @typedef {import('./api.js').ActionApi} ActionApi */
 
-import {logs} from '@opentelemetry/api';
-
 import {EDOT_VERSION} from '../version.js';
 import {NOOP_ACTION_API, createActionApi} from './api.js';
 
@@ -18,16 +16,21 @@ const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
  * @returns {import('../sdk/feature.js').SdkFeature<ActionApi>}
  */
 export function createActionFeature() {
-    /** @type {() => import('@opentelemetry/api').Logger | undefined} */
-    let resolveLogger = () => logs.getLogger(EDOT_SCOPE_NAME, EDOT_VERSION);
+    /** @type {import('@opentelemetry/api').Logger | undefined} */
+    let resolvedLogger;
 
     return {
         name: 'action',
-        api: createActionApi(() => resolveLogger()),
+        api: createActionApi(() => resolvedLogger),
         components: {},
-        start(_deps) {},
+        start(deps) {
+            resolvedLogger = deps.loggerProvider.getLogger(
+                EDOT_SCOPE_NAME,
+                EDOT_VERSION
+            );
+        },
         shutdown() {
-            resolveLogger = () => undefined;
+            resolvedLogger = undefined;
         },
     };
 }

@@ -32,3 +32,17 @@ test('createFrustrationFeature - enabled registers request span processor', (t) 
     assert.strictEqual(typeof feature.start, 'function');
     assert.strictEqual(typeof feature.shutdown, 'function');
 });
+
+test('createFrustrationFeature - start uses logger from start deps', (t) => {
+    let getLoggerCalls = 0;
+    const loggerProvider = {
+        getLogger() {
+            getLoggerCalls += 1;
+            return {emit() {}, enabled: () => true};
+        },
+    };
+    const feature = createFrustrationFeature(true);
+    t.after(() => feature.shutdown());
+    feature.start({loggerProvider});
+    assert.strictEqual(getLoggerCalls, 1);
+});

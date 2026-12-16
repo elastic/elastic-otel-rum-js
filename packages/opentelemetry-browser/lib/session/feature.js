@@ -7,8 +7,6 @@
 /** @typedef {import('./api.js').SessionApi} SessionApi */
 /** @typedef {import('../sdk/feature.js').SdkComponents} SdkComponents */
 
-import {logs} from '@opentelemetry/api';
-
 import {EDOT_VERSION} from '../version.js';
 import {resolveActivityEvents, trackUserActivity} from './activity.js';
 import {createSessionManager, SessionManager} from './manager.js';
@@ -47,12 +45,18 @@ export function createSessionFeature(config, runtime = {}) {
 
     /** @type {SdkComponents} */
     let components = {};
+    /** @type {import('@opentelemetry/api').Logger | undefined} */
+    let resolvedLogger;
 
     if (sessionManager) {
         const manager = sessionManager;
         manager.addObserver({
             onSessionStarted(session) {
-                if (!session.sampled || !manager.isCreatedHere(session.id)) {
+                if (
+                    !resolvedLogger ||
+                    !session.sampled ||
+                    !manager.isCreatedHere(session.id)
+                ) {
                     return;
                 }
                 /** @type {import('@opentelemetry/api').Attributes} */
@@ -60,7 +64,7 @@ export function createSessionFeature(config, runtime = {}) {
                 if (session.previousId) {
                     attributes[ATTR_SESSION_PREVIOUS_ID] = session.previousId;
                 }
-                logs.getLogger(EDOT_SCOPE_NAME, EDOT_VERSION).emit({
+                resolvedLogger.emit({
                     eventName: EVENT_SESSION_START,
                     attributes,
                 });
@@ -101,10 +105,14 @@ export function createSessionFeature(config, runtime = {}) {
         name: 'session',
         api: createSessionApi(() => sessionManager),
         components,
-        start: function (_deps) {
+        start: function (deps) {
             if (!sessionManager) {
                 return;
             }
+            resolvedLogger = deps.loggerProvider.getLogger(
+                EDOT_SCOPE_NAME,
+                EDOT_VERSION
+            );
             sessionManager.start();
             stopActivityTracking = trackUserActivity(
                 sessionManager,
