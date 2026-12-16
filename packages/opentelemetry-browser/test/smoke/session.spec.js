@@ -19,6 +19,7 @@ test('should add session attributes to logs and emit session.start', async ({
 
     expect(start.eventName).toEqual('session.start');
     expect(start.attributes['session.previous_id']).toBeUndefined();
+    expect(start.attributes['url.full']).toStrictEqual(page.url());
 
     const sessionId = start.attributes['session.id'];
     const tabId = start.attributes['browser.tab.id'];
@@ -549,6 +550,8 @@ test('should end the session from the API until the next user interaction', asyn
     expect(starts[0].attributes['session.previous_id']).toStrictEqual(
         initialId
     );
+    // The page was not reloaded, so the start tells where the session began
+    expect(starts[0].attributes['url.full']).toStrictEqual(page.url());
     expect(clicks[0].attributes['session.id']).toStrictEqual(
         starts[0].attributes['session.id']
     );

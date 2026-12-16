@@ -15,6 +15,7 @@ import {createSessionManager, SessionManager} from './manager.js';
 import {
     ATTR_SESSION_ID,
     ATTR_SESSION_PREVIOUS_ID,
+    ATTR_URL_FULL,
     EVENT_SESSION_START,
 } from '../semconv.js';
 import {SessionLogRecordProcessor, SessionSpanProcessor} from './processors.js';
@@ -52,6 +53,13 @@ export function createSessionFeature(config) {
                 const attributes = {[ATTR_SESSION_ID]: session.id};
                 if (session.previousId) {
                     attributes[ATTR_SESSION_PREVIOUS_ID] = session.previousId;
+                }
+                // A session can start on a page that is already loaded (after
+                // an inactivity timeout or `endSession()` in a single page
+                // app), with no navigation event to tell where it began.
+                const href = globalThis.location?.href;
+                if (href) {
+                    attributes[ATTR_URL_FULL] = href;
                 }
                 logs.getLogger(EDOT_SCOPE_NAME, EDOT_VERSION).emit({
                     eventName: EVENT_SESSION_START,
