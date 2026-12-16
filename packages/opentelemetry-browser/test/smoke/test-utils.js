@@ -40,6 +40,121 @@
  */
 
 /**
+ * Registers fake logger and tracer providers on the global OpenTelemetry API
+ * registry before the page (and EDOT) load. Telemetry routed through these
+ * sinks is stored on `globalThis.__preexistingLoggerRecords` and
+ * `globalThis.__preexistingSpans`.
+ * @param {import('@playwright/test').Page} page
+ */
+export async function installPreexistingOtelProviders(page) {
+    await page.addInitScript(() => {
+        // @ts-ignore
+        globalThis.__preexistingLoggerRecords = [];
+        // @ts-ignore
+        globalThis.__preexistingSpans = [];
+        const loggerProvider = {
+            getLogger() {
+                return {
+                    enabled() {
+                        return true;
+                    },
+                    // @ts-ignore
+                    emit(record) {
+                        // @ts-ignore
+                        globalThis.__preexistingLoggerRecords.push(record);
+                    },
+                };
+            },
+        };
+        const tracerProvider = {
+            getTracer() {
+                const span = {
+                    spanContext() {
+                        return {
+                            traceId: '0'.repeat(32),
+                            spanId: '0'.repeat(16),
+                            traceFlags: 0,
+                        };
+                    },
+                    setAttribute() {
+                        return span;
+                    },
+                    setAttributes() {
+                        return span;
+                    },
+                    addEvent() {
+                        return span;
+                    },
+                    setStatus() {
+                        return span;
+                    },
+                    updateName() {
+                        return span;
+                    },
+                    end() {},
+                    isRecording() {
+                        return false;
+                    },
+                    recordException() {},
+                };
+                return {
+                    // @ts-ignore
+                    startSpan(name) {
+                        // @ts-ignore
+                        globalThis.__preexistingSpans.push({
+                            name,
+                            kind: 'startSpan',
+                        });
+                        return span;
+                    },
+                    // @ts-ignore
+                    startActiveSpan(name, options, fn) {
+                        // @ts-ignore
+                        globalThis.__preexistingSpans.push({
+                            name,
+                            kind: 'startActiveSpan',
+                        });
+                        if (typeof options === 'function') {
+                            return options(span);
+                        }
+                        return fn(span);
+                    },
+                };
+            },
+        };
+        const apiKey = Symbol.for('opentelemetry.js.api.1');
+        // @ts-ignore
+        globalThis[apiKey] = globalThis[apiKey] || {};
+        // @ts-ignore
+        globalThis[apiKey].logs = loggerProvider;
+        // @ts-ignore
+        globalThis[apiKey].trace = tracerProvider;
+    });
+}
+
+/**
+ * @param {import('@playwright/test').Page} page
+ * @returns {Promise<any[]>}
+ */
+export async function getPreexistingLoggerRecords(page) {
+    return page.evaluate(
+        // @ts-ignore
+        () => /** @type {any[]} */ (globalThis.__preexistingLoggerRecords ?? [])
+    );
+}
+
+/**
+ * @param {import('@playwright/test').Page} page
+ * @returns {Promise<any[]>}
+ */
+export async function getPreexistingSpans(page) {
+    return page.evaluate(
+        // @ts-ignore
+        () => /** @type {any[]} */ (globalThis.__preexistingSpans ?? [])
+    );
+}
+
+/**
  * @param {import('@playwright/test').Page} page
  * @returns {Collector}
  */
@@ -157,6 +272,7 @@ export function createCollector(page) {
             return spans;
         },
         async getMetrics(options = {flush: true}) {
+            // @ts-ignore
             const rawMetrics = await waitForData('metrics', options.flush);
             // TODO: normalization
             /** @type {any[]} */
