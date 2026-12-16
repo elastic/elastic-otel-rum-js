@@ -15,6 +15,8 @@ export class RequestSpanProcessor {
         requestStarted: (span: object) => void;
         requestEnded: (span: object) => void;
     });
+    /** @type {string} */
+    name: string;
     _listener: {
         requestStarted: (span: object) => void;
         requestEnded: (span: object) => void;

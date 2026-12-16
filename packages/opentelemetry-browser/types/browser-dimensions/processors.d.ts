@@ -5,6 +5,8 @@
  * @implements {SpanProcessor}
  */
 export class BrowserDimensionsSpanProcessor implements SpanProcessor {
+    /** @type {string} */
+    name: string;
     /** @param {AttributeTarget} span */
     onStart(span: AttributeTarget): void;
     onEnd(): void;
@@ -17,6 +19,8 @@ export class BrowserDimensionsSpanProcessor implements SpanProcessor {
  * @implements {LogRecordProcessor}
  */
 export class BrowserDimensionsLogRecordProcessor implements LogRecordProcessor {
+    /** @type {string} */
+    name: string;
     /** @param {AttributeTarget} logRecord */
     onEmit(logRecord: AttributeTarget): void;
     forceFlush(): Promise<void>;

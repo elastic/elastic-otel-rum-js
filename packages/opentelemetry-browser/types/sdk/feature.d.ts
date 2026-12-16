@@ -1,20 +1,26 @@
 export type Sampler = import("@opentelemetry/sdk-trace").Sampler;
 export type SpanProcessor = import("@opentelemetry/sdk-trace").SpanProcessor;
+export type FeatureSpanProcessor = SpanProcessor & {
+    name: string;
+};
 export type LogSampler = import("./sampler.js").LogSampler;
 export type LogRecordProcessor = import("@opentelemetry/sdk-logs").LogRecordProcessor;
+export type FeatureLogRecordProcessor = LogRecordProcessor & {
+    name: string;
+};
 export type SdkComponents = {
     traces?: {
         /**
          * enrichment in the trace SDK pipeline
          */
-        processors?: import("@opentelemetry/sdk-trace").SpanProcessor[] | undefined;
+        processors?: FeatureSpanProcessor[] | undefined;
         sampler?: import("@opentelemetry/sdk-trace").Sampler | undefined;
     } | undefined;
     logs?: {
         /**
          * enrichment in the logs SDK pipeline
          */
-        processors?: import("@opentelemetry/sdk-logs").LogRecordProcessor[] | undefined;
+        processors?: FeatureLogRecordProcessor[] | undefined;
         /**
          * drop/allow via patched `enabled` / `emit`; see {@link LogSampler}
          */

@@ -12,6 +12,8 @@
 export class PageRouteSpanProcessor implements SpanProcessor {
     /** @param {PageRouteSpanProcessorOptions} options */
     constructor(options: PageRouteSpanProcessorOptions);
+    /** @type {string} */
+    name: string;
     _manager: import("./manager.js").PageRouteManager;
     /** @param {Signal & {kind?: SpanKind}} span */
     onStart(span: Signal & {
@@ -33,6 +35,8 @@ export class PageRouteSpanProcessor implements SpanProcessor {
 export class PageRouteLogRecordProcessor {
     /** @param {PageRouteLogRecordProcessorOptions} options */
     constructor(options: PageRouteLogRecordProcessorOptions);
+    /** @type {string} */
+    name: string;
     _manager: import("./manager.js").PageRouteManager;
     /** @param {Signal & {eventName?: string}} logRecord */
     onEmit(logRecord: Signal & {
