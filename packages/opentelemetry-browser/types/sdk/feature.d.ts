@@ -26,6 +26,15 @@ export type SdkComponents = {
  */
 export type FeatureApi = Record<string, (...args: any[]) => any>;
 /**
+ * Dependencies passed when the browser SDK starts a feature (after logs/traces SDKs).
+ */
+export type SdkFeatureStartDeps = {
+    /**
+     * EDOT logs provider after {@link import ('./logger-patch.js').patchLoggerEmit}
+     */
+    loggerProvider: import("@opentelemetry/api").LoggerProvider;
+};
+/**
  * Pluggable browser SDK feature (session, future metrics, etc.).
  */
 export type SdkFeature<ApiType extends FeatureApi> = {
@@ -44,6 +53,6 @@ export type SdkFeature<ApiType extends FeatureApi> = {
     /**
      * runs feature lifecycle after components are registered in the SDK
      */
-    start: () => void;
+    start: (deps: SdkFeatureStartDeps) => void;
     shutdown: () => void;
 };

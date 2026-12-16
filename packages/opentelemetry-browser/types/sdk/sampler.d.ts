@@ -21,8 +21,9 @@ export function createSdkTraceSampler(samplers: import("@opentelemetry/sdk-trace
  * accept `record` so per-event rules can be added later. Return `true` to allow the delegate,
  * `false` to treat the logger as disabled for that record.
  *
- * **Loggers:** only instances returned from `logs.getLogger()` after `startBrowserSdk` applies
- * `patchLoggerEmit` are wrapped. Loggers cached before startup are not filtered.
+ * **Loggers:** only instances returned from EDOT’s `loggerProvider.getLogger()` after
+ * `startBrowserSdk` applies `patchLoggerEmit` are wrapped. Loggers cached before startup are
+ * not filtered. Features must not use the global `logs.getLogger()` API.
  *
  * @typedef {Object} LogSampler
  * @property {(record: import('@opentelemetry/api').LogRecord) => boolean} shouldSample
@@ -47,8 +48,9 @@ export function createSdkLogSampler(samplers: LogSampler[]): LogSampler;
  * accept `record` so per-event rules can be added later. Return `true` to allow the delegate,
  * `false` to treat the logger as disabled for that record.
  *
- * **Loggers:** only instances returned from `logs.getLogger()` after `startBrowserSdk` applies
- * `patchLoggerEmit` are wrapped. Loggers cached before startup are not filtered.
+ * **Loggers:** only instances returned from EDOT’s `loggerProvider.getLogger()` after
+ * `startBrowserSdk` applies `patchLoggerEmit` are wrapped. Loggers cached before startup are
+ * not filtered. Features must not use the global `logs.getLogger()` API.
  */
 export type LogSampler = {
     shouldSample: (record: import("@opentelemetry/api").LogRecord) => boolean;

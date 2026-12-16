@@ -157,6 +157,7 @@ export function createCollector(page) {
             return spans;
         },
         async getMetrics(options = {flush: true}) {
+            // @ts-ignore
             const rawMetrics = await waitForData('metrics', options.flush);
             // TODO: normalization
             /** @type {any[]} */

@@ -25,7 +25,7 @@ export function createBrowserDimensionsFeature() {
                 processors: [new BrowserDimensionsLogRecordProcessor()],
             },
         },
-        start() {},
+        start(_deps) {},
         shutdown() {},
     };
 }

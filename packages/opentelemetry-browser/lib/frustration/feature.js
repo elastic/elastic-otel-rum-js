@@ -6,8 +6,6 @@
 /** @typedef {import('./config.js').FrustrationConfig} FrustrationConfig */
 /** @typedef {import('../sdk/feature.js').FeatureApi} FeatureApi */
 
-import {logs} from '@opentelemetry/api';
-
 import {EDOT_VERSION} from '../version.js';
 import {resolveFrustrationConfig} from './config.js';
 import {startFrustrationDetection} from './dom.js';
@@ -27,7 +25,7 @@ export function createFrustrationFeature(config) {
             name: 'frustration',
             api: {},
             components: {},
-            start() {},
+            start(_deps) {},
             shutdown() {},
         };
     }
@@ -46,9 +44,9 @@ export function createFrustrationFeature(config) {
         components: {
             traces: {processors: [requestProcessor]},
         },
-        start() {
+        start(deps) {
             frustration = startFrustrationDetection(
-                logs.getLogger(EDOT_SCOPE_NAME, EDOT_VERSION),
+                deps.loggerProvider.getLogger(EDOT_SCOPE_NAME, EDOT_VERSION),
                 frustrationConfig
             );
         },

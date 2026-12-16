@@ -7,6 +7,7 @@ import assert from 'node:assert';
 import {test} from 'node:test';
 
 import {createSdkFeatures} from '../../lib/sdk/features.js';
+import {mockFeatureStartDeps} from './sdk-feature-test-utils.js';
 import {installUnitTestGlobals} from './session-utils.js';
 
 installUnitTestGlobals();
@@ -131,7 +132,7 @@ test('createSdkFeatures - shutdown stops every feature', (t) => {
     t.after(() => features.shutdown());
 
     const session = getSessionsFeature(features);
-    session?.start();
+    session?.start(mockFeatureStartDeps());
     assert.ok(session?.api.getSession());
 
     features.shutdown();

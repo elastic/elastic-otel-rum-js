@@ -16,7 +16,11 @@ import {
 } from '../../lib/semconv.js';
 import {createSessionFeature} from '../../lib/session/feature.js';
 import {createSdkLogRecordProcessor} from '../../lib/sdk/processors.js';
+import {EDOT_VERSION} from '../../lib/version.js';
+import {mockFeatureStartDeps} from './sdk-feature-test-utils.js';
 import {installUnitTestGlobals, MemoryStorage} from './session-utils.js';
+
+const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
 
 installUnitTestGlobals();
 
@@ -99,8 +103,28 @@ test('createSessionFeature - exposes session trace and log components', (t) => {
     assert.strictEqual(feature.components.logs?.processors?.length, 2);
     assert.strictEqual(feature.api.getSession(), undefined);
 
-    feature.start();
+    feature.start(mockFeatureStartDeps());
     assert.ok(feature.api.getSession()?.id);
+});
+
+test('createSessionFeature - session.start uses logger from start deps', (t) => {
+    clearWebStorage();
+    let getLoggerCalls = 0;
+    const loggerProvider = {
+        getLogger(name, version) {
+            getLoggerCalls += 1;
+            assert.strictEqual(name, EDOT_SCOPE_NAME);
+            assert.strictEqual(version, EDOT_VERSION);
+            return {
+                emit() {},
+                enabled: () => true,
+            };
+        },
+    };
+    const feature = createSessionFeature({sampleRate: 1});
+    t.after(() => feature.shutdown());
+    feature.start({loggerProvider});
+    assert.strictEqual(getLoggerCalls, 1);
 });
 
 test('createSessionFeature - session.start log includes session and tab id after processors run', (t) => {
@@ -113,7 +137,7 @@ test('createSessionFeature - session.start log includes session and tab id after
     );
     t.after(() => restore());
 
-    feature.start();
+    feature.start(mockFeatureStartDeps());
 
     const startLog = emitted.find((r) => r.eventName === EVENT_SESSION_START);
     assert.ok(startLog, 'expected session.start to be emitted');
@@ -130,7 +154,7 @@ test('createSessionFeature - shutdown clears the public API session', (t) => {
     const feature = createSessionFeature({sampleRate: 1});
     t.after(() => feature.shutdown());
 
-    feature.start();
+    feature.start(mockFeatureStartDeps());
     assert.ok(feature.api.getSession());
 
     feature.shutdown();
@@ -153,8 +177,8 @@ test('createSessionFeature - shutdown on one instance does not clear another', (
         right.shutdown();
     });
 
-    left.start();
-    right.start();
+    left.start(mockFeatureStartDeps());
+    right.start(mockFeatureStartDeps());
 
     left.shutdown();
     assert.strictEqual(left.api.getSession(), undefined);
@@ -176,7 +200,7 @@ test('createSessionFeature - returns no components when web storage is missing',
     t.after(() => feature.shutdown());
 
     assert.deepStrictEqual(feature.components, {});
-    feature.start();
+    feature.start(mockFeatureStartDeps());
     assert.strictEqual(feature.api.getSession(), undefined);
 });
 
@@ -185,7 +209,7 @@ test('createSessionFeature - session sampler drops spans when the session is not
     const feature = createSessionFeature({sampleRate: 0});
     t.after(() => feature.shutdown());
 
-    feature.start();
+    feature.start(mockFeatureStartDeps());
 
     const session = feature.api.getSession();
     assert.strictEqual(session?.sampled, false);
@@ -206,7 +230,7 @@ test('createSessionFeature - session log sampler drops logs when the session is 
     const feature = createSessionFeature({sampleRate: 0});
     t.after(() => feature.shutdown());
 
-    feature.start();
+    feature.start(mockFeatureStartDeps());
     assert.strictEqual(feature.api.getSession()?.sampled, false);
     assert.strictEqual(
         feature.components.logs?.sampler?.shouldSample({
@@ -228,13 +252,13 @@ test('createSessionFeature - new instance after shutdown gets a new session', (t
     const feature = createSessionFeature({sampleRate: 1});
     t.after(() => feature.shutdown());
 
-    feature.start();
+    feature.start(mockFeatureStartDeps());
     const firstId = feature.api.getSession()?.id;
     feature.shutdown();
 
     const next = createSessionFeature({sampleRate: 1});
     t.after(() => next.shutdown());
-    next.start();
+    next.start(mockFeatureStartDeps());
     const secondId = next.api.getSession()?.id;
 
     assert.ok(firstId);
