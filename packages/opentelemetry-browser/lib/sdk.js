@@ -257,12 +257,12 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
         ),
     ];
 
-    if (shouldStartReplayPipeline) {
-        const sessionAttribsProcessor = logProcessors.find(
-            (p) => p.name === 'SessionLogAttributesProcessor'
-        );
+    // TODO: follow up on this. this might be the in the right check instead of sessionManager
+    const sessionAttribsProcessor = logProcessors.find(
+        (p) => p.name === 'SessionLogAttributesProcessor'
+    );
+    if (shouldStartReplayPipeline && sessionAttribsProcessor) {
         const replayLogsPipeline = createSdkLogRecordProcessor([
-            // @ts-expect-error - the processor is defined in the feature
             sessionAttribsProcessor,
             createOtlpBatchLogRecordProcessor(logsUrl, exportHeaders),
         ]);
