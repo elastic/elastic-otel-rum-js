@@ -32,15 +32,22 @@
  */
 
 /**
+ * @typedef {Record<string, unknown>} SdkFeatureInternals
+ * Feature-private hooks for wiring between features (not part of the public SDK).
+ * @internal
+ */
+
+/**
  * Pluggable browser SDK feature (session, future metrics, etc.).
  * @template {FeatureApi} ApiType
  * @typedef {Object} SdkFeature
  * @property {string} name stable feature identifier (e.g. `"session"`)
  * @property {ApiType} api public API to be exposed in the returned SDK
  * @property {SdkComponents} components trace/log samplers and processors wired into the SDK
+ * @property {SdkFeatureInternals} [internals]
  * @property {(deps: SdkFeatureStartDeps) => void} start
  * runs feature lifecycle after components are registered in the SDK
- * @property {() => void} shutdown
+ * @property {() => void | Promise<void>} shutdown
  */
 
 export {};

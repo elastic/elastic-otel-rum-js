@@ -30,16 +30,13 @@ const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
 
 /**
  * @param {SessionConfig | undefined} config
- * @param {{ sessionManager?: SessionManager }} [runtime]
  * @returns {import('../sdk/feature.js').SdkFeature<SessionApi>}
  */
-export function createSessionFeature(config, runtime = {}) {
+export function createSessionFeature(config) {
     /** @type {SessionConfig | undefined} */
     const sessionConfig = config;
     /** @type {SessionManager | undefined} */
-    let sessionManager = Object.hasOwn(runtime, 'sessionManager')
-        ? runtime.sessionManager
-        : createSessionManager(config);
+    let sessionManager = createSessionManager(config);
     /** @type {() => void} */
     let stopActivityTracking = () => undefined;
 
@@ -105,6 +102,9 @@ export function createSessionFeature(config, runtime = {}) {
         name: 'session',
         api: createSessionApi(() => sessionManager),
         components,
+        internals: {
+            getManager: () => sessionManager,
+        },
         start: function (deps) {
             if (!sessionManager) {
                 return;

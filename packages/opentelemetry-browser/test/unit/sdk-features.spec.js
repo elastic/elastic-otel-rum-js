@@ -6,7 +6,10 @@
 import assert from 'node:assert';
 import {test} from 'node:test';
 
-import {createSdkFeatures} from '../../lib/sdk/features.js';
+import {
+    createSdkFeatures,
+    isReplayLogsPipelineEnabled,
+} from '../../lib/sdk/features.js';
 import {mockFeatureStartDeps} from './sdk-feature-test-utils.js';
 import {installUnitTestGlobals} from './session-utils.js';
 
@@ -59,19 +62,27 @@ function getFrustrationFeature(bundle) {
     return bundle.features.find((f) => f.name === 'frustration');
 }
 
+/**
+ * @param {import('../../lib/sdk/features.js').SdkFeatureBundle} bundle
+ */
+function getReplayFeature(bundle) {
+    return bundle.features.find((f) => f.name === 'replay');
+}
+
 test('createSdkFeatures - registers features in startup order', () => {
     const features = createSdkFeatures({
         session: {sampleRate: 1},
         frustration: false,
     });
 
-    assert.strictEqual(features.features.length, 6);
+    assert.strictEqual(features.features.length, 7);
     assert.strictEqual(features.features[0].name, 'user-identity');
     assert.strictEqual(features.features[1].name, 'page-route');
     assert.strictEqual(features.features[2].name, 'browser-dimensions');
     assert.strictEqual(features.features[3].name, 'action');
     assert.strictEqual(features.features[4].name, 'frustration');
     assert.strictEqual(features.features[5].name, 'session');
+    assert.strictEqual(features.features[6].name, 'replay');
 
     /** @type {import('../../lib/sdk/features.js').AnySdkFeature} */
     // @ts-expect-error - we check for `undefined` in the assertions below
@@ -123,7 +134,17 @@ test('createSdkFeatures - registers features in startup order', () => {
     assert.strictEqual(typeof session.start, 'function');
     assert.strictEqual(typeof session.shutdown, 'function');
     assert.strictEqual(typeof session.api.getSession, 'function');
+    assert.strictEqual(typeof session.internals?.getManager, 'function');
     assert.strictEqual(typeof features.shutdown, 'function');
+
+    const replay = getReplayFeature(features);
+    assert.ok(replay);
+    assert.strictEqual(replay.name, 'replay');
+    assert.deepStrictEqual(replay.components, {});
+    assert.strictEqual(
+        typeof replay.internals?.isLogsPipelineEnabled,
+        'function'
+    );
 });
 
 test('createSdkFeatures - shutdown stops every feature', (t) => {
@@ -150,6 +171,57 @@ test('createSdkFeatures - each bundle owns an isolated sessions feature', () => 
     const secondSession = getSessionsFeature(second);
     assert.notStrictEqual(firstSession, secondSession);
     assert.notStrictEqual(firstSession?.api, secondSession?.api);
+    assert.notStrictEqual(
+        firstSession?.internals?.getManager(),
+        secondSession?.internals?.getManager()
+    );
+});
+
+test('createSdkFeatures - replay logs pipeline follows replay config and deps', () => {
+    const withoutRecorder = createSdkFeatures({
+        session: {sampleRate: 1},
+        replay: {enabled: true},
+    });
+    assert.strictEqual(isReplayLogsPipelineEnabled(withoutRecorder), false);
+
+    const enabled = createSdkFeatures(
+        {session: {sampleRate: 1}, replay: {enabled: true}},
+        {recorderFactory: () => ({start() {}, stop() {}})}
+    );
+    assert.strictEqual(isReplayLogsPipelineEnabled(enabled), true);
+});
+
+test('createSdkFeatures - shutdown stops replay before session', (t) => {
+    clearWebStorage();
+    const order = [];
+    const bundle = createSdkFeatures(
+        {session: {sampleRate: 1}, replay: {enabled: true}},
+        {
+            recorderFactory: () => ({start() {}, stop() {}}),
+        }
+    );
+    t.after(() => bundle.shutdown());
+
+    const session = getSessionsFeature(bundle);
+    const replay = getReplayFeature(bundle);
+    assert.ok(session);
+    assert.ok(replay);
+
+    const sessionShutdown = session.shutdown;
+    session.shutdown = () => {
+        order.push('session');
+        sessionShutdown();
+    };
+    const replayShutdown = replay.shutdown;
+    replay.shutdown = () => {
+        order.push('replay');
+        return replayShutdown();
+    };
+
+    session.start(mockFeatureStartDeps());
+    replay.start(mockFeatureStartDeps());
+    bundle.shutdown();
+    assert.deepStrictEqual(order, ['replay', 'session']);
 });
 
 test('createSdkFeatures - feature processors expose stable name', () => {

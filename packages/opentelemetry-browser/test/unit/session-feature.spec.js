@@ -159,6 +159,7 @@ test('createSessionFeature - shutdown clears the public API session', (t) => {
 
     feature.shutdown();
     assert.strictEqual(feature.api.getSession(), undefined);
+    assert.strictEqual(feature.internals?.getManager(), undefined);
 });
 
 test('createSessionFeature - each instance exposes its own api object', () => {

@@ -14,7 +14,7 @@ export type ReplayPrivacyConfig = {
     blockSelector?: string | string[] | undefined;
     blockClass?: string | undefined;
     ignoreClass?: string | undefined;
-    maskInputOptions?: Partial<Record<"number" | "text" | "select" | "hidden" | "email" | "color" | "date" | "datetime-local" | "month" | "range" | "search" | "tel" | "time" | "url" | "week" | "textarea" | "password", boolean>> | undefined;
+    maskInputOptions?: Partial<Record<"number" | "text" | "select" | "hidden" | "email" | "url" | "search" | "textarea" | "time" | "color" | "date" | "datetime-local" | "month" | "range" | "tel" | "week" | "password", boolean>> | undefined;
 };
 export type ReplayConfig = {
     enabled?: boolean | undefined;
