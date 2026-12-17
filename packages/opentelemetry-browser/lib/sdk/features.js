@@ -52,13 +52,17 @@ export function createSdkFeatures(config, deps = {}) {
             /** @type {Promise<void>[]} */
             const pending = [];
             for (let i = features.length - 1; i >= 0; i--) {
-                const result = features[i].shutdown();
-                if (
-                    result &&
-                    typeof (/** @type {Promise<void>} */ (result).then) ===
-                        'function'
-                ) {
-                    pending.push(result);
+                try {
+                    const result = features[i].shutdown();
+                    if (
+                        result &&
+                        typeof (/** @type {Promise<void>} */ (result).then) ===
+                            'function'
+                    ) {
+                        pending.push(result);
+                    }
+                } catch (err) {
+                    pending.push(Promise.reject(err));
                 }
             }
             return pending;

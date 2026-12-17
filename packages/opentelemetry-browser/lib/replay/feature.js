@@ -21,15 +21,13 @@ import {resolveReplayConfig} from './config.js';
  * @property {() => SessionManager | undefined} resolveSessionManager
  */
 
-/**
- * NOTE: deps and wiring shouldn't go away. The plan would be:
+/*
+ * NOTE: deps and wiring should not go away. The plan would be:
  * - the feature will have the rr-web dependency
  * - sdk start function will be a composition of features
- *  ```
- *  const startBrowserSdk = composeFeatures(session, action, replay, ...);
- *  ```
- * - replay will depend on sessions being sampled so `session:start` and
- *   `session:end` will signal wen to start and stop recording.
+ *   const startBrowserSdk = composeFeatures(session, action, replay, ...);
+ * - replay will depend on sessions being sampled so session:start and
+ *   session:end will signal when to start and stop recording.
  */
 
 /**
@@ -66,6 +64,10 @@ export function createReplayFeature(config, deps, wiring) {
             if (!sessionManager || !deps.recorderFactory) {
                 return;
             }
+            if (capture) {
+                void capture.stop();
+                capture = undefined;
+            }
             capture = createReplayCapture({
                 config: replayConfig,
                 recorderFactory: deps.recorderFactory,
@@ -75,7 +77,12 @@ export function createReplayFeature(config, deps, wiring) {
             capture.start();
         },
         shutdown() {
-            return capture?.stop();
+            if (!capture) {
+                return;
+            }
+            const pending = capture.stop();
+            capture = undefined;
+            return pending;
         },
     };
 }

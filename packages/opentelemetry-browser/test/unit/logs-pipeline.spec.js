@@ -34,7 +34,7 @@ test('buildLoggerProviderProcessors - adds replay route when requested', () => {
     assert.strictEqual(withReplay.length, 2);
 });
 
-test('buildLoggerProviderProcessors - replay route omits session processor when missing', () => {
+test('buildLoggerProviderProcessors - skips replay route when session processor is missing', () => {
     const withoutReplay = buildLoggerProviderProcessors({
         logProcessors: [],
         logsUrl: 'http://localhost:4318/v1/logs',

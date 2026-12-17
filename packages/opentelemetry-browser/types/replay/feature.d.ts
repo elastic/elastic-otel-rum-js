@@ -7,16 +7,6 @@
  * @property {() => SessionManager | undefined} resolveSessionManager
  */
 /**
- * NOTE: deps and wiring shouldn't go away. The plan would be:
- * - the feature will have the rr-web dependency
- * - sdk start function will be a composition of features
- *  ```
- *  const startBrowserSdk = composeFeatures(session, action, replay, ...);
- *  ```
- * - replay will depend on sessions being sampled so `session:start` and
- *   `session:end` will signal wen to start and stop recording.
- */
-/**
  * @param {ReplayConfig | undefined} config
  * @param {ReplayFeatureDeps} deps
  * @param {ReplayFeatureWiring} wiring
