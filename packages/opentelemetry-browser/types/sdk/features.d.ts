@@ -1,10 +1,5 @@
 /** @typedef {import('./feature.js').SdkFeature<import('./feature.js').FeatureApi>} AnySdkFeature */
 /**
- * @typedef {Object} SdkFeatureBundle
- * @property {readonly AnySdkFeature[]} features registered features, in startup order
- * @property {() => Promise<void>[]} shutdown stops features in reverse order; may return pending promises
- */
-/**
  * @param {import('../sdk.js').BrowserSdkConfiguration} config
  * @returns {SdkFeatureBundle}
  */
@@ -20,6 +15,10 @@ export type SdkFeatureBundle = {
      * registered features, in startup order
      */
     features: readonly AnySdkFeature[];
+    /**
+     * separate OTLP logs route for replay
+     */
+    replayLogsPipelineEnabled: boolean;
     /**
      * stops features in reverse order; may return pending promises
      */

@@ -7,9 +7,13 @@ import {actionFeature} from '../action/feature.js';
 import {browserDimensionsFeature} from '../browser-dimensions/feature.js';
 import {frustrationFeature} from '../frustration/feature.js';
 import {pageRouteFeature} from '../page-route/feature.js';
-import {replayFeature} from '../replay/feature.js';
+import {
+    isReplayLogsPipelineEnabledForConfig,
+    replayFeature,
+} from '../replay/feature.js';
 import {sessionFeature} from '../session/feature.js';
 import {userIdentityFeature} from '../user-identity/feature.js';
+import {createSdkFeatureRuntime} from './runtime.js';
 
 /** @typedef {import('./feature.js').SdkFeature<import('./feature.js').FeatureApi>} AnySdkFeature */
 /** @typedef {import('./feature.js').BrowserSdkConfigRecord} BrowserSdkConfigRecord */
@@ -17,6 +21,7 @@ import {userIdentityFeature} from '../user-identity/feature.js';
 /**
  * @typedef {Object} SdkFeatureBundle
  * @property {readonly AnySdkFeature[]} features registered features, in startup order
+ * @property {boolean} replayLogsPipelineEnabled separate OTLP logs route for replay
  * @property {() => Promise<void>[]} shutdown stops features in reverse order; may return pending promises
  */
 
@@ -44,12 +49,10 @@ function normalizeSdkConfiguration(config) {
  * @returns {SdkFeatureBundle}
  */
 export function createSdkFeatures(config) {
+    const runtime = createSdkFeatureRuntime();
     const normalized = normalizeSdkConfiguration(config);
 
-    const session = sessionFeature.create(normalized);
-    const resolveSessionManager = () =>
-        // @ts-expect-error - type does not reflect the property
-        session.internals?.getManager?.() ?? undefined;
+    const session = sessionFeature.create(normalized, runtime);
 
     /** @type {AnySdkFeature[]} */
     const features = [
@@ -59,11 +62,18 @@ export function createSdkFeatures(config) {
         actionFeature.create(normalized),
         frustrationFeature.create(normalized),
         session,
-        replayFeature.create(normalized, {resolveSessionManager}),
+        replayFeature.create(normalized, runtime),
     ];
+
+    const replayLogsPipelineEnabled = isReplayLogsPipelineEnabledForConfig(
+        /** @type {import('../replay/types.js').NormalizedReplayConfig | undefined} */ (
+            normalized.replay
+        )
+    );
 
     return {
         features,
+        replayLogsPipelineEnabled,
         shutdown() {
             /** @type {Promise<void>[]} */
             const pending = [];
@@ -81,6 +91,7 @@ export function createSdkFeatures(config) {
                     pending.push(Promise.reject(err));
                 }
             }
+            runtime.bus.clear();
             return pending;
         },
     };
@@ -91,7 +102,5 @@ export function createSdkFeatures(config) {
  * @returns {boolean}
  */
 export function isReplayLogsPipelineEnabled(bundle) {
-    const replay = bundle.features.find((f) => f.name === 'replay');
-    // @ts-expect-error - type does not reflect the property
-    return replay?.internals?.isLogsPipelineEnabled?.() ?? false;
+    return bundle.replayLogsPipelineEnabled;
 }

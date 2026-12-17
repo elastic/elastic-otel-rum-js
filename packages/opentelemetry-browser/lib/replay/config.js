@@ -37,6 +37,7 @@ function defaultReplayConfig() {
         sampleRate: DEFAULT_REPLAY_SAMPLE_RATE,
         errorSampleRate: DEFAULT_REPLAY_ERROR_SAMPLE_RATE,
         privacy: defaultReplayPrivacy(),
+        exportsWithoutSession: false,
     };
 }
 
@@ -73,6 +74,7 @@ export function normalizeReplayConfig(config) {
             DEFAULT_REPLAY_ERROR_SAMPLE_RATE
         ),
         privacy: normalizeReplayPrivacy(replay.privacy),
+        exportsWithoutSession: false,
     };
 }
 

@@ -134,17 +134,12 @@ test('createSdkFeatures - registers features in startup order', () => {
     assert.strictEqual(typeof session.start, 'function');
     assert.strictEqual(typeof session.shutdown, 'function');
     assert.strictEqual(typeof session.api.getSession, 'function');
-    assert.strictEqual(typeof session.internals?.getManager, 'function');
     assert.strictEqual(typeof features.shutdown, 'function');
 
     const replay = getReplayFeature(features);
     assert.ok(replay);
     assert.strictEqual(replay.name, 'replay');
     assert.deepStrictEqual(replay.components, {});
-    assert.strictEqual(
-        typeof replay.internals?.isLogsPipelineEnabled,
-        'function'
-    );
 });
 
 test('createSdkFeatures - shutdown stops every feature', (t) => {
@@ -171,10 +166,6 @@ test('createSdkFeatures - each bundle owns an isolated sessions feature', () => 
     const secondSession = getSessionsFeature(second);
     assert.notStrictEqual(firstSession, secondSession);
     assert.notStrictEqual(firstSession?.api, secondSession?.api);
-    assert.notStrictEqual(
-        firstSession?.internals?.getManager(),
-        secondSession?.internals?.getManager()
-    );
 });
 
 test('createSdkFeatures - replay logs pipeline follows replay config', () => {

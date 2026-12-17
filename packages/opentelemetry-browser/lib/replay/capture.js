@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {diag, logs} from '@opentelemetry/api';
+import {diag} from '@opentelemetry/api';
 
 import {REPLAY_SCOPE_NAME} from '../semconv.js';
 import {generateUUID} from '../session/id.js';
@@ -14,7 +14,6 @@ import {resolveRrwebRecordOptions} from './privacy.js';
 /** @typedef {import('./emit.js').ReplayRrwebEvent} ReplayRrwebEvent */
 /** @typedef {import('./emit.js').ReplayBuiltLogRecord} ReplayBuiltLogRecord */
 /** @typedef {import('./types.js').NormalizedReplayConfig} NormalizedReplayConfig */
-/** @typedef {import('../session/manager.js').SessionManager} SessionManager */
 
 /**
  * @typedef {Object} ReplayRecorder
@@ -35,15 +34,6 @@ import {resolveRrwebRecordOptions} from './privacy.js';
  * @property {() => void} start
  * @property {() => Promise<void>} stop
  */
-
-/**
- * @param {SessionManager} sessionManager
- * @returns {boolean}
- */
-function shouldRecordReplay(sessionManager) {
-    const session = sessionManager.getSession();
-    return session ? session.sampled : sessionManager.exportsWithoutSession();
-}
 
 /**
  * @param {import('@opentelemetry/api').Logger} logger
@@ -73,14 +63,12 @@ function emitReplayRecord(logger, record) {
  * @param {Object} options
  * @param {NormalizedReplayConfig} options.config
  * @param {ReplayRecorderFactory} options.recorderFactory
- * @param {SessionManager} options.sessionManager
  * @param {import('@opentelemetry/api').LoggerProvider} options.loggerProvider
  * @returns {ReplayCapture}
  */
 export function createReplayCapture({
     config,
     recorderFactory,
-    sessionManager,
     loggerProvider,
 }) {
     const logger = loggerProvider.getLogger(REPLAY_SCOPE_NAME, EDOT_VERSION);
@@ -137,9 +125,6 @@ export function createReplayCapture({
     return {
         start() {
             if (!config.enabled) {
-                return;
-            }
-            if (!shouldRecordReplay(sessionManager)) {
                 return;
             }
             recorder?.stop();

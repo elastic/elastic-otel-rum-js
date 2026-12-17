@@ -6,6 +6,7 @@
 /** @typedef {import('./config.js').SessionConfig} SessionConfig */
 /** @typedef {import('./api.js').SessionApi} SessionApi */
 /** @typedef {import('../sdk/feature.js').SdkComponents} SdkComponents */
+/** @typedef {import('../sdk/runtime.js').SdkFeatureRuntime} SdkFeatureRuntime */
 
 import {EDOT_VERSION} from '../version.js';
 import {normalizeSessionConfig} from './config.js';
@@ -31,9 +32,10 @@ const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
 
 /**
  * @param {SessionConfig} sessionConfig
+ * @param {SdkFeatureRuntime | undefined} runtime
  * @returns {import('../sdk/feature.js').SdkFeature<SessionApi>}
  */
-function createSessionFeatureFromConfig(sessionConfig) {
+function createSessionFeatureFromConfig(sessionConfig, runtime) {
     /** @type {SessionManager | undefined} */
     let sessionManager = createSessionManager(sessionConfig);
     /** @type {() => void} */
@@ -47,23 +49,27 @@ function createSessionFeatureFromConfig(sessionConfig) {
     if (sessionManager) {
         const manager = sessionManager;
         manager.addObserver({
-            onSessionStarted(session) {
+            onSessionStarted(current, previous) {
+                runtime?.bus.publish('session:start', current, previous);
                 if (
                     !resolvedLogger ||
-                    !session.sampled ||
-                    !manager.isCreatedHere(session.id)
+                    !current.sampled ||
+                    !manager.isCreatedHere(current.id)
                 ) {
                     return;
                 }
                 /** @type {import('@opentelemetry/api').Attributes} */
-                const attributes = {[ATTR_SESSION_ID]: session.id};
-                if (session.previousId) {
-                    attributes[ATTR_SESSION_PREVIOUS_ID] = session.previousId;
+                const attributes = {[ATTR_SESSION_ID]: current.id};
+                if (current.previousId) {
+                    attributes[ATTR_SESSION_PREVIOUS_ID] = current.previousId;
                 }
                 resolvedLogger.emit({
                     eventName: EVENT_SESSION_START,
                     attributes,
                 });
+            },
+            onSessionEnded(session) {
+                runtime?.bus.publish('session:end', session);
             },
         });
 
@@ -101,9 +107,6 @@ function createSessionFeatureFromConfig(sessionConfig) {
         name: 'session',
         api: createSessionApi(() => sessionManager),
         components,
-        internals: {
-            getManager: () => sessionManager,
-        },
         start: function (deps) {
             if (!sessionManager) {
                 return;
@@ -126,7 +129,7 @@ function createSessionFeatureFromConfig(sessionConfig) {
     };
 }
 
-/** @type {import('../sdk/feature.js').SdkFeatureModule<SessionApi>} */
+/** @type {import('../sdk/feature.js').SdkFeatureModule<SessionApi> & {create: (config: import('../sdk/feature.js').BrowserSdkConfigRecord, runtime: SdkFeatureRuntime) => import('../sdk/feature.js').SdkFeature<SessionApi>}} */
 export const sessionFeature = {
     /** @param {import('../sdk/feature.js').BrowserSdkConfigRecord} config */
     normalizeConfig(config) {
@@ -135,7 +138,7 @@ export const sessionFeature = {
             session: {...normalizeSessionConfig(config.session)},
         };
     },
-    create(config) {
-        return createSessionFeatureFromConfig(config.session ?? {});
+    create(config, runtime) {
+        return createSessionFeatureFromConfig(config.session ?? {}, runtime);
     },
 };

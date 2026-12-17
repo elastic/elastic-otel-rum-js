@@ -20,12 +20,14 @@ test('normalizeReplayConfig defaults', () => {
         sampleRate: 0,
         errorSampleRate: 0,
         privacy: defaultReplayPrivacy(),
+        exportsWithoutSession: false,
     });
     assert.deepStrictEqual(normalizeReplayConfig(null), {
         enabled: false,
         sampleRate: 0,
         errorSampleRate: 0,
         privacy: defaultReplayPrivacy(),
+        exportsWithoutSession: false,
     });
 });
 
@@ -35,6 +37,7 @@ test('normalizeReplayConfig invalid top-level type', () => {
         sampleRate: 0,
         errorSampleRate: 0,
         privacy: defaultReplayPrivacy(),
+        exportsWithoutSession: false,
     });
 });
 
@@ -63,6 +66,7 @@ test('normalizeReplayConfig enabled and privacy', () => {
                 ignoreClass: 'rr-ignore',
                 maskInputOptions: {password: true},
             },
+            exportsWithoutSession: false,
         }
     );
 });

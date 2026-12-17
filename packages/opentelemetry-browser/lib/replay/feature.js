@@ -5,71 +5,132 @@
 
 /** @typedef {import('../sdk/feature.js').FeatureApi} FeatureApi */
 /** @typedef {import('./types.js').NormalizedReplayConfig} NormalizedReplayConfig */
-/** @typedef {import('../session/manager.js').SessionManager} SessionManager */
+/** @typedef {import('../session/state.js').SessionInfo} SessionInfo */
+/** @typedef {import('../sdk/runtime.js').SdkFeatureRuntime} SdkFeatureRuntime */
 
 import {createReplayCapture} from './capture.js';
 import {normalizeReplayConfig} from './config.js';
 import {createRrwebRecorder} from './rrweb-recorder.js';
-
-/**
- * @typedef {Object} ReplayFeatureWiring
- * @property {() => SessionManager | undefined} resolveSessionManager
- */
-
-/*
- * NOTE: wiring should not go away. The plan would be:
- * - sdk start function will be a composition of features
- *   const startBrowserSdk = composeFeatures(session, action, replay, ...);
- * - replay will depend on sessions being sampled so session:start and
- *   session:end will signal when to start and stop recording.
- */
+import {resolveExportsWithoutSession} from '../session/config.js';
 
 /** @type {import('./capture.js').ReplayRecorderFactory} */
 const recorderFactory = createRrwebRecorder;
 
 /**
+ * @param {NormalizedReplayConfig | undefined} replayConfig
+ * @returns {boolean}
+ */
+export function isReplayLogsPipelineEnabledForConfig(replayConfig) {
+    return (
+        !!replayConfig?.enabled && typeof globalThis.window !== 'undefined'
+    );
+}
+
+/**
  * @param {NormalizedReplayConfig} replayConfig
- * @param {ReplayFeatureWiring} wiring
+ * @param {SdkFeatureRuntime} runtime
  * @returns {import('../sdk/feature.js').SdkFeature<FeatureApi>}
  */
-function createReplayFeatureFromConfig(replayConfig, wiring) {
+function createReplayFeatureFromConfig(replayConfig, runtime) {
     /** @type {import('./capture.js').ReplayCapture | undefined} */
     let capture;
+    /** @type {SessionInfo | undefined} */
+    let activeSession;
+    /** @type {SessionInfo | undefined} */
+    let pendingSessionStart;
+    /** @type {(() => void)[]} */
+    let unsubscribeBus = [];
 
-    /** @returns {boolean} */
-    const isLogsPipelineEnabled = () =>
-        replayConfig.enabled &&
-        !!wiring.resolveSessionManager() &&
-        typeof globalThis.window !== 'undefined';
+    const stopCapture = () => {
+        if (!capture) {
+            return;
+        }
+        void capture.stop();
+    };
+
+    const startCapture = () => {
+        if (!capture || !replayConfig.enabled) {
+            return;
+        }
+        capture.start();
+    };
+
+    const startWhenExportsWithoutSession = () => {
+        if (!replayConfig.exportsWithoutSession) {
+            return;
+        }
+        activeSession = undefined;
+        startCapture();
+    };
+
+    /**
+     * @param {SessionInfo} current
+     */
+    const onSessionStart = (current) => {
+        pendingSessionStart = current;
+        if (!capture) {
+            return;
+        }
+        stopCapture();
+        activeSession = current;
+        if (current.sampled) {
+            startCapture();
+        }
+    };
+
+    /**
+     * @param {SessionInfo} _session
+     */
+    const onSessionEnd = (_session) => {
+        pendingSessionStart = undefined;
+        if (!capture) {
+            return;
+        }
+        stopCapture();
+        activeSession = undefined;
+        startWhenExportsWithoutSession();
+    };
+
+    const {bus} = runtime;
+    unsubscribeBus = [
+        bus.subscribe('session:start', onSessionStart),
+        bus.subscribe('session:end', onSessionEnd),
+    ];
 
     return {
         name: 'replay',
         api: {},
         components: {},
-        internals: {
-            isLogsPipelineEnabled,
-        },
         start(depsStart) {
-            if (!isLogsPipelineEnabled()) {
-                return;
-            }
-            const sessionManager = wiring.resolveSessionManager();
-            if (!sessionManager) {
+            if (!isReplayLogsPipelineEnabledForConfig(replayConfig)) {
                 return;
             }
             if (capture) {
-                void capture.stop();
+                stopCapture();
                 capture = undefined;
             }
             capture = createReplayCapture({
                 config: replayConfig,
                 recorderFactory,
-                sessionManager,
                 loggerProvider: depsStart.loggerProvider,
             });
-            capture.start();
+            if (pendingSessionStart) {
+                onSessionStart(pendingSessionStart);
+                return;
+            }
+            if (activeSession?.sampled) {
+                startCapture();
+                return;
+            }
+            startWhenExportsWithoutSession();
         },
         shutdown() {
+            for (const unsub of unsubscribeBus) {
+                unsub();
+            }
+            unsubscribeBus = [];
+            pendingSessionStart = undefined;
+            activeSession = undefined;
             if (!capture) {
                 return;
             }
@@ -80,19 +141,27 @@ function createReplayFeatureFromConfig(replayConfig, wiring) {
     };
 }
 
-/** @type {import('../sdk/feature.js').SdkFeatureModule<FeatureApi> & {create: (config: import('../sdk/feature.js').BrowserSdkConfigRecord, wiring: ReplayFeatureWiring) => import('../sdk/feature.js').SdkFeature<FeatureApi>}} */
+/** @type {import('../sdk/feature.js').SdkFeatureModule<FeatureApi> & {create: (config: import('../sdk/feature.js').BrowserSdkConfigRecord, runtime: SdkFeatureRuntime) => import('../sdk/feature.js').SdkFeature<FeatureApi>}} */
 export const replayFeature = {
     /** @param {import('../sdk/feature.js').BrowserSdkConfigRecord} config */
     normalizeConfig(config) {
+        const replay = {
+            ...normalizeReplayConfig(config.replay),
+            exportsWithoutSession: resolveExportsWithoutSession(
+                /** @type {import('../session/config.js').SessionConfig | undefined} */ (
+                    config.session
+                )
+            ),
+        };
         return {
             ...config,
-            replay: {...normalizeReplayConfig(config.replay)},
+            replay,
         };
     },
-    create(config, wiring) {
+    create(config, runtime) {
         const replayConfig =
             /** @type {NormalizedReplayConfig | undefined} */ (config.replay) ??
             normalizeReplayConfig(undefined);
-        return createReplayFeatureFromConfig(replayConfig, wiring);
+        return createReplayFeatureFromConfig(replayConfig, runtime);
     },
 };

@@ -70,6 +70,7 @@
  * @property {number} sampleRate
  * @property {number} errorSampleRate
  * @property {NormalizedReplayPrivacy} privacy
+ * @property {boolean} exportsWithoutSession from `session.sampleRate` at SDK init
  */
 
 export {};

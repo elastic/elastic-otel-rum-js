@@ -4,6 +4,11 @@
  */
 export function normalizeSessionConfig(config: unknown): SessionConfig;
 /**
+ * When there is no active session, telemetry is still exported only if every
+ * session would be sampled (`session.sampleRate === 1` after normalization).
+ */
+export function resolveExportsWithoutSession(session: SessionConfig | undefined): boolean;
+/**
  * Invalid values fall back to defaults and out-of-range values are clamped,
  * so a bad config never disables sessions nor rotates them on every event.
  * @param {SessionConfig} config

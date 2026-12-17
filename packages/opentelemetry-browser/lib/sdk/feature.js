@@ -32,12 +32,6 @@
  */
 
 /**
- * @typedef {Record<string, unknown>} SdkFeatureInternals
- * Feature-private hooks for wiring between features (not part of the public SDK).
- * @internal
- */
-
-/**
  * SDK config slice plus optional extra keys before normalization.
  * @template {object} Config
  * @typedef {Config & Record<string, unknown>} FeatureConfigRecord
@@ -68,7 +62,6 @@
  * @property {string} name stable feature identifier (e.g. `"session"`)
  * @property {ApiType} api public API to be exposed in the returned SDK
  * @property {SdkComponents} components trace/log samplers and processors wired into the SDK
- * @property {SdkFeatureInternals} [internals]
  * @property {(deps: SdkFeatureStartDeps) => void} start
  * runs feature lifecycle after components are registered in the SDK
  * @property {() => void | Promise<void>} shutdown

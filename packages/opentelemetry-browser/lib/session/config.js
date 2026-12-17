@@ -5,6 +5,8 @@
 
 import {diag} from '@opentelemetry/api';
 
+import {SessionSampler} from './sampler.js';
+
 /**
  * @typedef {Object} SessionConfig
  * @property {number} [inactivityTimeout] // seconds, defaults to 30 minutes
@@ -32,6 +34,17 @@ export function normalizeSessionConfig(config) {
         return {};
     }
     return config;
+}
+
+/**
+ * When there is no active session, telemetry is still exported only if every
+ * session would be sampled (`session.sampleRate === 1` after normalization).
+ * @param {SessionConfig | undefined} session
+ * @returns {boolean}
+ */
+export function resolveExportsWithoutSession(session) {
+    const config = normalizeSessionConfig(session);
+    return new SessionSampler(config.sampleRate ?? 1).ratio === 1;
 }
 
 /**

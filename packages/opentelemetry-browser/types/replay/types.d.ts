@@ -35,4 +35,5 @@ export type NormalizedReplayConfig = {
     sampleRate: number;
     errorSampleRate: number;
     privacy: NormalizedReplayPrivacy;
+    exportsWithoutSession: boolean;
 };
