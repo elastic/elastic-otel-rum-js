@@ -12,10 +12,13 @@ export {NOOP_ACTION_API};
 
 const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
 
+/** @typedef {Record<string, never>} ActionFeatureConfig */
+
 /**
+ * @param {ActionFeatureConfig} _config
  * @returns {import('../sdk/feature.js').SdkFeature<ActionApi>}
  */
-export function createActionFeature() {
+function createActionFeatureFromConfig(_config) {
     /** @type {import('@opentelemetry/api').Logger | undefined} */
     let resolvedLogger;
 
@@ -34,3 +37,14 @@ export function createActionFeature() {
         },
     };
 }
+
+/** @type {import('../sdk/feature.js').SdkFeatureModule<ActionApi>} */
+export const actionFeature = {
+    /** @param {import('../sdk/feature.js').BrowserSdkConfigRecord} config */
+    normalizeConfig(config) {
+        return {...config};
+    },
+    create(_config) {
+        return createActionFeatureFromConfig({});
+    },
+};

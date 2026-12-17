@@ -123,11 +123,10 @@ const defaultConfig = {
 };
 
 /**
- * @param {BrowserSdkConfiguration} cfg
- * @param {{ recorderFactory?: import('./replay/capture.js').ReplayRecorderFactory }} [deps]
+ * @param {BrowserSdkConfiguration} [cfg]
  * @returns {BrowserSdk}
  */
-export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
+export function startBrowserSdk(cfg = {}) {
     if (sdkStarted || cfg.disabled) {
         return NOOP_SDK;
     }
@@ -190,7 +189,7 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
     /** @type {import('./sdk/sampler.js').LogSampler[]} */
     const logSamplers = [{shouldSample: () => true}];
 
-    const features = createSdkFeatures(config, deps);
+    const features = createSdkFeatures(config);
     const componentRegistries = {
         traceSamplers,
         spanProcessors,
@@ -364,10 +363,3 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
     };
 }
 
-/**
- * @param {BrowserSdkConfiguration} [cfg]
- * @returns {BrowserSdk}
- */
-export function startBrowserSdk(cfg = {}) {
-    return startBrowserSdkWithDeps(cfg, {});
-}

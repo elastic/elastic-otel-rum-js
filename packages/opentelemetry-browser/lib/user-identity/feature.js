@@ -13,10 +13,13 @@ import {UserManager} from './manager.js';
 export {NOOP_USER_API};
 import {UserLogRecordProcessor, UserSpanProcessor} from './processors.js';
 
+/** @typedef {Record<string, never>} UserIdentityFeatureConfig */
+
 /**
+ * @param {UserIdentityFeatureConfig} _config
  * @returns {import('../sdk/feature.js').SdkFeature<UserApi>}
  */
-export function createUserIdentityFeature() {
+function createUserIdentityFeatureFromConfig(_config) {
     /** @type {UserManager | undefined} */
     let userManager = new UserManager();
     const manager = userManager;
@@ -40,3 +43,14 @@ export function createUserIdentityFeature() {
         },
     };
 }
+
+/** @type {import('../sdk/feature.js').SdkFeatureModule<UserApi>} */
+export const userIdentityFeature = {
+    /** @param {import('../sdk/feature.js').BrowserSdkConfigRecord} config */
+    normalizeConfig(config) {
+        return {...config};
+    },
+    create(_config) {
+        return createUserIdentityFeatureFromConfig({});
+    },
+};

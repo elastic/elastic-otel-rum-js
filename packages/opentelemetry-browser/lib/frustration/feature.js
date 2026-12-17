@@ -3,24 +3,22 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-/** @typedef {import('./config.js').FrustrationConfig} FrustrationConfig */
+/** @typedef {import('./config.js').NormalizedFrustrationConfig} NormalizedFrustrationConfig */
 /** @typedef {import('../sdk/feature.js').FeatureApi} FeatureApi */
 
 import {EDOT_VERSION} from '../version.js';
-import {resolveFrustrationConfig} from './config.js';
+import {normalizeFrustrationConfig} from './config.js';
 import {startFrustrationDetection} from './dom.js';
 import {RequestSpanProcessor} from './processor.js';
 
 const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
 
 /**
- * @param {boolean | FrustrationConfig | undefined} config
+ * @param {NormalizedFrustrationConfig} config
  * @returns {import('../sdk/feature.js').SdkFeature<FeatureApi>}
  */
-export function createFrustrationFeature(config) {
-    const frustrationConfig = resolveFrustrationConfig(config);
-
-    if (!frustrationConfig) {
+function createFrustrationFeatureFromConfig(config) {
+    if (!config.enabled) {
         return {
             name: 'frustration',
             api: {},
@@ -29,6 +27,10 @@ export function createFrustrationFeature(config) {
             shutdown() {},
         };
     }
+
+    const frustrationConfig = config.ignoreSelectors
+        ? {ignoreSelectors: config.ignoreSelectors}
+        : {};
 
     /** @type {ReturnType<typeof startFrustrationDetection> | undefined} */
     let frustration;
@@ -56,3 +58,21 @@ export function createFrustrationFeature(config) {
         },
     };
 }
+
+/** @type {import('../sdk/feature.js').SdkFeatureModule<FeatureApi>} */
+export const frustrationFeature = {
+    /** @param {import('../sdk/feature.js').BrowserSdkConfigRecord} config */
+    normalizeConfig(config) {
+        return {
+            ...config,
+            frustration: normalizeFrustrationConfig(config.frustration),
+        };
+    },
+    create(config) {
+        return createFrustrationFeatureFromConfig(
+            /** @type {NormalizedFrustrationConfig} */ (
+                config.frustration ?? normalizeFrustrationConfig(undefined)
+            )
+        );
+    },
+};

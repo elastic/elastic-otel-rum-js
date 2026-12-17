@@ -6,7 +6,7 @@
 import assert from 'node:assert';
 import {afterEach, beforeEach, mock, test} from 'node:test';
 
-import {createActionFeature} from '../../../lib/action/feature.js';
+import {actionFeature} from '../../../lib/action/feature.js';
 import {patchLoggerEmit} from '../../../lib/sdk/logger-patch.js';
 import {createSdkLogSampler} from '../../../lib/sdk/sampler.js';
 import {EDOT_VERSION} from '../../../lib/version.js';
@@ -32,7 +32,7 @@ afterEach(() => {
 });
 
 test('createActionFeature - exposes addAction API', (t) => {
-    const feature = createActionFeature();
+    const feature = actionFeature.create({});
     t.after(() => feature.shutdown());
 
     assert.strictEqual(feature.name, 'action');
@@ -44,12 +44,12 @@ test('createActionFeature - exposes addAction API', (t) => {
 });
 
 test('createActionFeature - addAction is a no-op until start', () => {
-    const feature = createActionFeature();
+    const feature = actionFeature.create({});
     assert.doesNotThrow(() => feature.api.addAction('before-start'));
 });
 
 test('createActionFeature - shutdown disables addAction', () => {
-    const feature = createActionFeature();
+    const feature = actionFeature.create({});
     feature.start(mockFeatureStartDeps());
     assert.doesNotThrow(() => feature.api.addAction('test'));
     feature.shutdown();
@@ -80,7 +80,7 @@ test('createActionFeature - routes addAction through EDOT loggerProvider not the
         mock.reset();
     });
 
-    const feature = createActionFeature();
+    const feature = actionFeature.create({});
     feature.start({loggerProvider: edotProvider});
     feature.api.addAction('allowed');
     assert.strictEqual(edotEmit.mock.callCount(), 1);
@@ -104,7 +104,7 @@ test('createActionFeature - honors log sampler on EDOT logger', (t) => {
         mock.reset();
     });
 
-    const feature = createActionFeature();
+    const feature = actionFeature.create({});
     feature.start({loggerProvider: edotProvider});
     feature.api.addAction('blocked');
     assert.strictEqual(edotEmit.mock.callCount(), 0);

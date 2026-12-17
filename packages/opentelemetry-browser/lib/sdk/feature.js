@@ -38,6 +38,30 @@
  */
 
 /**
+ * SDK config slice plus optional extra keys before normalization.
+ * @template {object} Config
+ * @typedef {Config & Record<string, unknown>} FeatureConfigRecord
+ */
+
+/**
+ * @typedef {import('../sdk.js').BrowserSdkConfiguration} BrowserSdkConfiguration
+ */
+
+/**
+ * Full SDK configuration plus optional extra keys before normalization.
+ * @typedef {FeatureConfigRecord<BrowserSdkConfiguration>} BrowserSdkConfigRecord
+ */
+
+/**
+ * Feature factory: normalizes its slice of SDK config, then builds a runtime feature.
+ * @template {FeatureApi} [ApiType=FeatureApi]
+ * @template {object} [SdkConfig=BrowserSdkConfiguration] full SDK configuration object
+ * @typedef {Object} SdkFeatureModule
+ * @property {(record: FeatureConfigRecord<SdkConfig>) => FeatureConfigRecord<SdkConfig>} normalizeConfig
+ * @property {(config: FeatureConfigRecord<SdkConfig>) => SdkFeature<ApiType>} create
+ */
+
+/**
  * Pluggable browser SDK feature (session, future metrics, etc.).
  * @template {FeatureApi} ApiType
  * @typedef {Object} SdkFeature

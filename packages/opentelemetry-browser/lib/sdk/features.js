@@ -3,15 +3,16 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {createActionFeature} from '../action/feature.js';
-import {createBrowserDimensionsFeature} from '../browser-dimensions/feature.js';
-import {createFrustrationFeature} from '../frustration/feature.js';
-import {createPageRouteFeature} from '../page-route/feature.js';
-import {createReplayFeature} from '../replay/feature.js';
-import {createSessionFeature} from '../session/feature.js';
-import {createUserIdentityFeature} from '../user-identity/feature.js';
+import {actionFeature} from '../action/feature.js';
+import {browserDimensionsFeature} from '../browser-dimensions/feature.js';
+import {frustrationFeature} from '../frustration/feature.js';
+import {pageRouteFeature} from '../page-route/feature.js';
+import {replayFeature} from '../replay/feature.js';
+import {sessionFeature} from '../session/feature.js';
+import {userIdentityFeature} from '../user-identity/feature.js';
 
 /** @typedef {import('./feature.js').SdkFeature<import('./feature.js').FeatureApi>} AnySdkFeature */
+/** @typedef {import('./feature.js').BrowserSdkConfigRecord} BrowserSdkConfigRecord */
 
 /**
  * @typedef {Object} SdkFeatureBundle
@@ -19,31 +20,46 @@ import {createUserIdentityFeature} from '../user-identity/feature.js';
  * @property {() => Promise<void>[]} shutdown stops features in reverse order; may return pending promises
  */
 
-/**
- * @typedef {Object} CreateSdkFeaturesDeps
- * @property {import('../replay/capture.js').ReplayRecorderFactory} [recorderFactory]
- */
+/** @typedef {import('../sdk.js').BrowserSdkConfiguration} BrowserSdkConfiguration */
 
 /**
- * @param {import('../sdk.js').BrowserSdkConfiguration} config
- * @param {CreateSdkFeaturesDeps} [deps]
+ * @param {BrowserSdkConfiguration} config
+ * @returns {BrowserSdkConfigRecord}
+ */
+function normalizeSdkConfiguration(config) {
+    /** @type {BrowserSdkConfigRecord} */
+    let normalized = {...config};
+    normalized = userIdentityFeature.normalizeConfig(normalized);
+    normalized = pageRouteFeature.normalizeConfig(normalized);
+    normalized = browserDimensionsFeature.normalizeConfig(normalized);
+    normalized = actionFeature.normalizeConfig(normalized);
+    normalized = frustrationFeature.normalizeConfig(normalized);
+    normalized = sessionFeature.normalizeConfig(normalized);
+    normalized = replayFeature.normalizeConfig(normalized);
+    return normalized;
+}
+
+/**
+ * @param {BrowserSdkConfiguration} config
  * @returns {SdkFeatureBundle}
  */
-export function createSdkFeatures(config, deps = {}) {
-    const session = createSessionFeature(config.session);
+export function createSdkFeatures(config) {
+    const normalized = normalizeSdkConfiguration(config);
+
+    const session = sessionFeature.create(normalized);
     const resolveSessionManager = () =>
         // @ts-expect-error - type does not reflect the property
         session.internals?.getManager?.() ?? undefined;
 
     /** @type {AnySdkFeature[]} */
     const features = [
-        createUserIdentityFeature(),
-        createPageRouteFeature(config.pageRoute),
-        createBrowserDimensionsFeature(),
-        createActionFeature(),
-        createFrustrationFeature(config.frustration),
+        userIdentityFeature.create(normalized),
+        pageRouteFeature.create(normalized),
+        browserDimensionsFeature.create(normalized),
+        actionFeature.create(normalized),
+        frustrationFeature.create(normalized),
         session,
-        createReplayFeature(config.replay, deps, {resolveSessionManager}),
+        replayFeature.create(normalized, {resolveSessionManager}),
     ];
 
     return {

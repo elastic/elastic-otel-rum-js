@@ -42,11 +42,6 @@
       "import": "./lib/index.js",
       "default": "./lib/index.js"
     },
-    "./replay": {
-      "types": "./types/replay-entry.d.ts",
-      "import": "./lib/replay-entry.js",
-      "default": "./lib/replay-entry.js"
-    },
     "./package.json": "./package.json"
   },
   "scripts": {
@@ -55,9 +50,7 @@
     "build:version": "npm ls | node ../../scripts/set-edot-versions.js > tmp && mv tmp lib/version.js",
     "build:iife": "esbuild ./lib/bundles/base.js --bundle --conditions=esnext,module --sourcemap --platform=browser --target=es2022 --outfile=build/elastic-otel-browser.js",
     "build:min": "esbuild ./lib/bundles/base.js --bundle --conditions=esnext,module --minify --sourcemap --platform=browser --target=es2022 --outfile=build/elastic-otel-browser.min.js",
-    "build:iife:replay": "esbuild ./lib/bundles/replay.js --bundle --conditions=esnext,module --sourcemap --platform=browser --target=es2022 --outfile=build/elastic-otel-browser-replay.js",
-    "build:min:replay": "esbuild ./lib/bundles/replay.js --bundle --conditions=esnext,module --minify --sourcemap --platform=browser --target=es2022 --outfile=build/elastic-otel-browser-replay.min.js",
-    "build": "npm run clean && npm run build:version && npm run build:iife && npm run build:min && npm run build:iife:replay && npm run build:min:replay",
+    "build": "npm run clean && npm run build:version && npm run build:iife && npm run build:min",
     "gen:types": "rm -rf types && tsc # TODO: would be nice to tree-shake the *.d.ts files",
     "lint": "npm run lint:eslint && npm run lint:prettier && npm run lint:licenses && npm run lint:version && npm run lint:types",
     "lint:eslint": "eslint .",
@@ -73,7 +66,7 @@
     "test:smoke:debug": "npm run test:smoke:build && node ./test/smoke/server.js",
     "test:smoke": "npm run test:smoke:build && playwright test",
     "test:unit": "node --test test/unit/*.spec.js 'test/unit/**/*.spec.js'",
-    "report:bundle-size": "node ../../scripts/report-bundle-size.js build/elastic-otel-browser.js build/elastic-otel-browser.min.js build/elastic-otel-browser-replay.js build/elastic-otel-browser-replay.min.js",
+    "report:bundle-size": "node ../../scripts/report-bundle-size.js build/elastic-otel-browser.js build/elastic-otel-browser.min.js",
     "test:bundle": "set -e; for d in ./test/bundle/*/; do (cd \"$d\" && npm run test:bundle); done"
   },
   "dependencies": {

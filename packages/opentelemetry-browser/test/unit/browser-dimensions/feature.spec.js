@@ -6,14 +6,14 @@
 import assert from 'node:assert';
 import {test} from 'node:test';
 
-import {createBrowserDimensionsFeature} from '../../../lib/browser-dimensions/feature.js';
+import {browserDimensionsFeature} from '../../../lib/browser-dimensions/feature.js';
 import {
     BrowserDimensionsLogRecordProcessor,
     BrowserDimensionsSpanProcessor,
 } from '../../../lib/browser-dimensions/processors.js';
 
 test('createBrowserDimensionsFeature - exposes dimension processors', () => {
-    const feature = createBrowserDimensionsFeature();
+    const feature = browserDimensionsFeature.create({});
 
     assert.strictEqual(feature.name, 'browser-dimensions');
     assert.strictEqual(feature.components.traces?.processors?.length, 1);

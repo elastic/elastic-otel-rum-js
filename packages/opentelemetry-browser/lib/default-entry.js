@@ -3,15 +3,4 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {startBrowserSdkWithDeps} from './sdk.js';
-
-/** @typedef {import('./sdk.js').BrowserSdkConfiguration} BrowserSdkConfiguration */
-/** @typedef {import('./sdk.js').BrowserSdk} BrowserSdk */
-
-/**
- * @param {BrowserSdkConfiguration} [cfg]
- * @returns {BrowserSdk}
- */
-export function startBrowserSdk(cfg = {}) {
-    return startBrowserSdkWithDeps(cfg, {});
-}
+export {startBrowserSdk} from './sdk.js';

@@ -8,7 +8,7 @@
 /** @typedef {import('../sdk/feature.js').SdkComponents} SdkComponents */
 
 import {NOOP_PAGE_ROUTE_API, createPageRouteApi} from './api.js';
-import {resolvePageRouteResolver} from './config.js';
+import {normalizePageRouteConfig, resolvePageRouteResolver} from './config.js';
 import {PageRouteManager} from './manager.js';
 import {
     PageRouteLogRecordProcessor,
@@ -18,10 +18,10 @@ import {
 export {NOOP_PAGE_ROUTE_API};
 
 /**
- * @param {PageRouteConfig | undefined} config
+ * @param {PageRouteConfig} config
  * @returns {import('../sdk/feature.js').SdkFeature<PageRouteApi>}
  */
-export function createPageRouteFeature(config) {
+function createPageRouteFeatureFromConfig(config) {
     /** @type {PageRouteManager | undefined} */
     let pageRouteManager = new PageRouteManager();
     const manager = pageRouteManager;
@@ -48,3 +48,17 @@ export function createPageRouteFeature(config) {
         },
     };
 }
+
+/** @type {import('../sdk/feature.js').SdkFeatureModule<PageRouteApi>} */
+export const pageRouteFeature = {
+    /** @param {import('../sdk/feature.js').BrowserSdkConfigRecord} config */
+    normalizeConfig(config) {
+        return {
+            ...config,
+            pageRoute: {...normalizePageRouteConfig(config.pageRoute)},
+        };
+    },
+    create(config) {
+        return createPageRouteFeatureFromConfig(config.pageRoute ?? {});
+    },
+};

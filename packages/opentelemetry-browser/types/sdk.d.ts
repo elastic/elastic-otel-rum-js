@@ -1,12 +1,4 @@
 /**
- * @param {BrowserSdkConfiguration} cfg
- * @param {{ recorderFactory?: import('./replay/capture.js').ReplayRecorderFactory }} [deps]
- * @returns {BrowserSdk}
- */
-export function startBrowserSdkWithDeps(cfg?: BrowserSdkConfiguration, deps?: {
-    recorderFactory?: import("./replay/capture.js").ReplayRecorderFactory;
-}): BrowserSdk;
-/**
  * @param {BrowserSdkConfiguration} [cfg]
  * @returns {BrowserSdk}
  */
@@ -23,33 +15,27 @@ export type InstrumentationsConfigMap = {
     "errors": import("@opentelemetry/browser-instrumentation/experimental/errors").ErrorsInstrumentationConfig;
     "web-vitals": import("@opentelemetry/browser-instrumentation/experimental/web-vitals").WebVitalsInstrumentationConfig;
 };
-/**
- * Configuration that is defined in upstream SDK
- */
 export type SdkConfig = {
     disabled?: boolean | undefined;
-    logLevel?: "warn" | "error" | "all" | "none" | "info" | "debug" | "verbose" | undefined;
+    logLevel?: Lowercase<keyof typeof import("@opentelemetry/api").DiagLogLevel> | undefined;
     serviceName?: string | undefined;
     serviceVersion?: string | undefined;
     resourceAttributes?: import("@opentelemetry/api").Attributes | undefined;
     exportConfig?: {
-        url?: string;
-        tracesUrl?: string;
-        logsUrl?: string;
-        headers?: Record<string, string>;
+        url?: string | undefined;
+        tracesUrl?: string | undefined;
+        logsUrl?: string | undefined;
+        headers?: Record<string, string> | undefined;
     } | undefined;
 };
-/**
- * Configuration properties that are only in EDOT
- */
 export type EdotConfig = {
     instrumentations?: Partial<InstrumentationsConfigMap> | undefined;
     session?: import("./session/config.js").SessionConfig | undefined;
     pageRoute?: import("./page-route/config.js").PageRouteConfig | undefined;
     frustration?: boolean | import("./frustration/config.js").FrustrationConfig | undefined;
     replay?: import("./replay/types.js").ReplayConfig | undefined;
-    ignoreFetchUrls?: (string | RegExp)[] | undefined;
-    disableInstrumentations?: (keyof InstrumentationsConfigMap)[] | undefined;
+    ignoreFetchUrls?: Array<string | RegExp> | undefined;
+    disableInstrumentations?: Array<keyof InstrumentationsConfigMap> | undefined;
 };
 export type BrowserSdkConfiguration = SdkConfig & EdotConfig;
 export type BrowserSdk = {
@@ -62,4 +48,3 @@ export type BrowserSdk = {
     setPageRoute: import("./page-route/api.js").PageRouteApi["setPageRoute"];
     addAction: import("./action/api.js").ActionApi["addAction"];
 };
-export type DefaultConfigProps = "logLevel" | "serviceName" | "resourceAttributes" | "exportConfig";

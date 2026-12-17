@@ -8,6 +8,7 @@
 /** @typedef {import('../sdk/feature.js').SdkComponents} SdkComponents */
 
 import {EDOT_VERSION} from '../version.js';
+import {normalizeSessionConfig} from './config.js';
 import {resolveActivityEvents, trackUserActivity} from './activity.js';
 import {createSessionManager, SessionManager} from './manager.js';
 import {
@@ -29,14 +30,12 @@ export {NOOP_SESSION_API};
 const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
 
 /**
- * @param {SessionConfig | undefined} config
+ * @param {SessionConfig} sessionConfig
  * @returns {import('../sdk/feature.js').SdkFeature<SessionApi>}
  */
-export function createSessionFeature(config) {
-    /** @type {SessionConfig | undefined} */
-    const sessionConfig = config;
+function createSessionFeatureFromConfig(sessionConfig) {
     /** @type {SessionManager | undefined} */
-    let sessionManager = createSessionManager(config);
+    let sessionManager = createSessionManager(sessionConfig);
     /** @type {() => void} */
     let stopActivityTracking = () => undefined;
 
@@ -126,3 +125,17 @@ export function createSessionFeature(config) {
         },
     };
 }
+
+/** @type {import('../sdk/feature.js').SdkFeatureModule<SessionApi>} */
+export const sessionFeature = {
+    /** @param {import('../sdk/feature.js').BrowserSdkConfigRecord} config */
+    normalizeConfig(config) {
+        return {
+            ...config,
+            session: {...normalizeSessionConfig(config.session)},
+        };
+    },
+    create(config) {
+        return createSessionFeatureFromConfig(config.session ?? {});
+    },
+};

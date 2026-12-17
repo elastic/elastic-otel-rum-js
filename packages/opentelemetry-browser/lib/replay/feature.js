@@ -4,17 +4,12 @@
  */
 
 /** @typedef {import('../sdk/feature.js').FeatureApi} FeatureApi */
-/** @typedef {import('./types.js').ReplayConfig} ReplayConfig */
-/** @typedef {import('./capture.js').ReplayRecorderFactory} ReplayRecorderFactory */
+/** @typedef {import('./types.js').NormalizedReplayConfig} NormalizedReplayConfig */
 /** @typedef {import('../session/manager.js').SessionManager} SessionManager */
 
 import {createReplayCapture} from './capture.js';
-import {resolveReplayConfig} from './config.js';
-
-/**
- * @typedef {Object} ReplayFeatureDeps
- * @property {ReplayRecorderFactory} [recorderFactory]
- */
+import {normalizeReplayConfig} from './config.js';
+import {createRrwebRecorder} from './rrweb-recorder.js';
 
 /**
  * @typedef {Object} ReplayFeatureWiring
@@ -22,30 +17,28 @@ import {resolveReplayConfig} from './config.js';
  */
 
 /*
- * NOTE: deps and wiring should not go away. The plan would be:
- * - the feature will have the rr-web dependency
+ * NOTE: wiring should not go away. The plan would be:
  * - sdk start function will be a composition of features
  *   const startBrowserSdk = composeFeatures(session, action, replay, ...);
  * - replay will depend on sessions being sampled so session:start and
  *   session:end will signal when to start and stop recording.
  */
 
+/** @type {import('./capture.js').ReplayRecorderFactory} */
+const recorderFactory = createRrwebRecorder;
+
 /**
- * @param {ReplayConfig | undefined} config
- * @param {ReplayFeatureDeps} deps
+ * @param {NormalizedReplayConfig} replayConfig
  * @param {ReplayFeatureWiring} wiring
  * @returns {import('../sdk/feature.js').SdkFeature<FeatureApi>}
  */
-export function createReplayFeature(config, deps, wiring) {
-    const replayConfig = resolveReplayConfig(config, deps.recorderFactory);
-
+function createReplayFeatureFromConfig(replayConfig, wiring) {
     /** @type {import('./capture.js').ReplayCapture | undefined} */
     let capture;
 
     /** @returns {boolean} */
     const isLogsPipelineEnabled = () =>
         replayConfig.enabled &&
-        !!deps.recorderFactory &&
         !!wiring.resolveSessionManager() &&
         typeof globalThis.window !== 'undefined';
 
@@ -61,7 +54,7 @@ export function createReplayFeature(config, deps, wiring) {
                 return;
             }
             const sessionManager = wiring.resolveSessionManager();
-            if (!sessionManager || !deps.recorderFactory) {
+            if (!sessionManager) {
                 return;
             }
             if (capture) {
@@ -70,7 +63,7 @@ export function createReplayFeature(config, deps, wiring) {
             }
             capture = createReplayCapture({
                 config: replayConfig,
-                recorderFactory: deps.recorderFactory,
+                recorderFactory,
                 sessionManager,
                 loggerProvider: depsStart.loggerProvider,
             });
@@ -86,3 +79,20 @@ export function createReplayFeature(config, deps, wiring) {
         },
     };
 }
+
+/** @type {import('../sdk/feature.js').SdkFeatureModule<FeatureApi> & {create: (config: import('../sdk/feature.js').BrowserSdkConfigRecord, wiring: ReplayFeatureWiring) => import('../sdk/feature.js').SdkFeature<FeatureApi>}} */
+export const replayFeature = {
+    /** @param {import('../sdk/feature.js').BrowserSdkConfigRecord} config */
+    normalizeConfig(config) {
+        return {
+            ...config,
+            replay: {...normalizeReplayConfig(config.replay)},
+        };
+    },
+    create(config, wiring) {
+        const replayConfig =
+            /** @type {NormalizedReplayConfig | undefined} */ (config.replay) ??
+            normalizeReplayConfig(undefined);
+        return createReplayFeatureFromConfig(replayConfig, wiring);
+    },
+};

@@ -177,29 +177,27 @@ test('createSdkFeatures - each bundle owns an isolated sessions feature', () => 
     );
 });
 
-test('createSdkFeatures - replay logs pipeline follows replay config and deps', () => {
-    const withoutRecorder = createSdkFeatures({
+test('createSdkFeatures - replay logs pipeline follows replay config', () => {
+    const disabled = createSdkFeatures({
+        session: {sampleRate: 1},
+        replay: {enabled: false},
+    });
+    assert.strictEqual(isReplayLogsPipelineEnabled(disabled), false);
+
+    const enabled = createSdkFeatures({
         session: {sampleRate: 1},
         replay: {enabled: true},
     });
-    assert.strictEqual(isReplayLogsPipelineEnabled(withoutRecorder), false);
-
-    const enabled = createSdkFeatures(
-        {session: {sampleRate: 1}, replay: {enabled: true}},
-        {recorderFactory: () => ({start() {}, stop() {}})}
-    );
     assert.strictEqual(isReplayLogsPipelineEnabled(enabled), true);
 });
 
 test('createSdkFeatures - shutdown stops replay before session', (t) => {
     clearWebStorage();
     const order = [];
-    const bundle = createSdkFeatures(
-        {session: {sampleRate: 1}, replay: {enabled: true}},
-        {
-            recorderFactory: () => ({start() {}, stop() {}}),
-        }
-    );
+    const bundle = createSdkFeatures({
+        session: {sampleRate: 1},
+        replay: {enabled: true},
+    });
     t.after(() => bundle.shutdown());
 
     const session = getSessionsFeature(bundle);

@@ -5,15 +5,10 @@
  * @property {() => Promise<void>[]} shutdown stops features in reverse order; may return pending promises
  */
 /**
- * @typedef {Object} CreateSdkFeaturesDeps
- * @property {import('../replay/capture.js').ReplayRecorderFactory} [recorderFactory]
- */
-/**
  * @param {import('../sdk.js').BrowserSdkConfiguration} config
- * @param {CreateSdkFeaturesDeps} [deps]
  * @returns {SdkFeatureBundle}
  */
-export function createSdkFeatures(config: import("../sdk.js").BrowserSdkConfiguration, deps?: CreateSdkFeaturesDeps): SdkFeatureBundle;
+export function createSdkFeatures(config: import("../sdk.js").BrowserSdkConfiguration): SdkFeatureBundle;
 /**
  * @param {SdkFeatureBundle} bundle
  * @returns {boolean}
@@ -29,7 +24,4 @@ export type SdkFeatureBundle = {
      * stops features in reverse order; may return pending promises
      */
     shutdown: () => Promise<void>[];
-};
-export type CreateSdkFeaturesDeps = {
-    recorderFactory?: import("../replay/capture.js").ReplayRecorderFactory | undefined;
 };
