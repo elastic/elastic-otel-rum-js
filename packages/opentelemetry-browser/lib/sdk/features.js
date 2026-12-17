@@ -7,10 +7,7 @@ import {actionFeature} from '../action/feature.js';
 import {browserDimensionsFeature} from '../browser-dimensions/feature.js';
 import {frustrationFeature} from '../frustration/feature.js';
 import {pageRouteFeature} from '../page-route/feature.js';
-import {
-    isReplayLogsPipelineEnabledForConfig,
-    replayFeature,
-} from '../replay/feature.js';
+import {replayFeature} from '../replay/feature.js';
 import {sessionFeature} from '../session/feature.js';
 import {userIdentityFeature} from '../user-identity/feature.js';
 import {createSdkFeatureRuntime} from './runtime.js';
@@ -21,7 +18,6 @@ import {createSdkFeatureRuntime} from './runtime.js';
 /**
  * @typedef {Object} SdkFeatureBundle
  * @property {readonly AnySdkFeature[]} features registered features, in startup order
- * @property {boolean} replayLogsPipelineEnabled separate OTLP logs route for replay
  * @property {() => Promise<void>[]} shutdown stops features in reverse order; may return pending promises
  */
 
@@ -65,15 +61,8 @@ export function createSdkFeatures(config) {
         replayFeature.create(normalized, runtime),
     ];
 
-    const replayLogsPipelineEnabled = isReplayLogsPipelineEnabledForConfig(
-        /** @type {import('../replay/types.js').NormalizedReplayConfig | undefined} */ (
-            normalized.replay
-        )
-    );
-
     return {
         features,
-        replayLogsPipelineEnabled,
         shutdown() {
             /** @type {Promise<void>[]} */
             const pending = [];
@@ -95,12 +84,4 @@ export function createSdkFeatures(config) {
             return pending;
         },
     };
-}
-
-/**
- * @param {SdkFeatureBundle} bundle
- * @returns {boolean}
- */
-export function isReplayLogsPipelineEnabled(bundle) {
-    return bundle.replayLogsPipelineEnabled;
 }

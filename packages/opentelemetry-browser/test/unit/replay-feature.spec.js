@@ -6,10 +6,7 @@
 import assert from 'node:assert';
 import {test} from 'node:test';
 
-import {
-    isReplayLogsPipelineEnabledForConfig,
-    replayFeature,
-} from '../../lib/replay/feature.js';
+import {replayFeature} from '../../lib/replay/feature.js';
 import {createSdkFeatureRuntime} from '../../lib/sdk/runtime.js';
 import {mockFeatureStartDeps} from './sdk-feature-test-utils.js';
 import {installUnitTestGlobals} from './session-utils.js';
@@ -36,21 +33,6 @@ test('createReplayFeature - exposes empty api and no components', () => {
     assert.strictEqual(feature.name, 'replay');
     assert.deepStrictEqual(feature.api, {});
     assert.deepStrictEqual(feature.components, {});
-});
-
-test('isReplayLogsPipelineEnabledForConfig follows replay config', () => {
-    assert.strictEqual(
-        isReplayLogsPipelineEnabledForConfig(
-            sdkWithReplay({enabled: false}).replay
-        ),
-        false
-    );
-    assert.strictEqual(
-        isReplayLogsPipelineEnabledForConfig(
-            sdkWithReplay({enabled: true}).replay
-        ),
-        true
-    );
 });
 
 test('createReplayFeature - normalizeConfig sets exportsWithoutSession from session sampleRate', () => {

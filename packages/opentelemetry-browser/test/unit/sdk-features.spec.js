@@ -8,7 +8,6 @@ import {test} from 'node:test';
 
 import {
     createSdkFeatures,
-    isReplayLogsPipelineEnabled,
 } from '../../lib/sdk/features.js';
 import {mockFeatureStartDeps} from './sdk-feature-test-utils.js';
 import {installUnitTestGlobals} from './session-utils.js';
@@ -166,20 +165,6 @@ test('createSdkFeatures - each bundle owns an isolated sessions feature', () => 
     const secondSession = getSessionsFeature(second);
     assert.notStrictEqual(firstSession, secondSession);
     assert.notStrictEqual(firstSession?.api, secondSession?.api);
-});
-
-test('createSdkFeatures - replay logs pipeline follows replay config', () => {
-    const disabled = createSdkFeatures({
-        session: {sampleRate: 1},
-        replay: {enabled: false},
-    });
-    assert.strictEqual(isReplayLogsPipelineEnabled(disabled), false);
-
-    const enabled = createSdkFeatures({
-        session: {sampleRate: 1},
-        replay: {enabled: true},
-    });
-    assert.strictEqual(isReplayLogsPipelineEnabled(enabled), true);
 });
 
 test('createSdkFeatures - shutdown stops replay before session', (t) => {

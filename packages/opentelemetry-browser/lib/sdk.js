@@ -27,10 +27,7 @@ import {NOOP_SESSION_API} from './session/feature.js';
 import {NOOP_USER_API} from './user-identity/feature.js';
 import {isValidArray, resolveExportUrls} from './utils.js';
 import {OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
-import {
-    createSdkFeatures,
-    isReplayLogsPipelineEnabled,
-} from './sdk/features.js';
+import {createSdkFeatures} from './sdk/features.js';
 import {buildLoggerProviderProcessors} from './sdk/logs-pipeline.js';
 import {registerSdkComponents} from './sdk/register-components.js';
 import {createSdkLogSampler, createSdkTraceSampler} from './sdk/sampler.js';
@@ -121,6 +118,14 @@ const defaultConfig = {
         url: 'http://localhost:4318',
     },
 };
+
+/**
+ * @param {import('./replay/types.js').ReplayConfig | undefined} replay
+ * @returns {boolean}
+ */
+function isReplayLogsPipelineEnabled(replay) {
+    return replay?.enabled === true && typeof globalThis.window !== 'undefined';
+}
 
 /**
  * @param {BrowserSdkConfiguration} [cfg]
@@ -231,7 +236,7 @@ export function startBrowserSdk(cfg = {}) {
             logProcessors,
             logsUrl,
             exportHeaders,
-            includeReplayRoute: isReplayLogsPipelineEnabled(features),
+            includeReplayRoute: isReplayLogsPipelineEnabled(config.replay),
         }),
     });
 

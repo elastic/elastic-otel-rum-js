@@ -17,16 +17,6 @@ import {resolveExportsWithoutSession} from '../session/config.js';
 const recorderFactory = createRrwebRecorder;
 
 /**
- * @param {NormalizedReplayConfig | undefined} replayConfig
- * @returns {boolean}
- */
-export function isReplayLogsPipelineEnabledForConfig(replayConfig) {
-    return (
-        !!replayConfig?.enabled && typeof globalThis.window !== 'undefined'
-    );
-}
-
-/**
  * @param {NormalizedReplayConfig} replayConfig
  * @param {SdkFeatureRuntime} runtime
  * @returns {import('../sdk/feature.js').SdkFeature<FeatureApi>}
@@ -102,7 +92,10 @@ function createReplayFeatureFromConfig(replayConfig, runtime) {
         api: {},
         components: {},
         start(depsStart) {
-            if (!isReplayLogsPipelineEnabledForConfig(replayConfig)) {
+            if (
+                !replayConfig.enabled ||
+                typeof globalThis.window === 'undefined'
+            ) {
                 return;
             }
             if (capture) {
