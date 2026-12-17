@@ -41,6 +41,10 @@ export type SdkFeatureStartDeps = {
     loggerProvider: import("@opentelemetry/api").LoggerProvider;
 };
 /**
+ * Feature-private hooks for wiring between features (not part of the public SDK).
+ */
+export type SdkFeatureInternals = Record<string, unknown>;
+/**
  * Pluggable browser SDK feature (session, future metrics, etc.).
  */
 export type SdkFeature<ApiType extends FeatureApi> = {
@@ -56,9 +60,10 @@ export type SdkFeature<ApiType extends FeatureApi> = {
      * trace/log samplers and processors wired into the SDK
      */
     components: SdkComponents;
+    internals?: SdkFeatureInternals | undefined;
     /**
      * runs feature lifecycle after components are registered in the SDK
      */
     start: (deps: SdkFeatureStartDeps) => void;
-    shutdown: () => void;
+    shutdown: () => void | Promise<void>;
 };

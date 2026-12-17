@@ -25,24 +25,17 @@ import {NOOP_ACTION_API} from './action/feature.js';
 import {NOOP_PAGE_ROUTE_API} from './page-route/feature.js';
 import {NOOP_SESSION_API} from './session/feature.js';
 import {NOOP_USER_API} from './user-identity/feature.js';
-import {createReplayCapture} from './replay/capture.js';
-import {resolveReplayConfig} from './replay/config.js';
-import {isReplayLog} from './replay/log-record.js';
-import {createSessionManager} from './session/manager.js';
 import {isValidArray, resolveExportUrls} from './utils.js';
 import {OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
-import {createSdkFeatures} from './sdk/features.js';
+import {
+    createSdkFeatures,
+    isReplayLogsPipelineEnabled,
+} from './sdk/features.js';
+import {buildLoggerProviderProcessors} from './sdk/logs-pipeline.js';
 import {registerSdkComponents} from './sdk/register-components.js';
 import {createSdkLogSampler, createSdkTraceSampler} from './sdk/sampler.js';
-import {
-    createFilteredLogRecordProcessor,
-    createSdkLogRecordProcessor,
-    createSdkSpanProcessor,
-} from './sdk/processors.js';
-import {
-    createOtlpBatchLogRecordProcessor,
-    createOtlpBatchSpanProcessor,
-} from './sdk/otlp-export.js';
+import {createSdkSpanProcessor} from './sdk/processors.js';
+import {createOtlpBatchSpanProcessor} from './sdk/otlp-export.js';
 import {patchLoggerEmit} from './sdk/logger-patch.js';
 
 /**
@@ -177,12 +170,6 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
         }
     }
 
-    const sessionManager = createSessionManager(config.session);
-    const replayConfig = resolveReplayConfig(
-        config.replay,
-        deps.recorderFactory
-    );
-
     const resourceAttributes = detectResource(
         {
             ...config.resourceAttributes,
@@ -203,7 +190,7 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
     /** @type {import('./sdk/sampler.js').LogSampler[]} */
     const logSamplers = [{shouldSample: () => true}];
 
-    const features = createSdkFeatures(config, {sessionManager});
+    const features = createSdkFeatures(config, deps);
     const componentRegistries = {
         traceSamplers,
         spanProcessors,
@@ -238,43 +225,15 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
         sampler: createSdkTraceSampler(traceSamplers),
     });
 
-    const shouldStartReplayPipeline =
-        replayConfig.enabled &&
-        deps.recorderFactory &&
-        sessionManager &&
-        typeof globalThis.window !== 'undefined';
-
-    const telemetryLogsPipeline = createSdkLogRecordProcessor([
-        ...logProcessors,
-        createOtlpBatchLogRecordProcessor(logsUrl, exportHeaders),
-    ]);
-
-    /** @type {import('@opentelemetry/sdk-logs').LogRecordProcessor[]} */
-    const loggerProviderProcessors = [
-        createFilteredLogRecordProcessor(
-            (record) => !isReplayLog(record),
-            telemetryLogsPipeline
-        ),
-    ];
-
-    // TODO: follow up on this. this might be the in the right check instead of sessionManager
-    const sessionAttribsProcessor = logProcessors.find(
-        (p) => p.name === 'SessionLogAttributesProcessor'
-    );
-    if (shouldStartReplayPipeline && sessionAttribsProcessor) {
-        const replayLogsPipeline = createSdkLogRecordProcessor([
-            sessionAttribsProcessor,
-            createOtlpBatchLogRecordProcessor(logsUrl, exportHeaders),
-        ]);
-        loggerProviderProcessors.push(
-            createFilteredLogRecordProcessor(isReplayLog, replayLogsPipeline)
-        );
-    }
-
     const logsSdk = startLogsSdk({
         logLevel,
         resourceAttributes,
-        processors: loggerProviderProcessors,
+        processors: buildLoggerProviderProcessors({
+            logProcessors,
+            logsUrl,
+            exportHeaders,
+            includeReplayRoute: isReplayLogsPipelineEnabled(features),
+        }),
     });
 
     if (!logsSdk.loggerProvider) {
@@ -293,19 +252,6 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
     for (const feature of features.features) {
         feature.start({loggerProvider});
     }
-
-    /** @type {import('./replay/capture.js').ReplayCapture | undefined} */
-    let replayCapture;
-    if (deps.recorderFactory && sessionManager && shouldStartReplayPipeline) {
-        replayCapture = createReplayCapture({
-            config: replayConfig,
-            recorderFactory: deps.recorderFactory,
-            sessionManager,
-            loggerProvider: logsSdk.loggerProvider,
-        });
-    }
-
-    replayCapture?.start();
 
     /** @param {{ignoreUrls?: any}} [cfg] */
     const withIgnoreUrls = (cfg) => {
@@ -398,11 +344,11 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
     return {
         ...featureApis,
         shutdown() {
-            features.shutdown();
-            const shutdowns = [tracesSdk.shutdown(), logsSdk.shutdown()];
-            if (replayCapture) {
-                shutdowns.push(replayCapture.stop());
-            }
+            const shutdowns = [
+                ...features.shutdown(),
+                tracesSdk.shutdown(),
+                logsSdk.shutdown(),
+            ];
             instrEntries.forEach((e) => e.instr.disable());
             return Promise.allSettled(shutdowns).then((results) => {
                 restoreLoggerProvider();
