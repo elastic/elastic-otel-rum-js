@@ -29,7 +29,6 @@ import {createReplayCapture} from './replay/capture.js';
 import {resolveReplayConfig} from './replay/config.js';
 import {isReplayLog} from './replay/log-record.js';
 import {createSessionManager} from './session/manager.js';
-import {SessionLogAttributesProcessor} from './session/processors.js';
 import {isValidArray, resolveExportUrls} from './utils.js';
 import {OTEL_BROWSER_INSTRUMENTATION_VERSION} from './version.js';
 import {createSdkFeatures} from './sdk/features.js';
@@ -194,12 +193,12 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
         serviceVersion
     );
 
-    /** @type {import('@opentelemetry/sdk-trace').SpanProcessor[]} */
+    /** @type {import('./sdk/feature.js').FeatureSpanProcessor[]} */
     const spanProcessors = [];
     /** @type {import('@opentelemetry/sdk-trace').Sampler[]} */
     const traceSamplers = [{shouldSample: () => ({decision: 2})}];
 
-    /** @type {import('@opentelemetry/sdk-logs').LogRecordProcessor[]} */
+    /** @type {import('./sdk/feature.js').FeatureLogRecordProcessor[]} */
     const logProcessors = [];
     /** @type {import('./sdk/sampler.js').LogSampler[]} */
     const logSamplers = [{shouldSample: () => true}];
@@ -258,9 +257,13 @@ export function startBrowserSdkWithDeps(cfg = {}, deps = {}) {
         ),
     ];
 
-    if (shouldStartReplayPipeline) {
+    // TODO: follow up on this. this might be the in the right check instead of sessionManager
+    const sessionAttribsProcessor = logProcessors.find(
+        (p) => p.name === 'SessionLogAttributesProcessor'
+    );
+    if (shouldStartReplayPipeline && sessionAttribsProcessor) {
         const replayLogsPipeline = createSdkLogRecordProcessor([
-            new SessionLogAttributesProcessor({manager: sessionManager}),
+            sessionAttribsProcessor,
             createOtlpBatchLogRecordProcessor(logsUrl, exportHeaders),
         ]);
         loggerProviderProcessors.push(

@@ -5,15 +5,17 @@
 
 /** @typedef {import('@opentelemetry/sdk-trace').Sampler} Sampler */
 /** @typedef {import('@opentelemetry/sdk-trace').SpanProcessor} SpanProcessor */
+/** @typedef {SpanProcessor & {name: string}} FeatureSpanProcessor */
 /** @typedef {import('./sampler.js').LogSampler} LogSampler */
 /** @typedef {import('@opentelemetry/sdk-logs').LogRecordProcessor} LogRecordProcessor */
+/** @typedef {LogRecordProcessor & {name: string}} FeatureLogRecordProcessor */
 /**
  * @typedef {Object} SdkComponents
  * @property {Object} [traces]
- * @property {SpanProcessor[]} [traces.processors] enrichment in the trace SDK pipeline
+ * @property {FeatureSpanProcessor[]} [traces.processors] enrichment in the trace SDK pipeline
  * @property {Sampler} [traces.sampler]
  * @property {Object} [logs]
- * @property {LogRecordProcessor[]} [logs.processors] enrichment in the logs SDK pipeline
+ * @property {FeatureLogRecordProcessor[]} [logs.processors] enrichment in the logs SDK pipeline
  * @property {LogSampler} [logs.sampler] drop/allow via patched `enabled` / `emit`; see {@link LogSampler}
  */
 

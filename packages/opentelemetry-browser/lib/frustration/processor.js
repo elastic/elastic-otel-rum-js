@@ -12,6 +12,9 @@ import {SpanKind} from '@opentelemetry/api';
  * click.
  */
 export class RequestSpanProcessor {
+    /** @type {string} */
+    name = 'RequestSpanProcessor';
+
     /**
      * @param {{
      *  requestStarted: (span: object) => void,

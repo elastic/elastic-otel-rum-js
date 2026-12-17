@@ -58,6 +58,9 @@ function addDimensions(target) {
  * @implements {SpanProcessor}
  */
 export class BrowserDimensionsSpanProcessor {
+    /** @type {string} */
+    name = 'BrowserDimensionsSpanProcessor';
+
     /** @param {AttributeTarget} span */
     onStart(span) {
         addDimensions(span);
@@ -80,6 +83,9 @@ export class BrowserDimensionsSpanProcessor {
  * @implements {LogRecordProcessor}
  */
 export class BrowserDimensionsLogRecordProcessor {
+    /** @type {string} */
+    name = 'BrowserDimensionsLogRecordProcessor';
+
     /** @param {AttributeTarget} logRecord */
     onEmit(logRecord) {
         addDimensions(logRecord);

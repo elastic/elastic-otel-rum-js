@@ -12,6 +12,8 @@
 export class SessionSpanProcessor implements SpanProcessor {
     /** @param {SessionSpanProcessorOptions} options */
     constructor(options: SessionSpanProcessorOptions);
+    /** @type {string} */
+    name: string;
     _manager: import("./manager.js").SessionManager;
     /**
      * @param {import('@opentelemetry/sdk-trace').Span} span
@@ -34,6 +36,8 @@ export class SessionSpanProcessor implements SpanProcessor {
 export class SessionLogAttributesProcessor implements LogRecordProcessor {
     /** @param {SessionLogAttributesProcessorOptions} options */
     constructor(options: SessionLogAttributesProcessorOptions);
+    /** @type {string} */
+    name: string;
     _manager: import("./manager.js").SessionManager;
     /**
      * @param {import('@opentelemetry/sdk-logs').ReadWriteLogRecord} logRecord
@@ -55,6 +59,8 @@ export class SessionLogAttributesProcessor implements LogRecordProcessor {
 export class SessionLogSequenceProcessor implements LogRecordProcessor {
     /** @param {SessionLogSequenceProcessorOptions} options */
     constructor(options: SessionLogSequenceProcessorOptions);
+    /** @type {string} */
+    name: string;
     _manager: import("./manager.js").SessionManager;
     /**
      * @param {import('@opentelemetry/sdk-logs').ReadWriteLogRecord} logRecord

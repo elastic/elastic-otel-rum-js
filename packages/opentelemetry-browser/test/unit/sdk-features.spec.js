@@ -151,3 +151,53 @@ test('createSdkFeatures - each bundle owns an isolated sessions feature', () => 
     assert.notStrictEqual(firstSession, secondSession);
     assert.notStrictEqual(firstSession?.api, secondSession?.api);
 });
+
+test('createSdkFeatures - feature processors expose stable name', () => {
+    const features = createSdkFeatures({
+        session: {sampleRate: 1},
+        frustration: true,
+    });
+
+    /** @type {Record<string, {traces?: string[]; logs?: string[]}>} */
+    const expectedByFeature = {
+        'user-identity': {
+            traces: ['UserSpanProcessor'],
+            logs: ['UserLogRecordProcessor'],
+        },
+        'page-route': {
+            traces: ['PageRouteSpanProcessor'],
+            logs: ['PageRouteLogRecordProcessor'],
+        },
+        'browser-dimensions': {
+            traces: ['BrowserDimensionsSpanProcessor'],
+            logs: ['BrowserDimensionsLogRecordProcessor'],
+        },
+        frustration: {traces: ['RequestSpanProcessor']},
+        session: {
+            traces: ['SessionSpanProcessor'],
+            logs: [
+                'SessionLogAttributesProcessor',
+                'SessionLogSequenceProcessor',
+            ],
+        },
+    };
+
+    for (const feature of features.features) {
+        const expected = expectedByFeature[feature.name];
+        if (!expected) {
+            continue;
+        }
+        if (expected.traces) {
+            const names = feature.components.traces?.processors?.map(
+                (p) => p.name
+            );
+            assert.deepStrictEqual(names, expected.traces);
+        }
+        if (expected.logs) {
+            const names = feature.components.logs?.processors?.map(
+                (p) => p.name
+            );
+            assert.deepStrictEqual(names, expected.logs);
+        }
+    }
+});

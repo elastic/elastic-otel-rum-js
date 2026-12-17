@@ -20,6 +20,9 @@ import {sessionToAttributes} from './state.js';
  * @implements {SpanProcessor}
  */
 export class SessionSpanProcessor {
+    /** @type {string} */
+    name = 'SessionSpanProcessor';
+
     /** @param {SessionSpanProcessorOptions} options */
     constructor(options) {
         this._manager = options.manager;
@@ -52,6 +55,9 @@ export class SessionSpanProcessor {
  * @implements {LogRecordProcessor}
  */
 export class SessionLogAttributesProcessor {
+    /** @type {string} */
+    name = 'SessionLogAttributesProcessor';
+
     /** @param {SessionLogAttributesProcessorOptions} options */
     constructor(options) {
         this._manager = options.manager;
@@ -83,6 +89,9 @@ export class SessionLogAttributesProcessor {
  * @implements {LogRecordProcessor}
  */
 export class SessionLogSequenceProcessor {
+    /** @type {string} */
+    name = 'SessionLogSequenceProcessor';
+
     /** @param {SessionLogSequenceProcessorOptions} options */
     constructor(options) {
         this._manager = options.manager;
