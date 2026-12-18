@@ -11,7 +11,6 @@
 import {createReplayCapture} from './capture.js';
 import {normalizeReplayConfig} from './config.js';
 import {createRrwebRecorder} from './rrweb-recorder.js';
-import {resolveExportsWithoutSession} from '../session/config.js';
 
 /** @type {import('./capture.js').ReplayRecorderFactory} */
 const recorderFactory = createRrwebRecorder;
@@ -138,13 +137,17 @@ function createReplayFeatureFromConfig(replayConfig, runtime) {
 export const replayFeature = {
     /** @param {import('../sdk/feature.js').BrowserSdkConfigRecord} config */
     normalizeConfig(config) {
+        let exportsWithoutSession = true;
+        let sampleRate = config.session?.sampleRate;
+        if (typeof sampleRate === 'number' && !isNaN(sampleRate)) {
+            sampleRate = Math.min(Math.max(sampleRate, 0), 1);
+            sampleRate = Math.round(sampleRate * 10000) / 10000;
+            exportsWithoutSession = sampleRate === 1;
+        }
+
         const replay = {
             ...normalizeReplayConfig(config.replay),
-            exportsWithoutSession: resolveExportsWithoutSession(
-                /** @type {import('../session/config.js').SessionConfig | undefined} */ (
-                    config.session
-                )
-            ),
+            exportsWithoutSession,
         };
         return {
             ...config,
