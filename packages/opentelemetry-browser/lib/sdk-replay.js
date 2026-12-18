@@ -1,0 +1,26 @@
+/*
+ * Copyright Elasticsearch B.V. and contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import {actionFeature} from './action/feature.js';
+import {browserDimensionsFeature} from './browser-dimensions/feature.js';
+import {frustrationFeature} from './frustration/feature.js';
+import {pageRouteFeature} from './page-route/feature.js';
+import {replayFeature} from './replay/feature.js';
+import {sessionFeature} from './session/feature.js';
+import {userIdentityFeature} from './user-identity/feature.js';
+import {createBrowserSdk} from './sdk/sdk-factory.js';
+
+/**
+ * The replay SDK is default + replay feature
+ */
+export const startBrowserSdk = createBrowserSdk([
+    userIdentityFeature,
+    pageRouteFeature,
+    browserDimensionsFeature,
+    actionFeature,
+    frustrationFeature,
+    sessionFeature,
+    replayFeature,
+]);

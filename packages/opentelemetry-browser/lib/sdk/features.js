@@ -14,6 +14,9 @@ import {createSdkFeatureRuntime} from './runtime.js';
 
 /** @typedef {import('./feature.js').SdkFeature<import('./feature.js').FeatureApi>} AnySdkFeature */
 /** @typedef {import('./feature.js').BrowserSdkConfigRecord} BrowserSdkConfigRecord */
+/** @typedef {import('./feature.js').SdkFeatureModule} SdkFeatureModule */
+/** @typedef {import('./feature.js').SdkFeature} SdkFeature */
+/** @typedef {import('./feature.js').FeatureApi} FeatureApi */
 
 /**
  * @typedef {Object} SdkFeatureBundle
@@ -23,41 +26,34 @@ import {createSdkFeatureRuntime} from './runtime.js';
 
 /** @typedef {import('../sdk.js').BrowserSdkConfiguration} BrowserSdkConfiguration */
 
-/**
- * @param {BrowserSdkConfiguration} config
- * @returns {BrowserSdkConfigRecord}
- */
-function normalizeSdkConfiguration(config) {
-    /** @type {BrowserSdkConfigRecord} */
-    let normalized = {...config};
-    normalized = userIdentityFeature.normalizeConfig(normalized);
-    normalized = pageRouteFeature.normalizeConfig(normalized);
-    normalized = browserDimensionsFeature.normalizeConfig(normalized);
-    normalized = actionFeature.normalizeConfig(normalized);
-    normalized = frustrationFeature.normalizeConfig(normalized);
-    normalized = sessionFeature.normalizeConfig(normalized);
-    normalized = replayFeature.normalizeConfig(normalized);
-    return normalized;
-}
+/** @type {readonly SdkFeatureModule[]} */
+export const defaultSdkFeatureModules = [
+    userIdentityFeature,
+    pageRouteFeature,
+    browserDimensionsFeature,
+    actionFeature,
+    frustrationFeature,
+    sessionFeature,
+    replayFeature,
+];
 
 /**
  * @param {BrowserSdkConfiguration} config
+ * @param {readonly SdkFeatureModule[]} featureModules
  * @returns {SdkFeatureBundle}
  */
-export function createSdkFeatures(config) {
+export function createSdkFeatureBundle(config, featureModules) {
     const runtime = createSdkFeatureRuntime();
-    const normalized = normalizeSdkConfiguration(config);
+    /** @type {BrowserSdkConfigRecord} */
+    let normalized = {...config};
+    for (const featureModule of featureModules) {
+        normalized = featureModule.normalizeConfig(normalized);
+    }
 
-    /** @type {AnySdkFeature[]} */
-    const features = [
-        userIdentityFeature.create(normalized, runtime),
-        pageRouteFeature.create(normalized, runtime),
-        browserDimensionsFeature.create(normalized, runtime),
-        actionFeature.create(normalized, runtime),
-        frustrationFeature.create(normalized, runtime),
-        sessionFeature.create(normalized, runtime),
-        replayFeature.create(normalized, runtime),
-    ];
+    /** @type {SdkFeature<FeatureApi>[]} */
+    const features = featureModules.map((featureModule) =>
+        featureModule.create(normalized, runtime)
+    );
 
     return {
         features,
@@ -82,4 +78,12 @@ export function createSdkFeatures(config) {
             return pending;
         },
     };
+}
+
+/**
+ * @param {BrowserSdkConfiguration} config
+ * @returns {SdkFeatureBundle}
+ */
+export function createSdkFeatures(config) {
+    return createSdkFeatureBundle(config, defaultSdkFeatureModules);
 }

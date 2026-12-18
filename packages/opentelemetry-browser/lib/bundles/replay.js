@@ -3,6 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {startBrowserSdk} from '../default-entry.js';
+import {startBrowserSdk} from '../sdk-replay.js';
 
 globalThis['startBrowserSdk'] = startBrowserSdk;
