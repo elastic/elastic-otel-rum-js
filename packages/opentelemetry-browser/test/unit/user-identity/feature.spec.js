@@ -7,6 +7,7 @@ import assert from 'node:assert';
 import {test} from 'node:test';
 
 import {userIdentityFeature} from '../../../lib/user-identity/feature.js';
+import {mockFeatureRuntime} from '../sdk-feature-test-utils.js';
 import {fakeRecord} from './test-utils.js';
 import {
     UserLogRecordProcessor,
@@ -14,7 +15,7 @@ import {
 } from '../../../lib/user-identity/processors.js';
 
 test('createUserIdentityFeature - exposes user trace and log components', (t) => {
-    const feature = userIdentityFeature.create({});
+    const feature = userIdentityFeature.create({}, mockFeatureRuntime());
     t.after(() => feature.shutdown());
 
     assert.strictEqual(feature.name, 'user-identity');
@@ -36,7 +37,7 @@ test('createUserIdentityFeature - exposes user trace and log components', (t) =>
 });
 
 test('createUserIdentityFeature - api setUser and clearUser update stamped telemetry', () => {
-    const feature = userIdentityFeature.create({});
+    const feature = userIdentityFeature.create({}, mockFeatureRuntime());
     const spanProcessor = feature.components.traces?.processors?.[0];
     const logProcessor = feature.components.logs?.processors?.[0];
     assert.ok(spanProcessor);
@@ -61,7 +62,7 @@ test('createUserIdentityFeature - api setUser and clearUser update stamped telem
 });
 
 test('createUserIdentityFeature - shutdown clears identity and api becomes a no-op', () => {
-    const feature = userIdentityFeature.create({});
+    const feature = userIdentityFeature.create({}, mockFeatureRuntime());
     feature.api.setUser({id: 'u-1'});
 
     feature.shutdown();
@@ -78,8 +79,8 @@ test('createUserIdentityFeature - shutdown clears identity and api becomes a no-
 });
 
 test('createUserIdentityFeature - each instance owns an isolated manager', () => {
-    const first = userIdentityFeature.create({});
-    const second = userIdentityFeature.create({});
+    const first = userIdentityFeature.create({}, mockFeatureRuntime());
+    const second = userIdentityFeature.create({}, mockFeatureRuntime());
 
     assert.notStrictEqual(first, second);
     assert.notStrictEqual(first.api, second.api);

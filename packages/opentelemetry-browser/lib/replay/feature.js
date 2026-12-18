@@ -134,7 +134,7 @@ function createReplayFeatureFromConfig(replayConfig, runtime) {
     };
 }
 
-/** @type {import('../sdk/feature.js').SdkFeatureModule<FeatureApi> & {create: (config: import('../sdk/feature.js').BrowserSdkConfigRecord, runtime: SdkFeatureRuntime) => import('../sdk/feature.js').SdkFeature<FeatureApi>}} */
+/** @type {import('../sdk/feature.js').SdkFeatureModule<FeatureApi>} */
 export const replayFeature = {
     /** @param {import('../sdk/feature.js').BrowserSdkConfigRecord} config */
     normalizeConfig(config) {

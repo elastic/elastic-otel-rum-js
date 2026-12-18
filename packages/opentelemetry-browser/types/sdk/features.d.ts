@@ -1,10 +1,10 @@
-/** @typedef {import('./feature.js').SdkFeature<import('./feature.js').FeatureApi>} AnySdkFeature */
 /**
- * @param {import('../sdk.js').BrowserSdkConfiguration} config
+ * @param {BrowserSdkConfiguration} config
  * @returns {SdkFeatureBundle}
  */
-export function createSdkFeatures(config: import("../sdk.js").BrowserSdkConfiguration): SdkFeatureBundle;
+export function createSdkFeatures(config: BrowserSdkConfiguration): SdkFeatureBundle;
 export type AnySdkFeature = import("./feature.js").SdkFeature<import("./feature.js").FeatureApi>;
+export type BrowserSdkConfigRecord = import("./feature.js").BrowserSdkConfigRecord;
 export type SdkFeatureBundle = {
     /**
      * registered features, in startup order
@@ -15,3 +15,4 @@ export type SdkFeatureBundle = {
      */
     shutdown: () => Promise<void>[];
 };
+export type BrowserSdkConfiguration = import("../sdk.js").BrowserSdkConfiguration;

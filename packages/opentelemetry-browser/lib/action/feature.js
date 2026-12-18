@@ -44,7 +44,7 @@ export const actionFeature = {
     normalizeConfig(config) {
         return {...config};
     },
-    create(_config) {
+    create(_config, _runtime) {
         return createActionFeatureFromConfig({});
     },
 };

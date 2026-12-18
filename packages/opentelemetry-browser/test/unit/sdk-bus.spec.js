@@ -20,7 +20,7 @@ test('createSdkBus - delivers session events to subscribers', () => {
         ends += 1;
     });
 
-  bus.publish('session:start', {
+    bus.publish('session:start', {
         id: 'a',
         startTimestamp: 1,
         sampled: true,

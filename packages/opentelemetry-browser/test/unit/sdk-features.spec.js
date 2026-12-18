@@ -6,9 +6,7 @@
 import assert from 'node:assert';
 import {test} from 'node:test';
 
-import {
-    createSdkFeatures,
-} from '../../lib/sdk/features.js';
+import {createSdkFeatures} from '../../lib/sdk/features.js';
 import {mockFeatureStartDeps} from './sdk-feature-test-utils.js';
 import {installUnitTestGlobals} from './session-utils.js';
 

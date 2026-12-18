@@ -48,16 +48,14 @@ export function createSdkFeatures(config) {
     const runtime = createSdkFeatureRuntime();
     const normalized = normalizeSdkConfiguration(config);
 
-    const session = sessionFeature.create(normalized, runtime);
-
     /** @type {AnySdkFeature[]} */
     const features = [
-        userIdentityFeature.create(normalized),
-        pageRouteFeature.create(normalized),
-        browserDimensionsFeature.create(normalized),
-        actionFeature.create(normalized),
-        frustrationFeature.create(normalized),
-        session,
+        userIdentityFeature.create(normalized, runtime),
+        pageRouteFeature.create(normalized, runtime),
+        browserDimensionsFeature.create(normalized, runtime),
+        actionFeature.create(normalized, runtime),
+        frustrationFeature.create(normalized, runtime),
+        sessionFeature.create(normalized, runtime),
         replayFeature.create(normalized, runtime),
     ];
 

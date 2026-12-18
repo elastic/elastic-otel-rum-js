@@ -28,7 +28,11 @@ export function normalizeFrustrationConfig(config) {
     if (config === undefined || config === true) {
         return {enabled: true};
     }
-    if (typeof config !== 'object' || config === null || Array.isArray(config)) {
+    if (
+        typeof config !== 'object' ||
+        config === null ||
+        Array.isArray(config)
+    ) {
         diag.warn(
             `Invalid "frustration" configuration. Frustration signals are reported without ignored selectors.`
         );

@@ -8,11 +8,15 @@ import {test} from 'node:test';
 
 import {frustrationFeature} from '../../../lib/frustration/feature.js';
 import {RequestSpanProcessor} from '../../../lib/frustration/processor.js';
-import {mockFeatureStartDeps} from '../sdk-feature-test-utils.js';
+import {
+    mockFeatureRuntime,
+    mockFeatureStartDeps,
+} from '../sdk-feature-test-utils.js';
 
 test('createFrustrationFeature - disabled when frustration is false', () => {
     const feature = frustrationFeature.create(
-        frustrationFeature.normalizeConfig({frustration: false})
+        frustrationFeature.normalizeConfig({frustration: false}),
+        mockFeatureRuntime()
     );
 
     assert.strictEqual(feature.name, 'frustration');
@@ -23,7 +27,8 @@ test('createFrustrationFeature - disabled when frustration is false', () => {
 
 test('createFrustrationFeature - enabled registers request span processor', (t) => {
     const feature = frustrationFeature.create(
-        frustrationFeature.normalizeConfig({frustration: true})
+        frustrationFeature.normalizeConfig({frustration: true}),
+        mockFeatureRuntime()
     );
     t.after(() => feature.shutdown());
 
@@ -46,7 +51,8 @@ test('createFrustrationFeature - start uses logger from start deps', (t) => {
         },
     };
     const feature = frustrationFeature.create(
-        frustrationFeature.normalizeConfig({frustration: true})
+        frustrationFeature.normalizeConfig({frustration: true}),
+        mockFeatureRuntime()
     );
     t.after(() => feature.shutdown());
     feature.start({loggerProvider});

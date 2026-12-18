@@ -58,7 +58,7 @@ export const pageRouteFeature = {
             pageRoute: {...normalizePageRouteConfig(config.pageRoute)},
         };
     },
-    create(config) {
+    create(config, _runtime) {
         return createPageRouteFeatureFromConfig(config.pageRoute ?? {});
     },
 };

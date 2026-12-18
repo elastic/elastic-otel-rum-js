@@ -47,12 +47,16 @@
  */
 
 /**
+ * @typedef {import('./runtime.js').SdkFeatureRuntime} SdkFeatureRuntime
+ */
+
+/**
  * Feature factory: normalizes its slice of SDK config, then builds a runtime feature.
  * @template {FeatureApi} [ApiType=FeatureApi]
  * @template {object} [SdkConfig=BrowserSdkConfiguration] full SDK configuration object
  * @typedef {Object} SdkFeatureModule
  * @property {(record: FeatureConfigRecord<SdkConfig>) => FeatureConfigRecord<SdkConfig>} normalizeConfig
- * @property {(config: FeatureConfigRecord<SdkConfig>) => SdkFeature<ApiType>} create
+ * @property {(config: FeatureConfigRecord<SdkConfig>, runtime: SdkFeatureRuntime) => SdkFeature<ApiType>} create
  */
 
 /**

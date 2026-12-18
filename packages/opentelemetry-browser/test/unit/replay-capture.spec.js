@@ -536,4 +536,3 @@ test('createReplayCapture retries start emit after logger.emit throws on start',
     );
     assert.strictEqual(startEmitAttempts, 2);
 });
-

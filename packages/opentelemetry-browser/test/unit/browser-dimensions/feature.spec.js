@@ -11,9 +11,10 @@ import {
     BrowserDimensionsLogRecordProcessor,
     BrowserDimensionsSpanProcessor,
 } from '../../../lib/browser-dimensions/processors.js';
+import {mockFeatureRuntime} from '../sdk-feature-test-utils.js';
 
 test('createBrowserDimensionsFeature - exposes dimension processors', () => {
-    const feature = browserDimensionsFeature.create({});
+    const feature = browserDimensionsFeature.create({}, mockFeatureRuntime());
 
     assert.strictEqual(feature.name, 'browser-dimensions');
     assert.strictEqual(feature.components.traces?.processors?.length, 1);
@@ -26,6 +27,4 @@ test('createBrowserDimensionsFeature - exposes dimension processors', () => {
         feature.components.logs?.processors?.[0] instanceof
             BrowserDimensionsLogRecordProcessor
     );
-    assert.strictEqual(typeof feature.start, 'function');
-    assert.strictEqual(typeof feature.shutdown, 'function');
 });

@@ -35,5 +35,8 @@ export type NormalizedReplayConfig = {
     sampleRate: number;
     errorSampleRate: number;
     privacy: NormalizedReplayPrivacy;
+    /**
+     * from `session.sampleRate` at SDK init
+     */
     exportsWithoutSession: boolean;
 };

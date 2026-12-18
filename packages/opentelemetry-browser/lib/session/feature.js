@@ -129,7 +129,7 @@ function createSessionFeatureFromConfig(sessionConfig, runtime) {
     };
 }
 
-/** @type {import('../sdk/feature.js').SdkFeatureModule<SessionApi> & {create: (config: import('../sdk/feature.js').BrowserSdkConfigRecord, runtime: SdkFeatureRuntime) => import('../sdk/feature.js').SdkFeature<SessionApi>}} */
+/** @type {import('../sdk/feature.js').SdkFeatureModule<SessionApi>} */
 export const sessionFeature = {
     /** @param {import('../sdk/feature.js').BrowserSdkConfigRecord} config */
     normalizeConfig(config) {

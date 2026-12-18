@@ -17,7 +17,10 @@ import {
 import {sessionFeature} from '../../lib/session/feature.js';
 import {createSdkLogRecordProcessor} from '../../lib/sdk/processors.js';
 import {EDOT_VERSION} from '../../lib/version.js';
-import {mockFeatureStartDeps} from './sdk-feature-test-utils.js';
+import {
+    mockFeatureRuntime,
+    mockFeatureStartDeps,
+} from './sdk-feature-test-utils.js';
 import {installUnitTestGlobals, MemoryStorage} from './session-utils.js';
 
 const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
@@ -92,7 +95,10 @@ function captureSessionLogsThroughProcessors(components) {
 
 test('createSessionFeature - exposes session trace and log components', (t) => {
     clearWebStorage();
-    const feature = sessionFeature.create({session: {sampleRate: 1}});
+    const feature = sessionFeature.create(
+        {session: {sampleRate: 1}},
+        mockFeatureRuntime()
+    );
     t.after(() => feature.shutdown());
 
     assert.strictEqual(feature.name, 'session');
@@ -121,7 +127,10 @@ test('createSessionFeature - session.start uses logger from start deps', (t) => 
             };
         },
     };
-    const feature = sessionFeature.create({session: {sampleRate: 1}});
+    const feature = sessionFeature.create(
+        {session: {sampleRate: 1}},
+        mockFeatureRuntime()
+    );
     t.after(() => feature.shutdown());
     feature.start({loggerProvider});
     assert.strictEqual(getLoggerCalls, 1);
@@ -129,7 +138,10 @@ test('createSessionFeature - session.start uses logger from start deps', (t) => 
 
 test('createSessionFeature - session.start log includes session and tab id after processors run', (t) => {
     clearWebStorage();
-    const feature = sessionFeature.create({session: {sampleRate: 1}});
+    const feature = sessionFeature.create(
+        {session: {sampleRate: 1}},
+        mockFeatureRuntime()
+    );
     t.after(() => feature.shutdown());
 
     const {emitted, restore} = captureSessionLogsThroughProcessors(
@@ -151,7 +163,10 @@ test('createSessionFeature - session.start log includes session and tab id after
 
 test('createSessionFeature - shutdown clears the public API session', (t) => {
     clearWebStorage();
-    const feature = sessionFeature.create({session: {sampleRate: 1}});
+    const feature = sessionFeature.create(
+        {session: {sampleRate: 1}},
+        mockFeatureRuntime()
+    );
     t.after(() => feature.shutdown());
 
     feature.start(mockFeatureStartDeps());
@@ -162,16 +177,28 @@ test('createSessionFeature - shutdown clears the public API session', (t) => {
 });
 
 test('createSessionFeature - each instance exposes its own api object', () => {
-    const first = sessionFeature.create({session: {sampleRate: 1}});
-    const second = sessionFeature.create({session: {sampleRate: 1}});
+    const first = sessionFeature.create(
+        {session: {sampleRate: 1}},
+        mockFeatureRuntime()
+    );
+    const second = sessionFeature.create(
+        {session: {sampleRate: 1}},
+        mockFeatureRuntime()
+    );
 
     assert.notStrictEqual(first.api, second.api);
 });
 
 test('createSessionFeature - shutdown on one instance does not clear another', (t) => {
     clearWebStorage();
-    const left = sessionFeature.create({session: {sampleRate: 1}});
-    const right = sessionFeature.create({session: {sampleRate: 1}});
+    const left = sessionFeature.create(
+        {session: {sampleRate: 1}},
+        mockFeatureRuntime()
+    );
+    const right = sessionFeature.create(
+        {session: {sampleRate: 1}},
+        mockFeatureRuntime()
+    );
     t.after(() => {
         left.shutdown();
         right.shutdown();
@@ -196,7 +223,7 @@ test('createSessionFeature - returns no components when web storage is missing',
         globalThis.sessionStorage = originals[1];
     });
 
-    const feature = sessionFeature.create({session: {}});
+    const feature = sessionFeature.create({session: {}}, mockFeatureRuntime());
     t.after(() => feature.shutdown());
 
     assert.deepStrictEqual(feature.components, {});
@@ -206,7 +233,10 @@ test('createSessionFeature - returns no components when web storage is missing',
 
 test('createSessionFeature - session sampler drops spans when the session is not sampled', (t) => {
     clearWebStorage();
-    const feature = sessionFeature.create({session: {sampleRate: 0}});
+    const feature = sessionFeature.create(
+        {session: {sampleRate: 0}},
+        mockFeatureRuntime()
+    );
     t.after(() => feature.shutdown());
 
     feature.start(mockFeatureStartDeps());
@@ -227,7 +257,10 @@ test('createSessionFeature - session sampler drops spans when the session is not
 
 test('createSessionFeature - session log sampler drops logs when the session is not sampled', (t) => {
     clearWebStorage();
-    const feature = sessionFeature.create({session: {sampleRate: 0}});
+    const feature = sessionFeature.create(
+        {session: {sampleRate: 0}},
+        mockFeatureRuntime()
+    );
     t.after(() => feature.shutdown());
 
     feature.start(mockFeatureStartDeps());
@@ -249,14 +282,20 @@ test('createSessionFeature - new instance after shutdown gets a new session', (t
         globalThis.sessionStorage = originals[1];
     });
 
-    const feature = sessionFeature.create({session: {sampleRate: 1}});
+    const feature = sessionFeature.create(
+        {session: {sampleRate: 1}},
+        mockFeatureRuntime()
+    );
     t.after(() => feature.shutdown());
 
     feature.start(mockFeatureStartDeps());
     const firstId = feature.api.getSession()?.id;
     feature.shutdown();
 
-    const next = sessionFeature.create({session: {sampleRate: 1}});
+    const next = sessionFeature.create(
+        {session: {sampleRate: 1}},
+        mockFeatureRuntime()
+    );
     t.after(() => next.shutdown());
     next.start(mockFeatureStartDeps());
     const secondId = next.api.getSession()?.id;

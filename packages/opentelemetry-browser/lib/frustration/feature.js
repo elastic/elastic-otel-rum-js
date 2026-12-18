@@ -68,7 +68,7 @@ export const frustrationFeature = {
             frustration: normalizeFrustrationConfig(config.frustration),
         };
     },
-    create(config) {
+    create(config, _runtime) {
         return createFrustrationFeatureFromConfig(
             /** @type {NormalizedFrustrationConfig} */ (
                 config.frustration ?? normalizeFrustrationConfig(undefined)

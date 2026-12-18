@@ -7,8 +7,10 @@ import assert from 'node:assert';
 import {test} from 'node:test';
 
 import {replayFeature} from '../../lib/replay/feature.js';
-import {createSdkFeatureRuntime} from '../../lib/sdk/runtime.js';
-import {mockFeatureStartDeps} from './sdk-feature-test-utils.js';
+import {
+    mockFeatureRuntime,
+    mockFeatureStartDeps,
+} from './sdk-feature-test-utils.js';
 import {installUnitTestGlobals} from './session-utils.js';
 
 installUnitTestGlobals();
@@ -21,14 +23,10 @@ function sdkWithReplay(replay, session) {
     return replayFeature.normalizeConfig({replay, session});
 }
 
-function runtime() {
-    return createSdkFeatureRuntime();
-}
-
 test('createReplayFeature - exposes empty api and no components', () => {
     const feature = replayFeature.create(
         sdkWithReplay({enabled: false}),
-        runtime()
+        mockFeatureRuntime()
     );
     assert.strictEqual(feature.name, 'replay');
     assert.deepStrictEqual(feature.api, {});
@@ -53,7 +51,7 @@ test('createReplayFeature - normalizeConfig sets exportsWithoutSession from sess
 });
 
 test('createReplayFeature - session start starts recorder when sampled', () => {
-    const rt = runtime();
+    const rt = mockFeatureRuntime();
     const feature = replayFeature.create(sdkWithReplay({enabled: true}), rt);
     const deps = mockFeatureStartDeps();
     feature.start(deps);
@@ -68,7 +66,7 @@ test('createReplayFeature - session start starts recorder when sampled', () => {
 });
 
 test('createReplayFeature - session start does not record when unsampled', () => {
-    const rt = runtime();
+    const rt = mockFeatureRuntime();
     const feature = replayFeature.create(sdkWithReplay({enabled: true}), rt);
     feature.start(mockFeatureStartDeps());
 
@@ -84,7 +82,7 @@ test('createReplayFeature - session start does not record when unsampled', () =>
 });
 
 test('createReplayFeature - shutdown resolves when enabled and started', async () => {
-    const rt = runtime();
+    const rt = mockFeatureRuntime();
     const feature = replayFeature.create(sdkWithReplay({enabled: true}), rt);
 
     feature.start(mockFeatureStartDeps());
@@ -100,7 +98,7 @@ test('createReplayFeature - shutdown resolves when enabled and started', async (
 });
 
 test('createReplayFeature - exportsWithoutSession records before first session', () => {
-    const rt = runtime();
+    const rt = mockFeatureRuntime();
     const config = sdkWithReplay({enabled: true}, {sampleRate: 1});
     const feature = replayFeature.create(config, rt);
     assert.doesNotThrow(() => feature.start(mockFeatureStartDeps()));

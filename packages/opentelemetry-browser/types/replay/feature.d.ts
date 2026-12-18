@@ -1,5 +1,6 @@
-import type { FeatureApi, BrowserSdkConfigRecord, SdkFeature, SdkFeatureModule } from "../sdk/feature.js";
-import type { SdkFeatureRuntime } from "../sdk/runtime.js";
-export const replayFeature: SdkFeatureModule<FeatureApi> & {
-    create: (config: BrowserSdkConfigRecord, runtime: SdkFeatureRuntime) => SdkFeature<FeatureApi>;
-};
+/** @type {import('../sdk/feature.js').SdkFeatureModule<FeatureApi>} */
+export const replayFeature: import("../sdk/feature.js").SdkFeatureModule<FeatureApi>;
+export type FeatureApi = import("../sdk/feature.js").FeatureApi;
+export type NormalizedReplayConfig = import("./types.js").NormalizedReplayConfig;
+export type SessionInfo = import("../session/state.js").SessionInfo;
+export type SdkFeatureRuntime = import("../sdk/runtime.js").SdkFeatureRuntime;

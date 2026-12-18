@@ -1,2 +1,4 @@
-import type { FeatureApi, SdkFeatureModule } from "../sdk/feature.js";
-export const frustrationFeature: SdkFeatureModule<FeatureApi>;
+/** @type {import('../sdk/feature.js').SdkFeatureModule<FeatureApi>} */
+export const frustrationFeature: import("../sdk/feature.js").SdkFeatureModule<FeatureApi>;
+export type NormalizedFrustrationConfig = import("./config.js").NormalizedFrustrationConfig;
+export type FeatureApi = import("../sdk/feature.js").FeatureApi;

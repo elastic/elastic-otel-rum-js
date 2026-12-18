@@ -50,7 +50,7 @@ export const userIdentityFeature = {
     normalizeConfig(config) {
         return {...config};
     },
-    create(_config) {
+    create(_config, _runtime) {
         return createUserIdentityFeatureFromConfig({});
     },
 };

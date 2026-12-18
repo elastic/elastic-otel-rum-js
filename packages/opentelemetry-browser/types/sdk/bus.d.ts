@@ -1,4 +1,25 @@
-import type { SessionInfo } from "../session/state.js";
+/** @typedef {import('../session/state.js').SessionInfo} SessionInfo */
+/**
+ * @typedef {{
+ *   'session:start': (current: SessionInfo, previous?: SessionInfo) => void;
+ *   'session:end': (session: SessionInfo) => void;
+ * }} SdkBusEvents
+ */
+/**
+ * @template {keyof SdkBusEvents} EventName
+ * @typedef {SdkBusEvents[EventName]} SdkBusHandler
+ */
+/**
+ * @typedef {Object} SdkBus
+ * @property {<EventName extends keyof SdkBusEvents>(eventName: EventName, handler: SdkBusHandler<EventName>) => () => void} subscribe
+ * @property {<EventName extends keyof SdkBusEvents>(eventName: EventName, ...args: Parameters<SdkBusHandler<EventName>>) => void} publish
+ * @property {() => void} clear
+ */
+/**
+ * @returns {SdkBus}
+ */
+export function createSdkBus(): SdkBus;
+export type SessionInfo = import("../session/state.js").SessionInfo;
 export type SdkBusEvents = {
     "session:start": (current: SessionInfo, previous?: SessionInfo) => void;
     "session:end": (session: SessionInfo) => void;
@@ -9,4 +30,3 @@ export type SdkBus = {
     publish: <EventName extends keyof SdkBusEvents>(eventName: EventName, ...args: Parameters<SdkBusHandler<EventName>>) => void;
     clear: () => void;
 };
-export function createSdkBus(): SdkBus;
