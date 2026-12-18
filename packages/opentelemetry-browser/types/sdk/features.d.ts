@@ -1,14 +1,3 @@
-/**
- * @param {BrowserSdkConfiguration} config
- * @param {readonly SdkFeatureModule[]} featureModules
- * @returns {SdkFeatureBundle}
- */
-export function createSdkFeatureBundle(config: BrowserSdkConfiguration, featureModules: readonly SdkFeatureModule[]): SdkFeatureBundle;
-/**
- * @param {BrowserSdkConfiguration} config
- * @returns {SdkFeatureBundle}
- */
-export function createSdkFeatures(config: BrowserSdkConfiguration): SdkFeatureBundle;
 /** @typedef {import('./feature.js').SdkFeature<import('./feature.js').FeatureApi>} AnySdkFeature */
 /** @typedef {import('./feature.js').BrowserSdkConfigRecord} BrowserSdkConfigRecord */
 /** @typedef {import('./feature.js').SdkFeatureModule} SdkFeatureModule */
@@ -19,8 +8,12 @@ export function createSdkFeatures(config: BrowserSdkConfiguration): SdkFeatureBu
  * @property {() => Promise<void>[]} shutdown stops features in reverse order; may return pending promises
  */
 /** @typedef {import('./sdk-factory.js').BrowserSdkConfiguration} BrowserSdkConfiguration */
-/** @type {readonly SdkFeatureModule[]} */
-export const defaultSdkFeatureModules: readonly SdkFeatureModule[];
+/**
+ * @param {BrowserSdkConfiguration} config
+ * @param {readonly SdkFeatureModule[]} featureModules
+ * @returns {SdkFeatureBundle}
+ */
+export function createSdkFeatureBundle(config: BrowserSdkConfiguration, featureModules: readonly SdkFeatureModule[]): SdkFeatureBundle;
 export type AnySdkFeature = import("./feature.js").SdkFeature<import("./feature.js").FeatureApi>;
 export type BrowserSdkConfigRecord = import("./feature.js").BrowserSdkConfigRecord;
 export type SdkFeatureModule = import("./feature.js").SdkFeatureModule;

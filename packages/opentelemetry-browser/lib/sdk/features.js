@@ -3,13 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {actionFeature} from '../action/feature.js';
-import {browserDimensionsFeature} from '../browser-dimensions/feature.js';
-import {frustrationFeature} from '../frustration/feature.js';
-import {pageRouteFeature} from '../page-route/feature.js';
-import {replayFeature} from '../replay/feature.js';
-import {sessionFeature} from '../session/feature.js';
-import {userIdentityFeature} from '../user-identity/feature.js';
 import {createSdkFeatureRuntime} from './runtime.js';
 
 /** @typedef {import('./feature.js').SdkFeature<import('./feature.js').FeatureApi>} AnySdkFeature */
@@ -24,17 +17,6 @@ import {createSdkFeatureRuntime} from './runtime.js';
  */
 
 /** @typedef {import('./sdk-factory.js').BrowserSdkConfiguration} BrowserSdkConfiguration */
-
-/** @type {readonly SdkFeatureModule[]} */
-export const defaultSdkFeatureModules = [
-    userIdentityFeature,
-    pageRouteFeature,
-    browserDimensionsFeature,
-    actionFeature,
-    frustrationFeature,
-    sessionFeature,
-    replayFeature,
-];
 
 /**
  * @param {BrowserSdkConfiguration} config
@@ -77,12 +59,4 @@ export function createSdkFeatureBundle(config, featureModules) {
             return pending;
         },
     };
-}
-
-/**
- * @param {BrowserSdkConfiguration} config
- * @returns {SdkFeatureBundle}
- */
-export function createSdkFeatures(config) {
-    return createSdkFeatureBundle(config, defaultSdkFeatureModules);
 }
