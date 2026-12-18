@@ -5,7 +5,7 @@
   "description": "Test app for logs in webpack 5",
   "type": "module",
   "scripts": {
-    "test:bundle": "npm i && webpack --config webpack.config.mjs",
+    "test:bundle": "npm i && webpack --config webpack.config.mjs && node ../verify-dual-entry.mjs build/default.js build/replay.js",
     "start": "npm i && webpack serve --config webpack.config.mjs --open"
   },
   "author": "Elastic Observability <https://www.elastic.co/observability>",

@@ -5,15 +5,10 @@
 
 import {nodeResolve} from '@rollup/plugin-node-resolve';
 
-export default {
-    input: 'src/index.js',
+/** @type {import('rollup').RollupOptions} */
+const shared = {
     context: 'window',
     external: [],
-    output: {
-        file: 'build/bundle.js',
-        format: 'iife',
-        sourcemap: true,
-    },
     plugins: [
         nodeResolve({
             browser: true,
@@ -21,3 +16,25 @@ export default {
         }),
     ],
 };
+
+/** @type {import('rollup').RollupOptions[]} */
+export default [
+    {
+        ...shared,
+        input: 'src/index.js',
+        output: {
+            file: 'build/default.js',
+            format: 'iife',
+            sourcemap: true,
+        },
+    },
+    {
+        ...shared,
+        input: 'src/replay.js',
+        output: {
+            file: 'build/replay.js',
+            format: 'iife',
+            sourcemap: true,
+        },
+    },
+];

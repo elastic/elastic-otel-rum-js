@@ -5,7 +5,7 @@
   "description": "Test EDOT with Rollup",
   "type": "module",
   "scripts": {
-    "test:bundle": "npm i && rollup --config rollup.config.js"
+    "test:bundle": "npm i && rollup --config rollup.config.js && node ../verify-dual-entry.mjs build/default.js build/replay.js"
   },
   "author": "Elastic Observability <https://www.elastic.co/observability>",
   "license": "Apache-2.0",
