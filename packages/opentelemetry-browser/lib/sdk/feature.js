@@ -38,7 +38,7 @@
  */
 
 /**
- * @typedef {import('../sdk.js').BrowserSdkConfiguration} BrowserSdkConfiguration
+ * @typedef {import('./sdk-factory.js').BrowserSdkConfiguration} BrowserSdkConfiguration
  */
 
 /**

@@ -44,7 +44,7 @@ export type SdkFeatureStartDeps = {
  * SDK config slice plus optional extra keys before normalization.
  */
 export type FeatureConfigRecord<Config extends object> = Config & Record<string, unknown>;
-export type BrowserSdkConfiguration = import("../sdk.js").BrowserSdkConfiguration;
+export type BrowserSdkConfiguration = import("./sdk-factory.js").BrowserSdkConfiguration;
 /**
  * Full SDK configuration plus optional extra keys before normalization.
  */
@@ -53,7 +53,7 @@ export type SdkFeatureRuntime = import("./runtime.js").SdkFeatureRuntime;
 /**
  * Feature factory: normalizes its slice of SDK config, then builds a runtime feature.
  */
-export type SdkFeatureModule<ApiType extends FeatureApi = FeatureApi, SdkConfig extends object = import("../sdk.js").BrowserSdkConfiguration> = {
+export type SdkFeatureModule<ApiType extends FeatureApi = FeatureApi, SdkConfig extends object = import("./sdk-factory.js").BrowserSdkConfiguration> = {
     normalizeConfig: (record: FeatureConfigRecord<SdkConfig>) => FeatureConfigRecord<SdkConfig>;
     create: (config: FeatureConfigRecord<SdkConfig>, runtime: SdkFeatureRuntime) => SdkFeature<ApiType>;
 };

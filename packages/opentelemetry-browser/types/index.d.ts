@@ -1,1 +1,1 @@
-export { startBrowserSdk } from "./default-entry.js";
+export { startBrowserSdk } from "./sdk-default.js";

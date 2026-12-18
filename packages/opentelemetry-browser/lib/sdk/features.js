@@ -15,7 +15,6 @@ import {createSdkFeatureRuntime} from './runtime.js';
 /** @typedef {import('./feature.js').SdkFeature<import('./feature.js').FeatureApi>} AnySdkFeature */
 /** @typedef {import('./feature.js').BrowserSdkConfigRecord} BrowserSdkConfigRecord */
 /** @typedef {import('./feature.js').SdkFeatureModule} SdkFeatureModule */
-/** @typedef {import('./feature.js').SdkFeature} SdkFeature */
 /** @typedef {import('./feature.js').FeatureApi} FeatureApi */
 
 /**
@@ -24,7 +23,7 @@ import {createSdkFeatureRuntime} from './runtime.js';
  * @property {() => Promise<void>[]} shutdown stops features in reverse order; may return pending promises
  */
 
-/** @typedef {import('../sdk.js').BrowserSdkConfiguration} BrowserSdkConfiguration */
+/** @typedef {import('./sdk-factory.js').BrowserSdkConfiguration} BrowserSdkConfiguration */
 
 /** @type {readonly SdkFeatureModule[]} */
 export const defaultSdkFeatureModules = [
@@ -50,7 +49,7 @@ export function createSdkFeatureBundle(config, featureModules) {
         normalized = featureModule.normalizeConfig(normalized);
     }
 
-    /** @type {SdkFeature<FeatureApi>[]} */
+    /** @type {AnySdkFeature[]} */
     const features = featureModules.map((featureModule) =>
         featureModule.create(normalized, runtime)
     );
