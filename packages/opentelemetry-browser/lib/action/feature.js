@@ -12,32 +12,6 @@ export {NOOP_ACTION_API};
 
 const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
 
-/** @typedef {Record<string, never>} ActionFeatureConfig */
-
-/**
- * @param {ActionFeatureConfig} _config
- * @returns {import('../sdk/feature.js').SdkFeature<ActionApi>}
- */
-function createActionFeatureFromConfig(_config) {
-    /** @type {import('@opentelemetry/api').Logger | undefined} */
-    let resolvedLogger;
-
-    return {
-        name: 'action',
-        api: createActionApi(() => resolvedLogger),
-        components: {},
-        start(deps) {
-            resolvedLogger = deps.loggerProvider.getLogger(
-                EDOT_SCOPE_NAME,
-                EDOT_VERSION
-            );
-        },
-        shutdown() {
-            resolvedLogger = undefined;
-        },
-    };
-}
-
 /** @type {import('../sdk/feature.js').SdkFeatureModule<ActionApi>} */
 export const actionFeature = {
     /** @param {import('../sdk/feature.js').BrowserSdkConfigRecord} config */
@@ -45,6 +19,22 @@ export const actionFeature = {
         return {...config};
     },
     create(_config, _runtime) {
-        return createActionFeatureFromConfig({});
+        /** @type {import('@opentelemetry/api').Logger | undefined} */
+        let resolvedLogger;
+
+        return {
+            name: 'action',
+            api: createActionApi(() => resolvedLogger),
+            components: {},
+            start(deps) {
+                resolvedLogger = deps.loggerProvider.getLogger(
+                    EDOT_SCOPE_NAME,
+                    EDOT_VERSION
+                );
+            },
+            shutdown() {
+                resolvedLogger = undefined;
+            },
+        };
     },
 };

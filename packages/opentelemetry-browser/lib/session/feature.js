@@ -6,8 +6,6 @@
 /** @typedef {import('./config.js').SessionConfig} SessionConfig */
 /** @typedef {import('./api.js').SessionApi} SessionApi */
 /** @typedef {import('../sdk/feature.js').SdkComponents} SdkComponents */
-/** @typedef {import('../sdk/runtime.js').SdkFeatureRuntime} SdkFeatureRuntime */
-
 import {EDOT_VERSION} from '../version.js';
 import {normalizeSessionConfig} from './config.js';
 import {resolveActivityEvents, trackUserActivity} from './activity.js';
@@ -30,105 +28,6 @@ export {NOOP_SESSION_API};
 
 const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
 
-/**
- * @param {SessionConfig} sessionConfig
- * @param {SdkFeatureRuntime | undefined} runtime
- * @returns {import('../sdk/feature.js').SdkFeature<SessionApi>}
- */
-function createSessionFeatureFromConfig(sessionConfig, runtime) {
-    /** @type {SessionManager | undefined} */
-    let sessionManager = createSessionManager(sessionConfig);
-    /** @type {() => void} */
-    let stopActivityTracking = () => undefined;
-
-    /** @type {SdkComponents} */
-    let components = {};
-    /** @type {import('@opentelemetry/api').Logger | undefined} */
-    let resolvedLogger;
-
-    if (sessionManager) {
-        const manager = sessionManager;
-        manager.addObserver({
-            onSessionStarted(current, previous) {
-                runtime?.bus.publish('session:start', current, previous);
-                if (
-                    !resolvedLogger ||
-                    !current.sampled ||
-                    !manager.isCreatedHere(current.id)
-                ) {
-                    return;
-                }
-                /** @type {import('@opentelemetry/api').Attributes} */
-                const attributes = {[ATTR_SESSION_ID]: current.id};
-                if (current.previousId) {
-                    attributes[ATTR_SESSION_PREVIOUS_ID] = current.previousId;
-                }
-                resolvedLogger.emit({
-                    eventName: EVENT_SESSION_START,
-                    attributes,
-                });
-            },
-            onSessionEnded(session) {
-                runtime?.bus.publish('session:end', session);
-            },
-        });
-
-        const spanSampler = {
-            shouldSample() {
-                const exportTelemetry = shouldExportSessionTelemetry(manager);
-                return {decision: exportTelemetry ? 2 : 0};
-            },
-        };
-        const spanProcessor = new SessionSpanProcessor({
-            manager,
-        });
-        const logSampler = {
-            shouldSample() {
-                return shouldExportSessionTelemetry(manager);
-            },
-        };
-        const logAttributesProcessor = new SessionLogAttributesProcessor({
-            manager,
-        });
-        const logSequenceProcessor = new SessionLogSequenceProcessor({
-            manager,
-        });
-
-        components = {
-            traces: {sampler: spanSampler, processors: [spanProcessor]},
-            logs: {
-                sampler: logSampler,
-                processors: [logAttributesProcessor, logSequenceProcessor],
-            },
-        };
-    }
-
-    return {
-        name: 'session',
-        api: createSessionApi(() => sessionManager),
-        components,
-        start: function (deps) {
-            if (!sessionManager) {
-                return;
-            }
-            resolvedLogger = deps.loggerProvider.getLogger(
-                EDOT_SCOPE_NAME,
-                EDOT_VERSION
-            );
-            sessionManager.start();
-            stopActivityTracking = trackUserActivity(
-                sessionManager,
-                resolveActivityEvents(sessionConfig)
-            );
-        },
-        shutdown: function () {
-            stopActivityTracking();
-            sessionManager?.shutdown();
-            sessionManager = undefined;
-        },
-    };
-}
-
 /** @type {import('../sdk/feature.js').SdkFeatureModule<SessionApi>} */
 export const sessionFeature = {
     /** @param {import('../sdk/feature.js').BrowserSdkConfigRecord} config */
@@ -139,6 +38,101 @@ export const sessionFeature = {
         };
     },
     create(config, runtime) {
-        return createSessionFeatureFromConfig(config.session ?? {}, runtime);
+        const sessionConfig =
+            /** @type {SessionConfig} */ (config.session) ?? {};
+
+        /** @type {SessionManager | undefined} */
+        let sessionManager = createSessionManager(sessionConfig);
+        /** @type {() => void} */
+        let stopActivityTracking = () => undefined;
+
+        /** @type {SdkComponents} */
+        let components = {};
+        /** @type {import('@opentelemetry/api').Logger | undefined} */
+        let resolvedLogger;
+
+        if (sessionManager) {
+            const manager = sessionManager;
+            manager.addObserver({
+                onSessionStarted(current, previous) {
+                    runtime?.bus.publish('session:start', current, previous);
+                    if (
+                        !resolvedLogger ||
+                        !current.sampled ||
+                        !manager.isCreatedHere(current.id)
+                    ) {
+                        return;
+                    }
+                    /** @type {import('@opentelemetry/api').Attributes} */
+                    const attributes = {[ATTR_SESSION_ID]: current.id};
+                    if (current.previousId) {
+                        attributes[ATTR_SESSION_PREVIOUS_ID] =
+                            current.previousId;
+                    }
+                    resolvedLogger.emit({
+                        eventName: EVENT_SESSION_START,
+                        attributes,
+                    });
+                },
+                onSessionEnded(session) {
+                    runtime?.bus.publish('session:end', session);
+                },
+            });
+
+            const spanSampler = {
+                shouldSample() {
+                    const exportTelemetry =
+                        shouldExportSessionTelemetry(manager);
+                    return {decision: exportTelemetry ? 2 : 0};
+                },
+            };
+            const spanProcessor = new SessionSpanProcessor({
+                manager,
+            });
+            const logSampler = {
+                shouldSample() {
+                    return shouldExportSessionTelemetry(manager);
+                },
+            };
+            const logAttributesProcessor = new SessionLogAttributesProcessor({
+                manager,
+            });
+            const logSequenceProcessor = new SessionLogSequenceProcessor({
+                manager,
+            });
+
+            components = {
+                traces: {sampler: spanSampler, processors: [spanProcessor]},
+                logs: {
+                    sampler: logSampler,
+                    processors: [logAttributesProcessor, logSequenceProcessor],
+                },
+            };
+        }
+
+        return {
+            name: 'session',
+            api: createSessionApi(() => sessionManager),
+            components,
+            start: function (deps) {
+                if (!sessionManager) {
+                    return;
+                }
+                resolvedLogger = deps.loggerProvider.getLogger(
+                    EDOT_SCOPE_NAME,
+                    EDOT_VERSION
+                );
+                sessionManager.start();
+                stopActivityTracking = trackUserActivity(
+                    sessionManager,
+                    resolveActivityEvents(sessionConfig)
+                );
+            },
+            shutdown: function () {
+                stopActivityTracking();
+                sessionManager?.shutdown();
+                sessionManager = undefined;
+            },
+        };
     },
 };
