@@ -18,6 +18,9 @@ const REPLAY_SAMPLE_RATE_NOT_APPLIED_MSG =
 const REPLAY_ERROR_SAMPLE_RATE_NOT_APPLIED_MSG =
     '"replay.errorSampleRate" is not applied yet; replay follows session sampling only.';
 
+export const REPLAY_REQUIRES_BUNDLE_MSG =
+    'Session replay is enabled but the replay bundle is not loaded; replay recording has been disabled. Import startBrowserSdk from "@elastic/opentelemetry-browser/replay" or use the replay IIFE.';
+
 /** @returns {NormalizedReplayPrivacy} */
 export function defaultReplayPrivacy() {
     return {
@@ -248,6 +251,36 @@ function resolveMaskInputOptions(value) {
     return /** @type {import('./types.js').ReplayMaskInputOptions} */ ({
         ...value,
     });
+}
+
+/**
+ * @param {unknown} replay
+ * @returns {boolean}
+ */
+function isReplayExplicitlyEnabled(replay) {
+    return (
+        typeof replay === 'object' &&
+        replay !== null &&
+        /** @type {{ enabled?: unknown }} */ (replay).enabled === true
+    );
+}
+
+/**
+ * Whether the logs SDK should register the replay export route.
+ *
+ * @param {unknown} replay SDK `replay` configuration (may be unnormalized on the default entry)
+ * @param {boolean} hasReplayFeature `replay` SdkFeature is in the composed SDK
+ * @returns {boolean}
+ */
+export function shouldEnableReplayLogsPipeline(replay, hasReplayFeature) {
+    if (!isReplayExplicitlyEnabled(replay)) {
+        return false;
+    }
+    if (!hasReplayFeature) {
+        diag.warn(REPLAY_REQUIRES_BUNDLE_MSG);
+        return false;
+    }
+    return typeof globalThis.window !== 'undefined';
 }
 
 /**

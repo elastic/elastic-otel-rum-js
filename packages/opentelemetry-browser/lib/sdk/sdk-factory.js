@@ -33,6 +33,7 @@ import {createSdkLogSampler, createSdkTraceSampler} from './sampler.js';
 import {createSdkSpanProcessor} from './processors.js';
 import {createOtlpBatchSpanProcessor} from './otlp-export.js';
 import {patchLoggerEmit} from './logger-patch.js';
+import {shouldEnableReplayLogsPipeline} from '../replay/config.js';
 import {createSdkFeatureBundle} from './features.js';
 
 /** @typedef {import('./feature.js').SdkFeatureModule} SdkFeatureModule */
@@ -121,14 +122,6 @@ const defaultConfig = {
 };
 
 /**
- * @param {import('../replay/types.js').ReplayConfig | undefined} replay
- * @returns {boolean}
- */
-function isReplayLogsPipelineEnabled(replay) {
-    return replay?.enabled === true && typeof globalThis.window !== 'undefined';
-}
-
-/**
  * @param {readonly SdkFeatureModule[]} featureModules
  * @returns {(cfg?: BrowserSdkConfiguration) => BrowserSdk}
  */
@@ -200,6 +193,9 @@ export function createBrowserSdk(featureModules) {
         const logSamplers = [{shouldSample: () => true}];
 
         const features = createSdkFeatureBundle(config, featureModules);
+        const hasReplayFeature = features.features.some(
+            (feature) => feature.name === 'replay'
+        );
         const componentRegistries = {
             traceSamplers,
             spanProcessors,
@@ -241,7 +237,10 @@ export function createBrowserSdk(featureModules) {
                 logProcessors,
                 logsUrl,
                 exportHeaders,
-                includeReplayRoute: isReplayLogsPipelineEnabled(config.replay),
+                includeReplayRoute: shouldEnableReplayLogsPipeline(
+                    config.replay,
+                    hasReplayFeature
+                ),
             }),
         });
 

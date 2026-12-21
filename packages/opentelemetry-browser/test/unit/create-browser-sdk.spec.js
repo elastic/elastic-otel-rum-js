@@ -109,7 +109,9 @@ test('createBrowserSdk - starts with a custom feature list and shuts down', asyn
     );
     assert.strictEqual(
         // @ts-expect-error - API of the probe feature
-        /** @type {{ getProbeNormalized: () => boolean }} */ (sdk).getProbeNormalized(),
+        /** @type {{ getProbeNormalized: () => boolean }} */ (
+            sdk
+        ).getProbeNormalized(),
         true
     );
 
@@ -119,7 +121,8 @@ test('createBrowserSdk - starts with a custom feature list and shuts down', asyn
     ]);
     const secondHandle = secondStart({...validExport});
     assert.strictEqual(
-        /** @type {Record<string, unknown>} */ (secondHandle).getProbeNormalized,
+        /** @type {Record<string, unknown>} */ (secondHandle)
+            .getProbeNormalized,
         undefined,
         'second successful config must return the no-op SDK, not a new feature bundle'
     );
@@ -127,7 +130,9 @@ test('createBrowserSdk - starts with a custom feature list and shuts down', asyn
     assert.strictEqual(secondHandle.getSession(), undefined);
     assert.strictEqual(
         // @ts-expect-error - API of the probe feature
-        /** @type {{ getProbeNormalized: () => boolean }} */ (sdk).getProbeNormalized(),
+        /** @type {{ getProbeNormalized: () => boolean }} */ (
+            sdk
+        ).getProbeNormalized(),
         true,
         'first SDK handle must stay the live instance'
     );

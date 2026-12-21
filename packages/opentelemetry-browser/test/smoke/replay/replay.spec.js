@@ -6,6 +6,9 @@
 import {test, expect} from '@playwright/test';
 import {createCollector} from '../test-utils';
 
+const REPLAY_REQUIRES_BUNDLE_MSG =
+    'Session replay is enabled but the replay bundle is not loaded';
+
 const FIXTURE = '/fixtures/use-replay.html';
 const REPLAY_SCOPE = '@elastic/opentelemetry-browser/replay';
 const EVENT_REPLAY_START = 'elastic.replay.start';
@@ -71,6 +74,10 @@ test('replay bundle exports replay start and events with session attributes', as
 test('core bundle with replay enabled does not export replay logs', async ({
     page,
 }) => {
+    /** @type {string[]} */
+    const consoleMessages = [];
+    page.on('console', (msg) => consoleMessages.push(msg.text()));
+
     const collector = await open(page, {
         replay: {enabled: true},
         session: {sampleRate: 1},
@@ -78,4 +85,7 @@ test('core bundle with replay enabled does not export replay logs', async ({
     await page.click('#tap');
     const logs = await collector.getLogs();
     expect(replayLogs(logs)).toHaveLength(0);
+    expect(
+        consoleMessages.some((m) => m.includes(REPLAY_REQUIRES_BUNDLE_MSG))
+    ).toBe(true);
 });
