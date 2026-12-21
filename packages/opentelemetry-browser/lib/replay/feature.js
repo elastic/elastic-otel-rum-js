@@ -42,8 +42,6 @@ export const replayFeature = {
         /** @type {import('./capture.js').ReplayCapture | undefined} */
         let capture;
         /** @type {SessionInfo | undefined} */
-        let activeSession;
-        /** @type {SessionInfo | undefined} */
         let pendingSessionStart;
         /** @type {(() => void)[]} */
         let unsubscribeBus = [];
@@ -66,7 +64,6 @@ export const replayFeature = {
             if (!replayConfig.exportsWithoutSession) {
                 return;
             }
-            activeSession = undefined;
             startCapture();
         };
 
@@ -79,7 +76,6 @@ export const replayFeature = {
                 return;
             }
             stopCapture();
-            activeSession = current;
             if (current.sampled) {
                 startCapture();
             }
@@ -94,7 +90,6 @@ export const replayFeature = {
                 return;
             }
             stopCapture();
-            activeSession = undefined;
             startWhenExportsWithoutSession();
         };
 
@@ -128,10 +123,6 @@ export const replayFeature = {
                     onSessionStart(pendingSessionStart);
                     return;
                 }
-                if (activeSession?.sampled) {
-                    startCapture();
-                    return;
-                }
                 startWhenExportsWithoutSession();
             },
             shutdown() {
@@ -140,7 +131,6 @@ export const replayFeature = {
                 }
                 unsubscribeBus = [];
                 pendingSessionStart = undefined;
-                activeSession = undefined;
                 if (!capture) {
                     return;
                 }

@@ -55,7 +55,7 @@ export const sessionFeature = {
             const manager = sessionManager;
             manager.addObserver({
                 onSessionStarted(current, previous) {
-                    runtime?.bus.publish('session:start', current, previous);
+                    runtime.bus.publish('session:start', current, previous);
                     if (
                         !resolvedLogger ||
                         !current.sampled ||

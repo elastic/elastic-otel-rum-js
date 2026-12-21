@@ -5,8 +5,6 @@
 
 import {diag} from '@opentelemetry/api';
 
-import {SessionSampler} from './sampler.js';
-
 /**
  * @typedef {Object} SessionConfig
  * @property {number} [inactivityTimeout] // seconds, defaults to 30 minutes
