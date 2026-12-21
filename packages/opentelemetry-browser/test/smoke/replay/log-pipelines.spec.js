@@ -71,3 +71,39 @@ test('replay and telemetry logs use separate export pipelines for session.sequen
         expect(Number.isInteger(log.attributes['session.sequence'])).toBe(true);
     }
 });
+
+test('core bundle with replay config uses a single telemetry pipeline for session.sequence', async ({
+    page,
+}) => {
+    const collector = createCollector(page);
+    const config = encodeURIComponent(
+        JSON.stringify({
+            replay: {enabled: true},
+            session: {sampleRate: 1},
+        })
+    );
+    await page.goto(`${FIXTURE}?config=${config}&bundle=core&sync=true`);
+    // @ts-expect-error - set by the injected snippet
+    await page.waitForFunction(() => globalThis.edotBrowser);
+    await page.click('#tap');
+
+    const logs = await collector.getLogs();
+    const replay = replayLogs(logs);
+    const navigationTiming = navigationTimingLogs(logs);
+    const telemetry = telemetryLogs(logs);
+
+    expect(replay).toHaveLength(0);
+    expect(navigationTiming.length).toBeGreaterThan(0);
+    expect(
+        navigationTiming.some(
+            (l) => l.eventName === 'browser.navigation_timing'
+        )
+    ).toBe(true);
+
+    for (const log of telemetry) {
+        expect(log.attributes['session.id']).toMatch(/^[0-9a-f-]{36}$/);
+        expect(log.attributes['session.sequence']).toEqual(expect.any(Number));
+        expect(log.attributes['session.sequence']).toBeGreaterThan(0);
+        expect(Number.isInteger(log.attributes['session.sequence'])).toBe(true);
+    }
+});
