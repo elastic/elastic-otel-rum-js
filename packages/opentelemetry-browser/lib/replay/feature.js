@@ -17,21 +17,9 @@ const recorderFactory = createRrwebRecorder;
 export const replayFeature = {
     /** @param {import('../sdk/feature.js').BrowserSdkConfigRecord} config */
     normalizeConfig(config) {
-        let exportsWithoutSession = true;
-        let sampleRate = config.session?.sampleRate;
-        if (typeof sampleRate === 'number' && !isNaN(sampleRate)) {
-            sampleRate = Math.min(Math.max(sampleRate, 0), 1);
-            sampleRate = Math.round(sampleRate * 10000) / 10000;
-            exportsWithoutSession = sampleRate === 1;
-        }
-
-        const replay = {
-            ...normalizeReplayConfig(config.replay),
-            exportsWithoutSession,
-        };
         return {
             ...config,
-            replay,
+            replay: normalizeReplayConfig(config.replay),
         };
     },
     create(config, runtime) {
@@ -60,13 +48,6 @@ export const replayFeature = {
             capture.start();
         };
 
-        const startWhenExportsWithoutSession = () => {
-            if (!replayConfig.exportsWithoutSession) {
-                return;
-            }
-            startCapture();
-        };
-
         /**
          * @param {SessionInfo} current
          */
@@ -86,11 +67,7 @@ export const replayFeature = {
          */
         const onSessionEnd = (_session) => {
             pendingSessionStart = undefined;
-            if (!capture) {
-                return;
-            }
             stopCapture();
-            startWhenExportsWithoutSession();
         };
 
         const {bus} = runtime;
@@ -119,11 +96,9 @@ export const replayFeature = {
                     recorderFactory,
                     loggerProvider: depsStart.loggerProvider,
                 });
-                if (pendingSessionStart) {
-                    onSessionStart(pendingSessionStart);
-                    return;
+                if (pendingSessionStart?.sampled) {
+                    startCapture();
                 }
-                startWhenExportsWithoutSession();
             },
             shutdown() {
                 for (const unsub of unsubscribeBus) {
