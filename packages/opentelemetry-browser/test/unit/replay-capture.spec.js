@@ -56,18 +56,6 @@ ensureSessionStorageWindow();
  */
 
 /**
- * @param {{ sampled?: boolean, exportsWithoutSession?: boolean, session?: unknown }} [opts]
- */
-function mockSessionManager(opts = {}) {
-    const sampled = opts.sampled ?? true;
-    const session = opts.session ?? {id: 'session-1', sampled, samplingRate: 1};
-    return {
-        getSession: () => /** @type {any} */ (session),
-        exportsWithoutSession: () => opts.exportsWithoutSession ?? false,
-    };
-}
-
-/**
  * @param {{ enabled?: () => boolean }} [options]
  * @returns {ReplayCaptureTestLogger}
  */
@@ -156,18 +144,14 @@ function requireAttributes(record) {
  * @param {MockReplayer['factory']} input.recorderFactory
  * @param {ReplayCaptureTestLogger} [input.logger]
  * @param {import('@opentelemetry/api').LoggerProvider} [input.loggerProvider]
- * @param {ReturnType<typeof mockSessionManager>} [input.sessionManager]
  */
 function startCapture(input) {
-    const sessionManager =
-        input.sessionManager ?? mockSessionManager({sampled: true});
     const loggerProvider =
         input.loggerProvider ??
         mockLoggerProvider(input.logger ?? mockLogger());
     return createReplayCapture({
         config: input.config,
         recorderFactory: input.recorderFactory,
-        sessionManager: /** @type {any} */ (sessionManager),
         loggerProvider,
     });
 }
@@ -184,20 +168,6 @@ test('createReplayCapture does not start recorder when disabled', () => {
     capture.start();
     assert.strictEqual(recorder.calls(), 0);
     assert.strictEqual(logger.emits.length, 0);
-});
-
-test('createReplayCapture does not start recorder when session is unsampled', () => {
-    const logger = mockLogger();
-    const recorder = mockRecorderFactory();
-    const config = normalizeReplayConfig({enabled: true});
-    const capture = startCapture({
-        logger,
-        config,
-        recorderFactory: recorder.factory,
-        sessionManager: mockSessionManager({sampled: false}),
-    });
-    capture.start();
-    assert.strictEqual(recorder.calls(), 0);
 });
 
 test('createReplayCapture start survives recorder.start throwing', () => {
@@ -295,10 +265,6 @@ test('createReplayCapture defers start until the logger is enabled', () => {
         logger,
         config,
         recorderFactory: recorder.factory,
-        sessionManager: /** @type {any} */ ({
-            getSession: () => ({id: 's', sampled, samplingRate: 1}),
-            exportsWithoutSession: () => false,
-        }),
     });
     capture.start();
     sampled = false;
@@ -324,10 +290,6 @@ test('createReplayCapture does not emit after session becomes unsampled', () => 
         logger,
         config,
         recorderFactory: recorder.factory,
-        sessionManager: /** @type {any} */ ({
-            getSession: () => ({id: 's', sampled, samplingRate: 1}),
-            exportsWithoutSession: () => false,
-        }),
     });
     capture.start();
     recorder.emitEvent({type: 2, timestamp: 500});
@@ -391,7 +353,6 @@ test('createReplayCapture drops replay after endSession when session sampling is
     const capture = startCapture({
         config,
         recorderFactory: recorder.factory,
-        sessionManager: /** @type {any} */ (sessionManager),
         loggerProvider: /** @type {any} */ (edotProvider),
     });
     capture.start();
@@ -574,21 +535,4 @@ test('createReplayCapture retries start emit after logger.emit throws on start',
         1
     );
     assert.strictEqual(startEmitAttempts, 2);
-});
-
-test('createReplayCapture records when no session but exportsWithoutSession', () => {
-    const logger = mockLogger();
-    const recorder = mockRecorderFactory();
-    const config = normalizeReplayConfig({enabled: true});
-    const capture = startCapture({
-        logger,
-        config,
-        recorderFactory: recorder.factory,
-        sessionManager: mockSessionManager({
-            session: undefined,
-            exportsWithoutSession: true,
-        }),
-    });
-    capture.start();
-    assert.strictEqual(recorder.calls(), 1);
 });

@@ -33,19 +33,19 @@
     "README.md",
     "package.json"
   ],
-  "main": "./lib/index.js",
-  "types": "./types/default-entry.d.ts",
+  "main": "./lib/sdk-default.js",
+  "types": "./types/sdk-default.d.ts",
   "sideEffects": false,
   "exports": {
     ".": {
-      "types": "./types/default-entry.d.ts",
-      "import": "./lib/index.js",
-      "default": "./lib/index.js"
+      "types": "./types/sdk-default.d.ts",
+      "import": "./lib/sdk-default.js",
+      "default": "./lib/sdk-default.js"
     },
     "./replay": {
-      "types": "./types/replay-entry.d.ts",
-      "import": "./lib/replay-entry.js",
-      "default": "./lib/replay-entry.js"
+      "types": "./types/sdk-replay.d.ts",
+      "import": "./lib/sdk-replay.js",
+      "default": "./lib/sdk-replay.js"
     },
     "./package.json": "./package.json"
   },
@@ -53,8 +53,8 @@
     "prepublishOnly": "npm run build",
     "clean": "rm -rf build",
     "build:version": "npm ls | node ../../scripts/set-edot-versions.js > tmp && mv tmp lib/version.js",
-    "build:iife": "esbuild ./lib/bundles/base.js --bundle --conditions=esnext,module --sourcemap --platform=browser --target=es2022 --outfile=build/elastic-otel-browser.js",
-    "build:min": "esbuild ./lib/bundles/base.js --bundle --conditions=esnext,module --minify --sourcemap --platform=browser --target=es2022 --outfile=build/elastic-otel-browser.min.js",
+    "build:iife": "esbuild ./lib/bundles/default.js --bundle --conditions=esnext,module --sourcemap --platform=browser --target=es2022 --outfile=build/elastic-otel-browser.js",
+    "build:min": "esbuild ./lib/bundles/default.js --bundle --conditions=esnext,module --minify --sourcemap --platform=browser --target=es2022 --outfile=build/elastic-otel-browser.min.js",
     "build:iife:replay": "esbuild ./lib/bundles/replay.js --bundle --conditions=esnext,module --sourcemap --platform=browser --target=es2022 --outfile=build/elastic-otel-browser-replay.js",
     "build:min:replay": "esbuild ./lib/bundles/replay.js --bundle --conditions=esnext,module --minify --sourcemap --platform=browser --target=es2022 --outfile=build/elastic-otel-browser-replay.min.js",
     "build": "npm run clean && npm run build:version && npm run build:iife && npm run build:min && npm run build:iife:replay && npm run build:min:replay",
@@ -72,7 +72,7 @@
     "test:smoke:build": "npm run test:smoke:build:edot && npm run test:smoke:build:api",
     "test:smoke:debug": "npm run test:smoke:build && node ./test/smoke/server.js",
     "test:smoke": "npm run test:smoke:build && playwright test",
-    "test:unit": "node --test test/unit/*.spec.js 'test/unit/**/*.spec.js'",
+    "test:unit": "node --experimental-test-module-mocks --test test/unit/*.spec.js 'test/unit/**/*.spec.js'",
     "report:bundle-size": "node ../../scripts/report-bundle-size.js build/elastic-otel-browser.js build/elastic-otel-browser.min.js build/elastic-otel-browser-replay.js build/elastic-otel-browser-replay.min.js",
     "test:bundle": "set -e; for d in ./test/bundle/*/; do (cd \"$d\" && npm run test:bundle); done"
   },

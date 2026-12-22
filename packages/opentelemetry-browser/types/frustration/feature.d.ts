@@ -1,7 +1,4 @@
-/**
- * @param {boolean | FrustrationConfig | undefined} config
- * @returns {import('../sdk/feature.js').SdkFeature<FeatureApi>}
- */
-export function createFrustrationFeature(config: boolean | FrustrationConfig | undefined): import("../sdk/feature.js").SdkFeature<FeatureApi>;
-export type FrustrationConfig = import("./config.js").FrustrationConfig;
+/** @type {import('../sdk/feature.js').SdkFeatureModule<FeatureApi>} */
+export const frustrationFeature: import("../sdk/feature.js").SdkFeatureModule<FeatureApi>;
+export type NormalizedFrustrationConfig = import("./config.js").NormalizedFrustrationConfig;
 export type FeatureApi = import("../sdk/feature.js").FeatureApi;

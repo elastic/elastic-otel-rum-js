@@ -8,7 +8,7 @@
 /** @typedef {import('../sdk/feature.js').SdkComponents} SdkComponents */
 
 import {NOOP_PAGE_ROUTE_API, createPageRouteApi} from './api.js';
-import {resolvePageRouteResolver} from './config.js';
+import {normalizePageRouteConfig, resolvePageRouteResolver} from './config.js';
 import {PageRouteManager} from './manager.js';
 import {
     PageRouteLogRecordProcessor,
@@ -17,34 +17,43 @@ import {
 
 export {NOOP_PAGE_ROUTE_API};
 
-/**
- * @param {PageRouteConfig | undefined} config
- * @returns {import('../sdk/feature.js').SdkFeature<PageRouteApi>}
- */
-export function createPageRouteFeature(config) {
-    /** @type {PageRouteManager | undefined} */
-    let pageRouteManager = new PageRouteManager();
-    const manager = pageRouteManager;
-    manager.setResolver(resolvePageRouteResolver(config));
+/** @type {import('../sdk/feature.js').SdkFeatureModule<PageRouteApi>} */
+export const pageRouteFeature = {
+    /** @param {import('../sdk/feature.js').BrowserSdkConfigRecord} config */
+    normalizeConfig(config) {
+        return {
+            ...config,
+            pageRoute: {...normalizePageRouteConfig(config.pageRoute)},
+        };
+    },
+    create(config, _runtime) {
+        const pageRouteConfig =
+            /** @type {PageRouteConfig} */ (config.pageRoute) ?? {};
 
-    const spanProcessor = new PageRouteSpanProcessor({manager});
-    const logProcessor = new PageRouteLogRecordProcessor({manager});
+        /** @type {PageRouteManager | undefined} */
+        let pageRouteManager = new PageRouteManager();
+        const manager = pageRouteManager;
+        manager.setResolver(resolvePageRouteResolver(pageRouteConfig));
 
-    /** @type {SdkComponents} */
-    const components = {
-        traces: {processors: [spanProcessor]},
-        logs: {processors: [logProcessor]},
-    };
+        const spanProcessor = new PageRouteSpanProcessor({manager});
+        const logProcessor = new PageRouteLogRecordProcessor({manager});
 
-    return {
-        name: 'page-route',
-        api: createPageRouteApi(() => pageRouteManager),
-        components,
-        start(_deps) {},
-        shutdown() {
-            pageRouteManager?.setResolver(undefined);
-            pageRouteManager?.setRoute(undefined);
-            pageRouteManager = undefined;
-        },
-    };
-}
+        /** @type {SdkComponents} */
+        const components = {
+            traces: {processors: [spanProcessor]},
+            logs: {processors: [logProcessor]},
+        };
+
+        return {
+            name: 'page-route',
+            api: createPageRouteApi(() => pageRouteManager),
+            components,
+            start(_deps) {},
+            shutdown() {
+                pageRouteManager?.setResolver(undefined);
+                pageRouteManager?.setRoute(undefined);
+                pageRouteManager = undefined;
+            },
+        };
+    },
+};

@@ -32,9 +32,31 @@
  */
 
 /**
- * @typedef {Record<string, unknown>} SdkFeatureInternals
- * Feature-private hooks for wiring between features (not part of the public SDK).
- * @internal
+ * SDK config slice plus optional extra keys before normalization.
+ * @template {object} Config
+ * @typedef {Config & Record<string, unknown>} FeatureConfigRecord
+ */
+
+/**
+ * @typedef {import('./sdk-factory.js').BrowserSdkConfiguration} BrowserSdkConfiguration
+ */
+
+/**
+ * Full SDK configuration plus optional extra keys before normalization.
+ * @typedef {FeatureConfigRecord<BrowserSdkConfiguration>} BrowserSdkConfigRecord
+ */
+
+/**
+ * @typedef {import('./runtime.js').SdkFeatureRuntime} SdkFeatureRuntime
+ */
+
+/**
+ * Feature factory: normalizes its slice of SDK config, then builds a runtime feature.
+ * @template {FeatureApi} [ApiType=FeatureApi]
+ * @template {object} [SdkConfig=BrowserSdkConfiguration] full SDK configuration object
+ * @typedef {Object} SdkFeatureModule
+ * @property {(record: FeatureConfigRecord<SdkConfig>) => FeatureConfigRecord<SdkConfig>} normalizeConfig
+ * @property {(config: FeatureConfigRecord<SdkConfig>, runtime: SdkFeatureRuntime) => SdkFeature<ApiType>} create
  */
 
 /**
@@ -44,7 +66,6 @@
  * @property {string} name stable feature identifier (e.g. `"session"`)
  * @property {ApiType} api public API to be exposed in the returned SDK
  * @property {SdkComponents} components trace/log samplers and processors wired into the SDK
- * @property {SdkFeatureInternals} [internals]
  * @property {(deps: SdkFeatureStartDeps) => void} start
  * runs feature lifecycle after components are registered in the SDK
  * @property {() => void | Promise<void>} shutdown

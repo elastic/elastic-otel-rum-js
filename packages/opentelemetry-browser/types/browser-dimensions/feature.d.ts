@@ -1,6 +1,4 @@
 /** @typedef {import('../sdk/feature.js').FeatureApi} FeatureApi */
-/**
- * @returns {import('../sdk/feature.js').SdkFeature<FeatureApi>}
- */
-export function createBrowserDimensionsFeature(): import("../sdk/feature.js").SdkFeature<FeatureApi>;
+/** @type {import('../sdk/feature.js').SdkFeatureModule<FeatureApi>} */
+export const browserDimensionsFeature: import("../sdk/feature.js").SdkFeatureModule<FeatureApi>;
 export type FeatureApi = import("../sdk/feature.js").FeatureApi;

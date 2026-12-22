@@ -12,28 +12,57 @@ import {diag} from '@opentelemetry/api';
  */
 
 /**
- * @param {boolean | FrustrationConfig | undefined} config
- * @returns {FrustrationConfig | undefined} undefined when disabled
+ * @typedef {Object} NormalizedFrustrationConfig
+ * @property {boolean} enabled
+ * @property {string[]} [ignoreSelectors]
  */
-export function resolveFrustrationConfig(config) {
+
+/**
+ * @param {unknown} config
+ * @returns {NormalizedFrustrationConfig}
+ */
+export function normalizeFrustrationConfig(config) {
     if (config === false) {
-        return undefined;
+        return {enabled: false};
     }
     if (config === undefined || config === true) {
-        return {};
+        return {enabled: true};
     }
-    const selectors = config?.ignoreSelectors;
-    if (selectors === undefined && typeof config === 'object' && config) {
-        return {};
+    if (
+        typeof config !== 'object' ||
+        config === null ||
+        Array.isArray(config)
+    ) {
+        diag.warn(
+            `Invalid "frustration" configuration. Frustration signals are reported without ignored selectors.`
+        );
+        return {enabled: true};
+    }
+    const selectors = /** @type {FrustrationConfig} */ (config).ignoreSelectors;
+    if (selectors === undefined) {
+        return {enabled: true};
     }
     if (
         Array.isArray(selectors) &&
         selectors.every((s) => typeof s === 'string' && s.length > 0)
     ) {
-        return {ignoreSelectors: [...selectors]};
+        return {enabled: true, ignoreSelectors: [...selectors]};
     }
     diag.warn(
         `Invalid "frustration" configuration. Frustration signals are reported without ignored selectors.`
     );
-    return {};
+    return {enabled: true};
+}
+
+/**
+ * @param {boolean | FrustrationConfig | undefined} config
+ * @returns {FrustrationConfig | undefined} undefined when disabled
+ */
+export function resolveFrustrationConfig(config) {
+    const normalized = normalizeFrustrationConfig(config);
+    if (!normalized.enabled) {
+        return undefined;
+    }
+    const {enabled: _enabled, ...rest} = normalized;
+    return rest;
 }

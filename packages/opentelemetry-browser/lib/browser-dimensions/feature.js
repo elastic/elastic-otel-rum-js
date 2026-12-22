@@ -10,22 +10,26 @@ import {
 
 /** @typedef {import('../sdk/feature.js').FeatureApi} FeatureApi */
 
-/**
- * @returns {import('../sdk/feature.js').SdkFeature<FeatureApi>}
- */
-export function createBrowserDimensionsFeature() {
-    return {
-        name: 'browser-dimensions',
-        api: {},
-        components: {
-            traces: {
-                processors: [new BrowserDimensionsSpanProcessor()],
+/** @type {import('../sdk/feature.js').SdkFeatureModule<FeatureApi>} */
+export const browserDimensionsFeature = {
+    /** @param {import('../sdk/feature.js').BrowserSdkConfigRecord} config */
+    normalizeConfig(config) {
+        return {...config};
+    },
+    create(_config, _runtime) {
+        return {
+            name: 'browser-dimensions',
+            api: {},
+            components: {
+                traces: {
+                    processors: [new BrowserDimensionsSpanProcessor()],
+                },
+                logs: {
+                    processors: [new BrowserDimensionsLogRecordProcessor()],
+                },
             },
-            logs: {
-                processors: [new BrowserDimensionsLogRecordProcessor()],
-            },
-        },
-        start(_deps) {},
-        shutdown() {},
-    };
-}
+            start(_deps) {},
+            shutdown() {},
+        };
+    },
+};

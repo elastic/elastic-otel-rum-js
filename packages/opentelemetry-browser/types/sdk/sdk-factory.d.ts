@@ -1,16 +1,10 @@
 /**
- * @param {BrowserSdkConfiguration} cfg
- * @param {{ recorderFactory?: import('./replay/capture.js').ReplayRecorderFactory }} [deps]
- * @returns {BrowserSdk}
+ * @param {readonly SdkFeatureModule[]} featureModules
+ * @returns {(cfg?: BrowserSdkConfiguration) => BrowserSdk}
  */
-export function startBrowserSdkWithDeps(cfg?: BrowserSdkConfiguration, deps?: {
-    recorderFactory?: import("./replay/capture.js").ReplayRecorderFactory;
-}): BrowserSdk;
-/**
- * @param {BrowserSdkConfiguration} [cfg]
- * @returns {BrowserSdk}
- */
-export function startBrowserSdk(cfg?: BrowserSdkConfiguration): BrowserSdk;
+export function createBrowserSdk(featureModules: readonly SdkFeatureModule[]): (cfg?: BrowserSdkConfiguration) => BrowserSdk;
+export type SdkFeatureModule = import("./feature.js").SdkFeatureModule;
+export type SdkFeatureBundle = import("./features.js").SdkFeatureBundle;
 export type InstrumentationsConfigMap = {
     "document-load": import("@opentelemetry/browser-instrumentation/experimental/document-load").DocumentLoadInstrumentationConfig;
     "long-animation-frame": import("@opentelemetry/browser-instrumentation/experimental/long-animation-frame").LongAnimationFrameInstrumentationConfig;
@@ -44,22 +38,22 @@ export type SdkConfig = {
  */
 export type EdotConfig = {
     instrumentations?: Partial<InstrumentationsConfigMap> | undefined;
-    session?: import("./session/config.js").SessionConfig | undefined;
-    pageRoute?: import("./page-route/config.js").PageRouteConfig | undefined;
-    frustration?: boolean | import("./frustration/config.js").FrustrationConfig | undefined;
-    replay?: import("./replay/types.js").ReplayConfig | undefined;
+    session?: import("../session/config.js").SessionConfig | undefined;
+    pageRoute?: import("../page-route/config.js").PageRouteConfig | undefined;
+    frustration?: boolean | import("../frustration/config.js").FrustrationConfig | undefined;
+    replay?: import("../replay/types.js").ReplayConfig | undefined;
     ignoreFetchUrls?: (string | RegExp)[] | undefined;
     disableInstrumentations?: (keyof InstrumentationsConfigMap)[] | undefined;
 };
 export type BrowserSdkConfiguration = SdkConfig & EdotConfig;
 export type BrowserSdk = {
     shutdown: () => Promise<void>;
-    getSession: import("./session/api.js").SessionApi["getSession"];
-    observe: import("./session/api.js").SessionApi["observe"];
-    endSession: import("./session/api.js").SessionApi["endSession"];
-    setUser: import("./user-identity/api.js").UserApi["setUser"];
-    clearUser: import("./user-identity/api.js").UserApi["clearUser"];
-    setPageRoute: import("./page-route/api.js").PageRouteApi["setPageRoute"];
-    addAction: import("./action/api.js").ActionApi["addAction"];
+    getSession: import("../session/api.js").SessionApi["getSession"];
+    observe: import("../session/api.js").SessionApi["observe"];
+    endSession: import("../session/api.js").SessionApi["endSession"];
+    setUser: import("../user-identity/api.js").UserApi["setUser"];
+    clearUser: import("../user-identity/api.js").UserApi["clearUser"];
+    setPageRoute: import("../page-route/api.js").PageRouteApi["setPageRoute"];
+    addAction: import("../action/api.js").ActionApi["addAction"];
 };
 export type DefaultConfigProps = "logLevel" | "serviceName" | "resourceAttributes" | "exportConfig";

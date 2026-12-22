@@ -41,9 +41,22 @@ export type SdkFeatureStartDeps = {
     loggerProvider: import("@opentelemetry/api").LoggerProvider;
 };
 /**
- * Feature-private hooks for wiring between features (not part of the public SDK).
+ * SDK config slice plus optional extra keys before normalization.
  */
-export type SdkFeatureInternals = Record<string, unknown>;
+export type FeatureConfigRecord<Config extends object> = Config & Record<string, unknown>;
+export type BrowserSdkConfiguration = import("./sdk-factory.js").BrowserSdkConfiguration;
+/**
+ * Full SDK configuration plus optional extra keys before normalization.
+ */
+export type BrowserSdkConfigRecord = FeatureConfigRecord<BrowserSdkConfiguration>;
+export type SdkFeatureRuntime = import("./runtime.js").SdkFeatureRuntime;
+/**
+ * Feature factory: normalizes its slice of SDK config, then builds a runtime feature.
+ */
+export type SdkFeatureModule<ApiType extends FeatureApi = FeatureApi, SdkConfig extends object = import("./sdk-factory.js").BrowserSdkConfiguration> = {
+    normalizeConfig: (record: FeatureConfigRecord<SdkConfig>) => FeatureConfigRecord<SdkConfig>;
+    create: (config: FeatureConfigRecord<SdkConfig>, runtime: SdkFeatureRuntime) => SdkFeature<ApiType>;
+};
 /**
  * Pluggable browser SDK feature (session, future metrics, etc.).
  */
@@ -60,7 +73,6 @@ export type SdkFeature<ApiType extends FeatureApi> = {
      * trace/log samplers and processors wired into the SDK
      */
     components: SdkComponents;
-    internals?: SdkFeatureInternals | undefined;
     /**
      * runs feature lifecycle after components are registered in the SDK
      */

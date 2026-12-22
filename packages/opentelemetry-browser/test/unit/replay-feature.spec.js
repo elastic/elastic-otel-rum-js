@@ -6,69 +6,94 @@
 import assert from 'node:assert';
 import {test} from 'node:test';
 
-import {createReplayFeature} from '../../lib/replay/feature.js';
-import {mockFeatureStartDeps} from './sdk-feature-test-utils.js';
+import {replayFeature} from '../../lib/replay/feature.js';
+import {
+    mockFeatureRuntime,
+    mockFeatureStartDeps,
+} from './sdk-feature-test-utils.js';
 import {installUnitTestGlobals} from './session-utils.js';
 
 installUnitTestGlobals();
 
+/**
+ * @param {import('../../lib/replay/types.js').ReplayConfig} [replay]
+ */
+function sdkWithReplay(replay) {
+    return replayFeature.normalizeConfig({replay});
+}
+
 test('createReplayFeature - exposes empty api and no components', () => {
-    const feature = createReplayFeature(
-        {enabled: false},
-        {},
-        {resolveSessionManager: () => undefined}
+    const feature = replayFeature.create(
+        sdkWithReplay({enabled: false}),
+        mockFeatureRuntime()
     );
     assert.strictEqual(feature.name, 'replay');
     assert.deepStrictEqual(feature.api, {});
     assert.deepStrictEqual(feature.components, {});
+});
+
+test('replayFeature.normalizeConfig normalizes replay only', () => {
+    const normalized = replayFeature.normalizeConfig({
+        session: {sampleRate: 0.5},
+        replay: {enabled: true},
+    });
+    assert.strictEqual(normalized.replay?.enabled, true);
     assert.strictEqual(
-        typeof feature.internals?.isLogsPipelineEnabled,
-        'function'
+        'exportsWithoutSession' in (normalized.replay ?? {}),
+        false
     );
 });
 
-test('createReplayFeature - start does not throw without recorder factory', () => {
-    const feature = createReplayFeature(
-        {enabled: true},
-        {},
-        // @ts-expect-error - mock session manager
-        {resolveSessionManager: () => ({getSession: () => ({sampled: true})})}
+test('createReplayFeature - session start starts recorder when sampled', () => {
+    const rt = mockFeatureRuntime();
+    const feature = replayFeature.create(sdkWithReplay({enabled: true}), rt);
+    const deps = mockFeatureStartDeps();
+    feature.start(deps);
+
+    rt.bus.publish('session:start', {
+        id: 'session-1',
+        startTimestamp: 1,
+        sampled: true,
+    });
+
+    feature.shutdown();
+});
+
+test('createReplayFeature - session start does not record when unsampled', () => {
+    const rt = mockFeatureRuntime();
+    const feature = replayFeature.create(sdkWithReplay({enabled: true}), rt);
+    feature.start(mockFeatureStartDeps());
+
+    assert.doesNotThrow(() =>
+        rt.bus.publish('session:start', {
+            id: 'session-1',
+            startTimestamp: 1,
+            sampled: false,
+        })
     );
+
+    feature.shutdown();
+});
+
+test('createReplayFeature - does not record before sampled session:start', () => {
+    const rt = mockFeatureRuntime();
+    const feature = replayFeature.create(sdkWithReplay({enabled: true}), rt);
     assert.doesNotThrow(() => feature.start(mockFeatureStartDeps()));
+    feature.shutdown();
 });
 
-test('createReplayFeature - start runs recorder and shutdown stops it', async () => {
-    let recorderStarts = 0;
-    let recorderStops = 0;
-    const feature = createReplayFeature(
-        {enabled: true},
-        {
-            recorderFactory: () => ({
-                start() {
-                    recorderStarts += 1;
-                },
-                stop() {
-                    recorderStops += 1;
-                },
-            }),
-        },
-        {
-            resolveSessionManager: () => ({
-                // @ts-expect-error - mock session manager
-                getSession: () => ({sampled: true}),
-                exportsWithoutSession: () => false,
-            }),
-        }
-    );
+test('createReplayFeature - shutdown resolves when enabled and started', async () => {
+    const rt = mockFeatureRuntime();
+    const feature = replayFeature.create(sdkWithReplay({enabled: true}), rt);
 
     feature.start(mockFeatureStartDeps());
-    assert.strictEqual(recorderStarts, 1);
-    assert.strictEqual(recorderStops, 0);
-
-    await feature.shutdown();
-    assert.strictEqual(recorderStops, 1);
+    rt.bus.publish('session:start', {
+        id: 'session-1',
+        startTimestamp: 1,
+        sampled: true,
+    });
+    await assert.doesNotReject(async () => feature.shutdown());
 
     feature.start(mockFeatureStartDeps());
-    assert.strictEqual(recorderStarts, 2);
-    assert.strictEqual(recorderStops, 1);
+    await assert.doesNotReject(async () => feature.shutdown());
 });

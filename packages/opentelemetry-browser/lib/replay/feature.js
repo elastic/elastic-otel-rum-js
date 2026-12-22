@@ -4,85 +4,115 @@
  */
 
 /** @typedef {import('../sdk/feature.js').FeatureApi} FeatureApi */
-/** @typedef {import('./types.js').ReplayConfig} ReplayConfig */
-/** @typedef {import('./capture.js').ReplayRecorderFactory} ReplayRecorderFactory */
-/** @typedef {import('../session/manager.js').SessionManager} SessionManager */
-
+/** @typedef {import('./types.js').NormalizedReplayConfig} NormalizedReplayConfig */
+/** @typedef {import('../session/state.js').SessionInfo} SessionInfo */
 import {createReplayCapture} from './capture.js';
-import {resolveReplayConfig} from './config.js';
+import {normalizeReplayConfig} from './config.js';
+import {createRrwebRecorder} from './rrweb-recorder.js';
 
-/**
- * @typedef {Object} ReplayFeatureDeps
- * @property {ReplayRecorderFactory} [recorderFactory]
- */
+/** @type {import('./capture.js').ReplayRecorderFactory} */
+const recorderFactory = createRrwebRecorder;
 
-/**
- * @typedef {Object} ReplayFeatureWiring
- * @property {() => SessionManager | undefined} resolveSessionManager
- */
+/** @type {import('../sdk/feature.js').SdkFeatureModule<FeatureApi>} */
+export const replayFeature = {
+    /** @param {import('../sdk/feature.js').BrowserSdkConfigRecord} config */
+    normalizeConfig(config) {
+        return {
+            ...config,
+            replay: normalizeReplayConfig(config.replay),
+        };
+    },
+    create(config, runtime) {
+        const replayConfig =
+            /** @type {NormalizedReplayConfig} */ (config.replay) ??
+            normalizeReplayConfig(undefined);
 
-/*
- * NOTE: deps and wiring should not go away. The plan would be:
- * - the feature will have the rr-web dependency
- * - sdk start function will be a composition of features
- *   const startBrowserSdk = composeFeatures(session, action, replay, ...);
- * - replay will depend on sessions being sampled so session:start and
- *   session:end will signal when to start and stop recording.
- */
+        /** @type {import('./capture.js').ReplayCapture | undefined} */
+        let capture;
+        /** @type {SessionInfo | undefined} */
+        let pendingSessionStart;
+        /** @type {(() => void)[]} */
+        let unsubscribeBus = [];
 
-/**
- * @param {ReplayConfig | undefined} config
- * @param {ReplayFeatureDeps} deps
- * @param {ReplayFeatureWiring} wiring
- * @returns {import('../sdk/feature.js').SdkFeature<FeatureApi>}
- */
-export function createReplayFeature(config, deps, wiring) {
-    const replayConfig = resolveReplayConfig(config, deps.recorderFactory);
-
-    /** @type {import('./capture.js').ReplayCapture | undefined} */
-    let capture;
-
-    /** @returns {boolean} */
-    const isLogsPipelineEnabled = () =>
-        replayConfig.enabled &&
-        !!deps.recorderFactory &&
-        !!wiring.resolveSessionManager() &&
-        typeof globalThis.window !== 'undefined';
-
-    return {
-        name: 'replay',
-        api: {},
-        components: {},
-        internals: {
-            isLogsPipelineEnabled,
-        },
-        start(depsStart) {
-            if (!isLogsPipelineEnabled()) {
-                return;
-            }
-            const sessionManager = wiring.resolveSessionManager();
-            if (!sessionManager || !deps.recorderFactory) {
-                return;
-            }
-            if (capture) {
-                void capture.stop();
-                capture = undefined;
-            }
-            capture = createReplayCapture({
-                config: replayConfig,
-                recorderFactory: deps.recorderFactory,
-                sessionManager,
-                loggerProvider: depsStart.loggerProvider,
-            });
-            capture.start();
-        },
-        shutdown() {
+        const stopCapture = () => {
             if (!capture) {
                 return;
             }
-            const pending = capture.stop();
-            capture = undefined;
-            return pending;
-        },
-    };
-}
+            void capture.stop();
+        };
+
+        const startCapture = () => {
+            if (!capture || !replayConfig.enabled) {
+                return;
+            }
+            capture.start();
+        };
+
+        /**
+         * @param {SessionInfo} current
+         */
+        const onSessionStart = (current) => {
+            pendingSessionStart = current;
+            if (!capture) {
+                return;
+            }
+            stopCapture();
+            if (current.sampled) {
+                startCapture();
+            }
+        };
+
+        /**
+         * @param {SessionInfo} _session
+         */
+        const onSessionEnd = (_session) => {
+            pendingSessionStart = undefined;
+            stopCapture();
+        };
+
+        const {bus} = runtime;
+        unsubscribeBus = [
+            bus.subscribe('session:start', onSessionStart),
+            bus.subscribe('session:end', onSessionEnd),
+        ];
+
+        return {
+            name: 'replay',
+            api: {},
+            components: {},
+            start(depsStart) {
+                if (
+                    !replayConfig.enabled ||
+                    typeof globalThis.window === 'undefined'
+                ) {
+                    return;
+                }
+                if (capture) {
+                    stopCapture();
+                    capture = undefined;
+                }
+                capture = createReplayCapture({
+                    config: replayConfig,
+                    recorderFactory,
+                    loggerProvider: depsStart.loggerProvider,
+                });
+                if (pendingSessionStart?.sampled) {
+                    startCapture();
+                }
+            },
+            shutdown() {
+                for (const unsub of unsubscribeBus) {
+                    unsub();
+                }
+                unsubscribeBus = [];
+                pendingSessionStart = undefined;
+                if (!capture) {
+                    return;
+                }
+                const pending = capture.stop();
+                capture = undefined;
+                return pending;
+            },
+        };
+    },
+};

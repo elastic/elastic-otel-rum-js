@@ -3,15 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {createActionFeature} from '../action/feature.js';
-import {createBrowserDimensionsFeature} from '../browser-dimensions/feature.js';
-import {createFrustrationFeature} from '../frustration/feature.js';
-import {createPageRouteFeature} from '../page-route/feature.js';
-import {createReplayFeature} from '../replay/feature.js';
-import {createSessionFeature} from '../session/feature.js';
-import {createUserIdentityFeature} from '../user-identity/feature.js';
+import {createSdkFeatureRuntime} from './runtime.js';
 
 /** @typedef {import('./feature.js').SdkFeature<import('./feature.js').FeatureApi>} AnySdkFeature */
+/** @typedef {import('./feature.js').BrowserSdkConfigRecord} BrowserSdkConfigRecord */
+/** @typedef {import('./feature.js').SdkFeatureModule} SdkFeatureModule */
+/** @typedef {import('./feature.js').FeatureApi} FeatureApi */
 
 /**
  * @typedef {Object} SdkFeatureBundle
@@ -19,32 +16,25 @@ import {createUserIdentityFeature} from '../user-identity/feature.js';
  * @property {() => Promise<void>[]} shutdown stops features in reverse order; may return pending promises
  */
 
-/**
- * @typedef {Object} CreateSdkFeaturesDeps
- * @property {import('../replay/capture.js').ReplayRecorderFactory} [recorderFactory]
- */
+/** @typedef {import('./sdk-factory.js').BrowserSdkConfiguration} BrowserSdkConfiguration */
 
 /**
- * @param {import('../sdk.js').BrowserSdkConfiguration} config
- * @param {CreateSdkFeaturesDeps} [deps]
+ * @param {BrowserSdkConfiguration} config
+ * @param {readonly SdkFeatureModule[]} featureModules
  * @returns {SdkFeatureBundle}
  */
-export function createSdkFeatures(config, deps = {}) {
-    const session = createSessionFeature(config.session);
-    const resolveSessionManager = () =>
-        // @ts-expect-error - type does not reflect the property
-        session.internals?.getManager?.() ?? undefined;
+export function createSdkFeatureBundle(config, featureModules) {
+    const runtime = createSdkFeatureRuntime();
+    /** @type {BrowserSdkConfigRecord} */
+    let normalized = {...config};
+    for (const featureModule of featureModules) {
+        normalized = featureModule.normalizeConfig(normalized);
+    }
 
     /** @type {AnySdkFeature[]} */
-    const features = [
-        createUserIdentityFeature(),
-        createPageRouteFeature(config.pageRoute),
-        createBrowserDimensionsFeature(),
-        createActionFeature(),
-        createFrustrationFeature(config.frustration),
-        session,
-        createReplayFeature(config.replay, deps, {resolveSessionManager}),
-    ];
+    const features = featureModules.map((featureModule) =>
+        featureModule.create(normalized, runtime)
+    );
 
     return {
         features,
@@ -65,17 +55,8 @@ export function createSdkFeatures(config, deps = {}) {
                     pending.push(Promise.reject(err));
                 }
             }
+            runtime.bus.clear();
             return pending;
         },
     };
-}
-
-/**
- * @param {SdkFeatureBundle} bundle
- * @returns {boolean}
- */
-export function isReplayLogsPipelineEnabled(bundle) {
-    const replay = bundle.features.find((f) => f.name === 'replay');
-    // @ts-expect-error - type does not reflect the property
-    return replay?.internals?.isLogsPipelineEnabled?.() ?? false;
 }
