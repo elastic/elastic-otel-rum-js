@@ -25,9 +25,10 @@ from.
   session, normally one page load. A reload or full navigation starts a new
   segment. Every segment starts at sequence `0` with a rrweb Meta and
   FullSnapshot, so it plays on its own.
-- Every tab of a sampled session records. A segment marks when its tab is on
-  screen, and the player stitches the visible stretches of all tabs into one
-  playback, the way Dynatrace and Datadog do (see [Tabs](#tabs-and-playback)).
+- Every tab of a sampled session records, but only while it is on screen: a
+  hidden tab stops, and a visible one starts a new segment. The player stitches
+  the segments of all tabs into one playback, as we understand Dynatrace and
+  Datadog do (see [Tabs and playback](#tabs-and-playback)).
 - When a segment starts recording, the SDK emits one `elastic.replay.start` log
   record with the replay records, so it shares their data stream and retention.
   Backends use it to know a session has a replay. There is no `rum.has_replay`
@@ -96,11 +97,12 @@ sequence reset to `0`, and a Meta and FullSnapshot as its first events, when:
 - a page loads and recording starts (a full navigation or reload starts a new
   JS context and a new segment),
 - the session rotates while the page is open (idle timeout or max duration),
-- recording starts again after `stopReplay()`.
+- recording starts again after `stopReplay()`,
+- a hidden tab becomes visible again and passes the resume rule (see
+  [Tabs and playback](#tabs-and-playback)).
 
-Periodic checkouts, the snapshot taken when a hidden tab becomes visible, and
-`resumeReplay()` add FullSnapshots inside the current segment. They do not start
-a new one.
+Periodic checkouts and `resumeReplay()` add FullSnapshots inside the current
+segment. They do not start a new one.
 
 Why not one sequence per session, as in the POC: a session is shared by all tabs
 of an origin (`localStorage`), so tabs write interleaved, colliding counters, and
@@ -116,12 +118,11 @@ How a player reads a session:
    `elastic.replay.chunk.index` with missing values first (`missing: "_first"`).
    Page with `search_after` on those two fields.
 3. Reassemble chunks, unpack packed events, and play.
-4. Segments of the same `browser.tab.id` are sequential page loads. Order them by
-   start time; each starts with a FullSnapshot, so rrweb rebuilds the page at the
-   boundary.
-5. Segments of different tabs overlap in time. Do not concatenate them. Cut each
-   segment to the stretches in which its tab was on screen and play those back to
-   back as one stream (see [Tabs and playback](#tabs-and-playback)).
+4. Order the segments by start time, across all tabs of the session. Each starts
+   with a FullSnapshot, so rrweb rebuilds the page at every boundary, whether it
+   is a page load in the same tab or a switch to another tab. Never merge the
+   events of two segments into one rrweb stream; play them one after the other
+   (see [Tabs and playback](#tabs-and-playback)).
 
 If a FullSnapshot is incomplete (a chunk or record is missing), the segment is
 not playable until its next FullSnapshot. A player skips ahead to it rather than
@@ -130,51 +131,96 @@ replaying incremental events on top of a missing DOM.
 ### Tabs and playback
 
 A session is shared by all the tabs of an origin, and every tab of a sampled
-session records its own segments. A player shows one canvas, as we understand
-Dynatrace and Datadog do: the tab is not part of the picture, and switching tabs
-replaces the document. Playing each tab as a separate replay, or as tabs inside
-the player, was prototyped in the player and put on hold. It does not match what
-the user saw.
+session records. A player shows one canvas, as we understand Dynatrace and
+Datadog do: the tab is not part of the picture, and switching tabs replaces the
+document. Playing each tab as a separate replay, or as tabs inside the player,
+was prototyped in the player and put on hold. It does not match what the user
+saw.
 
-JavaScript gives a page `visibilitychange`, and nothing about other tabs. A
-recorder only knows its own tab, so it records two things:
+#### Recording follows visibility
 
-- an rrweb custom event with tag `elastic.tab.visibility` and payload
-  `{"visible": true | false}`, emitted right after the recorder starts and on
-  every `visibilitychange`. The first one tells a player whether the tab started
-  in the background;
-- a FullSnapshot each time the tab becomes visible, right after the marker. The
-  page may have changed while it was hidden, and the player replaces the whole
-  document when it switches to this tab.
+Each tab decides for itself. JavaScript gives a page `visibilitychange` and
+nothing about other tabs, so there is no coordination between tabs.
 
-A recorder keeps recording while hidden. The marker, not the absence of events,
-says the tab was not on screen.
+- **Hidden** (`visibilitychange` to hidden, or `pagehide`): the recorder stops.
+  No replay records are written while the tab is hidden. The session does not
+  end.
+- **Visible again**: the recorder does not restart at once. It restarts when the
+  tab has been visible for a short time, or on the first user interaction,
+  whichever comes first. A restart starts a new segment (own start record, Meta
+  and FullSnapshot). The delay means a quick pass through a tab costs nothing,
+  and the interaction means a tab the user acts on is never missed. Waiting for
+  an interaction alone would miss a user who reads a dashboard or watches a
+  screen update, and the player would show the previous tab's last frame the
+  whole time.
+- A tab that loads in the background starts recording the same way, when it
+  passes the resume rule.
+- No `focus` or `blur`. They also fire for devtools and iframes, and moving
+  focus between two windows side by side would restart recording at every
+  click. Two windows that are both visible never hide, so both keep recording.
 
-To build the stream, a player:
+A segment is therefore a stretch during which its tab was on screen. There are no
+visibility markers, and the player needs no other signal to tell visible from
+hidden.
 
-1. Reads the segments of every tab of the session.
-2. Cuts each segment into visible intervals: from a `visible: true` marker (or
-   from the segment's first event, if the first marker says visible) to the next
-   `visible: false` marker or the segment's last event. A segment with no
-   markers, from an older SDK, is visible throughout. An interval without a
-   FullSnapshot cannot be started from and is skipped.
-3. Sorts the intervals by start time. When two overlap, the one that became
-   visible last wins and the earlier one ends where the later one starts. This
-   happens with two windows side by side, because `visibilitychange` does not
-   fire when focus moves between them.
-4. Plays the intervals back to back. Each one starts with Meta and FullSnapshot,
-   so rrweb replaces the document at every switch. The player needs no
-   multi-tab logic.
+#### Stitching
 
-The intervals also say which tab was on screen when, so a player can show a tab
-indicator without any more data. The prototype of the recorder and of this
-stitching is `lib/replay/tab-visibility.js` and `lib/replay/stitch.js`.
+The player stitches in the browser. The data of every tab is stored anyway, so a
+stitched copy written by the SDK or a backend would only add storage, and it
+would take away what the player can still choose, such as showing one tab at a
+time or two windows side by side. A player:
 
-What this does not give: tab opened, changed and closed events, as Fullstory
-shows them, or a look at a tab that is not on screen. JavaScript has no such
-events. A tab switch can be inferred (one tab hides as another shows, close in
-time), and a closed tab only as a tab that never loads again in the session.
-See the open questions.
+1. Reads the segments of all tabs of the session and orders them by start time.
+2. When two segments overlap (two windows on screen), lets the later one win. The
+   earlier one ends where the later one starts.
+3. Plays them back to back. A segment's first events are Meta and FullSnapshot,
+   so rrweb replaces the document at each switch. The player needs no multi-tab
+   logic.
+
+Between the last event of one segment and the first event of the next, the player
+shows the last frame. The user was on another tab or idle. A segment ends at its
+last event, not at the moment the tab was hidden.
+
+A segment from the same `browser.tab.id` as the one before it is a page load or a
+resume in that tab, and plays the same way. A tab indicator comes for free from
+`browser.tab.id` on the segments.
+
+#### Cost of snapshots
+
+Each resume costs one FullSnapshot. The rrweb options that decide its size,
+`inlineStylesheet` (on by default) and `inlineImages` (off), are fixed when the
+recorder starts. `takeFullSnapshot` takes no overrides, so every snapshot inlines
+all stylesheet text. Making later snapshots lighter, for example by leaving out
+CSS already sent, would be custom work in the SDK or the player. First we
+measure a snapshot with and without inlined CSS. `slimDOM` (see the privacy
+follow-up) shrinks every snapshot and helps here.
+
+#### Tab opened, changed and closed
+
+JavaScript has no event for these, so they can only be inferred, and a tab
+indicator is all that stitching needs.
+
+- Opened: the first time a `browser.tab.id` appears in the session's data.
+- Changed: a segment of another tab starts.
+- Closed: a `beforeunload` log (issue #236) followed by no more telemetry with
+  that `browser.tab.id`. It is best effort. `beforeunload` often does not fire on
+  mobile, with bfcache, in a background tab, or when the browser is killed, and
+  the record has to be flushed while the page unloads. A player shows this as
+  "tab ended", not "closed". A tab left open at the end of a session looks the
+  same.
+- `browser.tab.id` comes from `sessionStorage`, which browsers copy when a tab is
+  duplicated or opened from another. Two live tabs can then share an id, which
+  breaks "opened" and "closed". Stitching does not depend on it, since it uses
+  segments and time only.
+
+#### Data from SDKs that do not pause
+
+A segment recorded before this change spans the hidden periods of its tab. A
+player can still estimate the tab on screen: pointer, scroll and key events only
+come from the visible tab, so the tab with the latest of them owns the screen.
+Rebuilding the DOM at the switch means replaying that tab's own events up to
+that time. It is a guess and will sometimes pick the wrong tab, so it is a
+fallback for old data, not the design.
 
 ### Chunking
 
@@ -216,7 +262,7 @@ still exists.
 | `elastic.replay.format` | `rrweb/2`: body format and its major version |
 
 Each segment emits its own start record, so a session that reloads or
-navigates has several: one per page load and per tab. A session has a replay
+navigates has several: one per page load, per tab, and per time a hidden tab resumes. A session has a replay
 when at least one `elastic.replay.start` record exists for its `session.id`. The sessions transform can set `has_replay` from that and
 the player can list segments from the same records. Both query the replay data
 stream filtered on `event_name: elastic.replay.start`, which matches one record
@@ -472,13 +518,17 @@ Only blocking can. Privacy settings take precedence over `quality.recordCanvas`:
   transport compression instead; to measure in elastic/observability-dev#6140.
 - Do we need `elastic.replay.format` on every replay record, so the replay data is
   readable without the start records?
-- Tab change and tab close events, as Fullstory offers. They can only be inferred
-  from visibility markers. Is the inference reliable enough to show, or do we
-  keep the tab indicator and stop there? To prove with a POC.
-- Two windows on screen at once: the one that became visible last wins. Should
-  `focus` and `blur` refine this? They also fire for devtools and iframes.
-- Should a hidden tab keep recording? It costs bytes that the player throws away
-  and keeps the data for a future "peek at a background tab". Pausing saves
-  payload, but then the tab's DOM is stale until the next snapshot.
-- Should the player read the stitching rules from this document, or should the
-  SDK or the backend write the stitched stream? The first keeps the data simple.
+- Resume rule: how long must a tab be visible, and which events count as an
+  interaction (clicks and keys, scroll, touch)? Align with session activity.
+- Should a pause write a small end marker, so the player knows when the tab was
+  hidden and not only its last event? It costs one record and one `pagehide`
+  flush.
+- One start record per resume may be a lot for users who switch tabs often.
+  Continuing the same segment with markers is the alternative. It keeps one start
+  record per page load and moves the cutting into the player.
+- How big is a FullSnapshot with and without inlined CSS in real apps? That sets
+  the resume delay and decides whether lighter later snapshots are worth it.
+- `browser.tab.id` can be shared by a duplicated tab. Do we detect it, for
+  example by checking for another live tab at start, or accept it?
+- `beforeunload` or `pagehide` for the tab-ended signal, and how to flush it
+  (issue #236).
