@@ -72,7 +72,7 @@
     "test:smoke:build": "npm run test:smoke:build:edot && npm run test:smoke:build:api",
     "test:smoke:debug": "npm run test:smoke:build && node ./test/smoke/server.js",
     "test:smoke": "npm run test:smoke:build && playwright test",
-    "test:unit": "node --test test/unit/*.spec.js 'test/unit/**/*.spec.js'",
+    "test:unit": "node --experimental-test-module-mocks --test test/unit/*.spec.js 'test/unit/**/*.spec.js'",
     "report:bundle-size": "node ../../scripts/report-bundle-size.js build/elastic-otel-browser.js build/elastic-otel-browser.min.js build/elastic-otel-browser-replay.js build/elastic-otel-browser-replay.min.js",
     "test:bundle": "set -e; for d in ./test/bundle/*/; do (cd \"$d\" && npm run test:bundle); done"
   },

@@ -75,7 +75,7 @@ export const sessionFeature = {
                     });
                 },
                 onSessionEnded(session) {
-                    runtime?.bus.publish('session:end', session);
+                    runtime.bus.publish('session:end', session);
                 },
             });
 
