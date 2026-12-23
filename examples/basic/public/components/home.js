@@ -5,19 +5,19 @@
 
 const GALLERY_IMAGES = [
     {
-        src: 'http://farm3.staticflickr.com/2875/9069037713_1752f5daeb.jpg',
+        src: 'https://farm3.staticflickr.com/2875/9069037713_1752f5daeb.jpg',
         alt: 'Peyto Lake',
     },
     {
-        src: 'http://farm3.staticflickr.com/2813/9069585985_80da8db54f.jpg',
+        src: 'https://farm3.staticflickr.com/2813/9069585985_80da8db54f.jpg',
         alt: 'Train',
     },
     {
-        src: 'http://farm6.staticflickr.com/5456/9121446012_c1640e42d0.jpg',
+        src: 'https://farm6.staticflickr.com/5456/9121446012_c1640e42d0.jpg',
         alt: 'T-Shirt Store',
     },
     {
-        src: 'http://farm8.staticflickr.com/7357/9086701425_fda3024927.jpg',
+        src: 'https://farm8.staticflickr.com/7357/9086701425_fda3024927.jpg',
         alt: 'Mountain',
     },
     {
@@ -83,7 +83,7 @@ const template = `
         .home-graphs-form input,
         .home-graphs-form select { width: 100%; box-sizing: border-box; }
         .home-graphs { display: flex; gap: 16px; margin-top: 1em; }
-        .home-graphs canvas { flex: 1 1 0; min-width: 0; width: 50%; border: 1px solid #eee; }
+        .home-graphs canvas { flex: 1 1 0; min-width: 0; height: auto; border: 1px solid #eee; }
     </style>
 
     <div class="home-cover" role="img" aria-label="Meadow cover"></div>
@@ -268,19 +268,33 @@ function setupGallery(target) {
             track.style.transform = 'translateX(0)';
         }
 
+        // `transitionend` does not fire when transitions are disabled or the
+        // tab is in the background, so a timeout guarantees the roll completes.
+        let fallbackTimer;
         const finish = () => {
-            track.removeEventListener('transitionend', finish);
+            track.removeEventListener('transitionend', onTransitionEnd);
+            clearTimeout(fallbackTimer);
             start =
                 (start + direction + GALLERY_IMAGES.length) %
                 GALLERY_IMAGES.length;
+            const leaving =
+                direction === 1
+                    ? track.firstElementChild
+                    : track.lastElementChild;
+            leaving.remove();
             track.classList.add('no-transition');
             track.style.transform = '';
-            render();
             track.getBoundingClientRect();
             track.classList.remove('no-transition');
             rolling = false;
         };
-        track.addEventListener('transitionend', finish);
+        const onTransitionEnd = (e) => {
+            if (e.target === track && e.propertyName === 'transform') {
+                finish();
+            }
+        };
+        track.addEventListener('transitionend', onTransitionEnd);
+        fallbackTimer = setTimeout(finish, SLIDE_MS + 200);
     };
 
     render();
@@ -324,6 +338,10 @@ function setupGraphs(target) {
         );
     };
 
+    // A single text input makes Enter trigger implicit form submission.
+    target
+        .querySelector('#home-graphs-form')
+        .addEventListener('submit', (e) => e.preventDefault());
     headingInput.addEventListener('input', () => {
         title.textContent = headingInput.value.trim() || DEFAULT_GRAPH_HEADING;
     });
