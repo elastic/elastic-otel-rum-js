@@ -9,7 +9,10 @@ import {sessionFeature} from './session/feature.js';
 import {userIdentityFeature} from './user-identity/feature.js';
 import {createBrowserSdk} from './sdk/sdk-factory.js';
 
-/** Default GA feature set (no dimensions, frustration, or replay). */
+/**
+ * Default GA feature set (no dimensions, frustration, or replay).
+ * @type {(cfg?: import('./sdk/sdk-factory.js').BrowserSdkConfiguration) => import('./sdk/sdk-factory.js').BrowserSdk}
+ */
 export const startBrowserSdk = createBrowserSdk([
     userIdentityFeature,
     pageRouteFeature,
