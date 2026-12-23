@@ -3,6 +3,7 @@
  * @typedef {{
  *   'session:start': (current: SessionInfo, previous?: SessionInfo) => void;
  *   'session:end': (session: SessionInfo) => void;
+ *   'session:activity': (detail: {type: string}) => void;
  * }} SdkBusEvents
  */
 /**
@@ -23,6 +24,9 @@ export type SessionInfo = import("../session/state.js").SessionInfo;
 export type SdkBusEvents = {
     "session:start": (current: SessionInfo, previous?: SessionInfo) => void;
     "session:end": (session: SessionInfo) => void;
+    "session:activity": (detail: {
+        type: string;
+    }) => void;
 };
 export type SdkBusHandler<EventName extends keyof SdkBusEvents> = SdkBusEvents[EventName];
 export type SdkBus = {

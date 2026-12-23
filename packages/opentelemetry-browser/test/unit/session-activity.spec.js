@@ -98,6 +98,25 @@ test('trackUserActivity - ignores untrusted events', (t) => {
     assert.strictEqual(calls.length, 0);
 });
 
+test('trackUserActivity - notifies onUserActivity for trusted input only', (t) => {
+    const {win} = stubBrowser(t);
+    const {manager} = recorder();
+    /** @type {string[]} */
+    const userActivities = [];
+    const stop = trackUserActivity(
+        manager,
+        ['keydown'],
+        () => true,
+        (event) => {
+            userActivities.push(event.type);
+        }
+    );
+
+    win.dispatchEvent(new Event('keydown'));
+    assert.deepStrictEqual(userActivities, ['keydown']);
+    stop();
+});
+
 test('trackUserActivity - treats a visible tab as presence that does not renew', (t) => {
     const {doc} = stubBrowser(t);
     const {calls, manager} = recorder();

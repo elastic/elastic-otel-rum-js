@@ -35,6 +35,30 @@ function replayLogs(logs) {
     return logs.filter((l) => l.scope?.name === REPLAY_SCOPE);
 }
 
+/** @param {{url: string; data: unknown}[]} requests */
+function requestsWithReplayPayload(requests) {
+    return requests.filter(
+        (req) =>
+            req.url.includes('/v1/logs') &&
+            JSON.stringify(req.data).includes(REPLAY_SCOPE)
+    );
+}
+
+/**
+ * @param {import('@playwright/test').Page} page
+ * @param {'hidden' | 'visible'} visibilityState
+ */
+async function emitDocumentVisibility(page, visibilityState) {
+    await page.evaluate((state) => {
+        Object.defineProperty(document, 'visibilityState', {
+            configurable: true,
+            writable: true,
+            value: state,
+        });
+        document.dispatchEvent(new Event('visibilitychange'));
+    }, visibilityState);
+}
+
 test('replay bundle exports replay start and events with session attributes', async ({
     page,
 }) => {
@@ -69,6 +93,46 @@ test('replay bundle exports replay start and events with session attributes', as
     const start = replay.find((l) => l.eventName === EVENT_REPLAY_START);
     expect(start?.attributes['elastic.replay.format']).toBe('rrweb/2');
     expect(start?.attributes['elastic.replay.trigger']).toBe('sampled');
+});
+
+test('replay pauses when tab is hidden and resumes after visible user interaction', async ({
+    page,
+}) => {
+    const collector = await open(
+        page,
+        {
+            replay: {enabled: true},
+            session: {sampleRate: 1},
+        },
+        'replay'
+    );
+
+    await page.click('#tap');
+    const initial = replayLogs(await collector.getLogs());
+    expect(initial.length).toBeGreaterThan(0);
+    expect(initial.some((l) => l.eventName === EVENT_REPLAY_EVENT)).toBe(true);
+
+    const exportsBeforeIdle = collector.getRequests().length;
+    await emitDocumentVisibility(page, 'hidden');
+    await page.waitForTimeout(500);
+    await emitDocumentVisibility(page, 'visible');
+    await page.waitForTimeout(2000);
+
+    expect(
+        requestsWithReplayPayload(
+            collector.getRequests().slice(exportsBeforeIdle)
+        )
+    ).toHaveLength(0);
+
+    collector.clear();
+    await page.click('#tap');
+    await expect
+        .poll(
+            async () =>
+                replayLogs(await collector.getLogs({flush: true})).length,
+            {timeout: 15_000}
+        )
+        .toBeGreaterThan(0);
 });
 
 test('core bundle with replay enabled does not export replay logs', async ({

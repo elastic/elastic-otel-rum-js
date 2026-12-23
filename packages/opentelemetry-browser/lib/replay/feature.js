@@ -30,9 +30,19 @@ export const replayFeature = {
         /** @type {import('./capture.js').ReplayCapture | undefined} */
         let capture;
         /** @type {SessionInfo | undefined} */
-        let pendingSessionStart;
+        let currentSession;
         /** @type {(() => void)[]} */
         let unsubscribeBus = [];
+        /** @type {(() => void)[]} */
+        let stopVisibilityListeners = [];
+        /**
+         * Recording must not run until the tab is visible and a session:activity
+         * arrives (hidden tab at load, or pause after hide).
+         * @type {boolean}
+         */
+        let visibilityInteractionGate = false;
+        /** @type {boolean} */
+        let resumePending = false;
 
         const stopCapture = () => {
             if (!capture) {
@@ -48,17 +58,108 @@ export const replayFeature = {
             capture.start();
         };
 
+        const tryResumeAfterActivity = () => {
+            const doc = globalThis.document;
+            if (
+                !resumePending ||
+                !currentSession?.sampled ||
+                doc?.visibilityState !== 'visible'
+            ) {
+                return;
+            }
+            resumePending = false;
+            visibilityInteractionGate = false;
+            startCapture();
+        };
+
+        const onDocumentHidden = () => {
+            if (!currentSession?.sampled) {
+                return;
+            }
+            stopCapture();
+            visibilityInteractionGate = true;
+            resumePending = false;
+        };
+
+        const onDocumentVisible = () => {
+            const doc = globalThis.document;
+            if (
+                !currentSession?.sampled ||
+                !visibilityInteractionGate ||
+                doc?.visibilityState !== 'visible'
+            ) {
+                return;
+            }
+            resumePending = true;
+        };
+
+        const attachVisibilityListeners = () => {
+            const win = globalThis.window;
+            const doc = globalThis.document;
+            if (!win || !doc) {
+                return;
+            }
+            const onVisibilityChange = () => {
+                if (doc.visibilityState === 'hidden') {
+                    onDocumentHidden();
+                } else {
+                    onDocumentVisible();
+                }
+            };
+            const hideOptions = {capture: true};
+            doc.addEventListener(
+                'visibilitychange',
+                onVisibilityChange,
+                hideOptions
+            );
+            win.addEventListener('pagehide', onDocumentHidden, hideOptions);
+            stopVisibilityListeners = [
+                () => {
+                    doc.removeEventListener(
+                        'visibilitychange',
+                        onVisibilityChange,
+                        hideOptions
+                    );
+                },
+                () => {
+                    win.removeEventListener(
+                        'pagehide',
+                        onDocumentHidden,
+                        hideOptions
+                    );
+                },
+            ];
+        };
+
+        const detachVisibilityListeners = () => {
+            for (const stop of stopVisibilityListeners) {
+                stop();
+            }
+            stopVisibilityListeners = [];
+        };
+
+        const beginSampledSession = () => {
+            resumePending = false;
+            const doc = globalThis.document;
+            if (doc?.visibilityState === 'hidden') {
+                visibilityInteractionGate = true;
+                return;
+            }
+            visibilityInteractionGate = false;
+            startCapture();
+        };
+
         /**
          * @param {SessionInfo} current
          */
         const onSessionStart = (current) => {
-            pendingSessionStart = current;
+            currentSession = current;
             if (!capture) {
                 return;
             }
             stopCapture();
             if (current.sampled) {
-                startCapture();
+                beginSampledSession();
             }
         };
 
@@ -66,7 +167,9 @@ export const replayFeature = {
          * @param {SessionInfo} _session
          */
         const onSessionEnd = (_session) => {
-            pendingSessionStart = undefined;
+            currentSession = undefined;
+            visibilityInteractionGate = false;
+            resumePending = false;
             stopCapture();
         };
 
@@ -74,6 +177,9 @@ export const replayFeature = {
         unsubscribeBus = [
             bus.subscribe('session:start', onSessionStart),
             bus.subscribe('session:end', onSessionEnd),
+            bus.subscribe('session:activity', () => {
+                tryResumeAfterActivity();
+            }),
         ];
 
         return {
@@ -91,13 +197,15 @@ export const replayFeature = {
                     stopCapture();
                     capture = undefined;
                 }
+                detachVisibilityListeners();
+                attachVisibilityListeners();
                 capture = createReplayCapture({
                     config: replayConfig,
                     recorderFactory,
                     loggerProvider: depsStart.loggerProvider,
                 });
-                if (pendingSessionStart?.sampled) {
-                    startCapture();
+                if (currentSession?.sampled) {
+                    beginSampledSession();
                 }
             },
             shutdown() {
@@ -105,7 +213,10 @@ export const replayFeature = {
                     unsub();
                 }
                 unsubscribeBus = [];
-                pendingSessionStart = undefined;
+                detachVisibilityListeners();
+                currentSession = undefined;
+                visibilityInteractionGate = false;
+                resumePending = false;
                 if (!capture) {
                     return;
                 }

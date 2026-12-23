@@ -125,7 +125,13 @@ export const sessionFeature = {
                 sessionManager.start();
                 stopActivityTracking = trackUserActivity(
                     sessionManager,
-                    resolveActivityEvents(sessionConfig)
+                    resolveActivityEvents(sessionConfig),
+                    (event) => event.isTrusted,
+                    (event) => {
+                        runtime.bus.publish('session:activity', {
+                            type: event.type,
+                        });
+                    }
                 );
             },
             shutdown: function () {
