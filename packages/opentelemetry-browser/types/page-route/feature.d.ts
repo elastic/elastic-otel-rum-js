@@ -1,9 +1,6 @@
-/**
- * @param {PageRouteConfig | undefined} config
- * @returns {import('../sdk/feature.js').SdkFeature<PageRouteApi>}
- */
-export function createPageRouteFeature(config: PageRouteConfig | undefined): import("../sdk/feature.js").SdkFeature<PageRouteApi>;
 export { NOOP_PAGE_ROUTE_API };
+/** @type {import('../sdk/feature.js').SdkFeatureModule<PageRouteApi>} */
+export const pageRouteFeature: import("../sdk/feature.js").SdkFeatureModule<PageRouteApi>;
 export type PageRouteConfig = import("./config.js").PageRouteConfig;
 export type PageRouteApi = import("./api.js").PageRouteApi;
 export type SdkComponents = import("../sdk/feature.js").SdkComponents;

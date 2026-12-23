@@ -3,45 +3,60 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {createActionFeature} from '../action/feature.js';
-import {createPageRouteFeature} from '../page-route/feature.js';
-import {createSessionFeature} from '../session/feature.js';
-import {createUserIdentityFeature} from '../user-identity/feature.js';
+import {createSdkFeatureRuntime} from './runtime.js';
 
 /** @typedef {import('./feature.js').SdkFeature<import('./feature.js').FeatureApi>} AnySdkFeature */
+/** @typedef {import('./feature.js').BrowserSdkConfigRecord} BrowserSdkConfigRecord */
+/** @typedef {import('./feature.js').SdkFeatureModule} SdkFeatureModule */
+/** @typedef {import('./feature.js').FeatureApi} FeatureApi */
 
 /**
  * @typedef {Object} SdkFeatureBundle
  * @property {readonly AnySdkFeature[]} features registered features, in startup order
- * @property {() => void} shutdown
+ * @property {() => Promise<void>[]} shutdown stops features in reverse order; may return pending promises
  */
+
+/** @typedef {import('./sdk-factory.js').BrowserSdkConfiguration} BrowserSdkConfiguration */
 
 /**
- * @param {import('../sdk.js').BrowserSdkConfiguration} config
+ * @param {BrowserSdkConfiguration} config
+ * @param {readonly SdkFeatureModule[]} featureModules
  * @returns {SdkFeatureBundle}
  */
-export function createSdkFeatures(config) {
-    /** @type {Record<string, (config: any) => AnySdkFeature>} */
-    const featuresMap = {
-        userIdentity: createUserIdentityFeature,
-        pageRoute: createPageRouteFeature,
-        action: createActionFeature,
-        session: createSessionFeature,
-        // NOTE: add here other features
-    };
+export function createSdkFeatureBundle(config, featureModules) {
+    const runtime = createSdkFeatureRuntime();
+    /** @type {BrowserSdkConfigRecord} */
+    let normalized = {...config};
+    for (const featureModule of featureModules) {
+        normalized = featureModule.normalizeConfig(normalized);
+    }
 
     /** @type {AnySdkFeature[]} */
-    const features = Object.entries(featuresMap).map(([name, factory]) => {
-        // @ts-expect-error - TS types name as stirng and not a key of the object
-        return factory(config[name]);
-    });
+    const features = featureModules.map((featureModule) =>
+        featureModule.create(normalized, runtime)
+    );
 
     return {
         features,
         shutdown() {
-            for (const feature of features) {
-                feature.shutdown();
+            /** @type {Promise<void>[]} */
+            const pending = [];
+            for (let i = features.length - 1; i >= 0; i--) {
+                try {
+                    const result = features[i].shutdown();
+                    if (
+                        result &&
+                        typeof (/** @type {Promise<void>} */ (result).then) ===
+                            'function'
+                    ) {
+                        pending.push(result);
+                    }
+                } catch (err) {
+                    pending.push(Promise.reject(err));
+                }
             }
+            runtime.bus.clear();
+            return pending;
         },
     };
 }

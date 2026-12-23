@@ -13,30 +13,34 @@ import {UserManager} from './manager.js';
 export {NOOP_USER_API};
 import {UserLogRecordProcessor, UserSpanProcessor} from './processors.js';
 
-/**
- * @returns {import('../sdk/feature.js').SdkFeature<UserApi>}
- */
-export function createUserIdentityFeature() {
-    /** @type {UserManager | undefined} */
-    let userManager = new UserManager();
-    const manager = userManager;
-    const spanProcessor = new UserSpanProcessor({manager});
-    const logProcessor = new UserLogRecordProcessor({manager});
+/** @type {import('../sdk/feature.js').SdkFeatureModule<UserApi>} */
+export const userIdentityFeature = {
+    /** @param {import('../sdk/feature.js').BrowserSdkConfigRecord} config */
+    normalizeConfig(config) {
+        return {...config};
+    },
+    create(_config, _runtime) {
+        /** @type {UserManager | undefined} */
+        let userManager = new UserManager();
+        const manager = userManager;
+        const spanProcessor = new UserSpanProcessor({manager});
+        const logProcessor = new UserLogRecordProcessor({manager});
 
-    /** @type {SdkComponents} */
-    const components = {
-        traces: {processors: [spanProcessor]},
-        logs: {processors: [logProcessor]},
-    };
+        /** @type {SdkComponents} */
+        const components = {
+            traces: {processors: [spanProcessor]},
+            logs: {processors: [logProcessor]},
+        };
 
-    return {
-        name: 'user-identity',
-        api: createUserApi(() => userManager),
-        components,
-        start() {},
-        shutdown() {
-            userManager?.clearUser();
-            userManager = undefined;
-        },
-    };
-}
+        return {
+            name: 'user-identity',
+            api: createUserApi(() => userManager),
+            components,
+            start(_deps) {},
+            shutdown() {
+                userManager?.clearUser();
+                userManager = undefined;
+            },
+        };
+    },
+};

@@ -11,6 +11,8 @@
 export class UserSpanProcessor implements SpanProcessor {
     /** @param {UserSpanProcessorOptions} options */
     constructor(options: UserSpanProcessorOptions);
+    /** @type {string} */
+    name: string;
     _manager: import("./manager.js").UserManager;
     /** @param {import('@opentelemetry/sdk-trace').Span} span */
     onStart(span: import("@opentelemetry/sdk-trace").Span): void;
@@ -31,6 +33,8 @@ export class UserSpanProcessor implements SpanProcessor {
 export class UserLogRecordProcessor implements LogRecordProcessor {
     /** @param {UserLogRecordProcessorOptions} options */
     constructor(options: UserLogRecordProcessorOptions);
+    /** @type {string} */
+    name: string;
     _manager: import("./manager.js").UserManager;
     /** @param {{setAttributes: (attrs: import('@opentelemetry/api').Attributes) => unknown}} logRecord */
     onEmit(logRecord: {

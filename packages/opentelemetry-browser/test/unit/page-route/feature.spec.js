@@ -6,7 +6,8 @@
 import assert from 'node:assert';
 import {test} from 'node:test';
 
-import {createPageRouteFeature} from '../../../lib/page-route/feature.js';
+import {pageRouteFeature} from '../../../lib/page-route/feature.js';
+import {mockFeatureRuntime} from '../sdk-feature-test-utils.js';
 import {
     PageRouteLogRecordProcessor,
     PageRouteSpanProcessor,
@@ -24,7 +25,10 @@ function createSignal(attributes = {}) {
 }
 
 test('createPageRouteFeature - exposes page route trace and log components', (t) => {
-    const feature = createPageRouteFeature();
+    const feature = pageRouteFeature.create(
+        pageRouteFeature.normalizeConfig({}),
+        mockFeatureRuntime()
+    );
     t.after(() => feature.shutdown());
 
     assert.strictEqual(feature.name, 'page-route');
@@ -44,7 +48,10 @@ test('createPageRouteFeature - exposes page route trace and log components', (t)
 });
 
 test('createPageRouteFeature - setPageRoute stamps telemetry', () => {
-    const feature = createPageRouteFeature();
+    const feature = pageRouteFeature.create(
+        pageRouteFeature.normalizeConfig({}),
+        mockFeatureRuntime()
+    );
     const spanProcessor = feature.components.traces?.processors?.[0];
     const logProcessor = feature.components.logs?.processors?.[0];
     assert.ok(spanProcessor);
@@ -62,7 +69,10 @@ test('createPageRouteFeature - setPageRoute stamps telemetry', () => {
 });
 
 test('createPageRouteFeature - resolver false omits inferred routes', () => {
-    const feature = createPageRouteFeature({resolver: false});
+    const feature = pageRouteFeature.create(
+        pageRouteFeature.normalizeConfig({pageRoute: {resolver: false}}),
+        mockFeatureRuntime()
+    );
     const logProcessor = feature.components.logs?.processors?.[0];
     assert.ok(logProcessor);
 
@@ -74,7 +84,10 @@ test('createPageRouteFeature - resolver false omits inferred routes', () => {
 });
 
 test('createPageRouteFeature - shutdown clears resolver and api becomes a no-op', () => {
-    const feature = createPageRouteFeature();
+    const feature = pageRouteFeature.create(
+        pageRouteFeature.normalizeConfig({}),
+        mockFeatureRuntime()
+    );
     feature.api.setPageRoute('/cart');
 
     feature.shutdown();
