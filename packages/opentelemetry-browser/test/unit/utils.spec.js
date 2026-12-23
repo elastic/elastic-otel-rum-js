@@ -81,6 +81,13 @@ test('resolveExportUrls - appends the signal paths to the base url', () => {
             logsUrl: 'https://example.com/api/v1/logs',
         }
     );
+    assert.deepStrictEqual(
+        resolveExportUrls({url: 'http://example.com/api/'}),
+        {
+            tracesUrl: 'http://example.com/api/v1/traces',
+            logsUrl: 'http://example.com/api/v1/logs',
+        }
+    );
 });
 
 test('resolveExportUrls - uses a per-signal url as is', () => {
@@ -128,4 +135,32 @@ test('resolveExportUrls - throws naming the invalid option', () => {
         /"\/relative\/l" for "exportConfig.logsUrl" configuration is not an URL/
     );
     assert.throws(() => resolveExportUrls({}), /exportConfig.url/);
+});
+
+test('resolveExportUrls - rejects URLs that are not http or https', () => {
+    const protocolMessage = /must have http or https protocol/;
+    assert.throws(
+        () => resolveExportUrls({url: 'file:///tmp/otlp'}),
+        protocolMessage
+    );
+    assert.throws(
+        () => resolveExportUrls({url: 'ftp://example.com/'}),
+        protocolMessage
+    );
+    assert.throws(
+        () =>
+            resolveExportUrls({
+                url: 'https://example.com/',
+                tracesUrl: 'ws://example.com/t',
+            }),
+        /"ws:\/\/example.com\/t" for "exportConfig.tracesUrl" must have http or https protocol/
+    );
+    assert.throws(
+        () =>
+            resolveExportUrls({
+                url: 'https://example.com/',
+                logsUrl: 'mailto:logs@example.com',
+            }),
+        /"mailto:logs@example.com" for "exportConfig.logsUrl" must have http or https protocol/
+    );
 });
