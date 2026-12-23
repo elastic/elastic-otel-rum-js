@@ -136,6 +136,34 @@ test('createSessionFeature - session.start uses logger from start deps', (t) => 
     assert.strictEqual(getLoggerCalls, 1);
 });
 
+test('createSessionFeature - emits session.start before session:start bus event', (t) => {
+    clearWebStorage();
+    const rt = mockFeatureRuntime();
+    /** @type {string[]} */
+    const order = [];
+    rt.bus.subscribe('session:start', () => {
+        order.push('session:start');
+    });
+    const feature = sessionFeature.create({session: {sampleRate: 1}}, rt);
+    t.after(() => feature.shutdown());
+    const loggerProvider = {
+        getLogger(name, version) {
+            assert.strictEqual(name, EDOT_SCOPE_NAME);
+            assert.strictEqual(version, EDOT_VERSION);
+            return {
+                emit(record) {
+                    if (record.eventName === EVENT_SESSION_START) {
+                        order.push('session.start');
+                    }
+                },
+                enabled: () => true,
+            };
+        },
+    };
+    feature.start({loggerProvider});
+    assert.deepStrictEqual(order, ['session.start', 'session:start']);
+});
+
 test('createSessionFeature - session.start log includes session and tab id after processors run', (t) => {
     clearWebStorage();
     const feature = sessionFeature.create(

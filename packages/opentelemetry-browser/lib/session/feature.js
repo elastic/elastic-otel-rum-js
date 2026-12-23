@@ -51,24 +51,23 @@ export const sessionFeature = {
             const manager = sessionManager;
             manager.addObserver({
                 onSessionStarted(current, previous) {
-                    runtime.bus.publish('session:start', current, previous);
                     if (
-                        !resolvedLogger ||
-                        !current.sampled ||
-                        !manager.isCreatedHere(current.id)
+                        resolvedLogger &&
+                        current.sampled &&
+                        manager.isCreatedHere(current.id)
                     ) {
-                        return;
+                        /** @type {import('@opentelemetry/api').Attributes} */
+                        const attributes = {[ATTR_SESSION_ID]: current.id};
+                        if (current.previousId) {
+                            attributes[ATTR_SESSION_PREVIOUS_ID] =
+                                current.previousId;
+                        }
+                        resolvedLogger.emit({
+                            eventName: EVENT_SESSION_START,
+                            attributes,
+                        });
                     }
-                    /** @type {import('@opentelemetry/api').Attributes} */
-                    const attributes = {[ATTR_SESSION_ID]: current.id};
-                    if (current.previousId) {
-                        attributes[ATTR_SESSION_PREVIOUS_ID] =
-                            current.previousId;
-                    }
-                    resolvedLogger.emit({
-                        eventName: EVENT_SESSION_START,
-                        attributes,
-                    });
+                    runtime.bus.publish('session:start', current, previous);
                 },
                 onSessionEnded(session) {
                     runtime.bus.publish('session:end', session);

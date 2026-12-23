@@ -28,8 +28,7 @@ export function createSdkFeatureBundle(config, featureModules) {
     /** @type {BrowserSdkConfigRecord} */
     let normalized = {...config};
     for (const featureModule of featureModules) {
-        normalized =
-            featureModule.normalizeConfig?.(normalized) ?? normalized;
+        normalized = featureModule.normalizeConfig?.(normalized) ?? normalized;
     }
 
     /** @type {AnySdkFeature[]} */
