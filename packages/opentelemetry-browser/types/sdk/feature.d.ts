@@ -54,7 +54,7 @@ export type SdkFeatureRuntime = import("./runtime.js").SdkFeatureRuntime;
  * Feature factory: normalizes its slice of SDK config, then builds a runtime feature.
  */
 export type SdkFeatureModule<ApiType extends FeatureApi = FeatureApi, SdkConfig extends object = import("./sdk-factory.js").BrowserSdkConfiguration> = {
-    normalizeConfig: (record: FeatureConfigRecord<SdkConfig>) => FeatureConfigRecord<SdkConfig>;
+    normalizeConfig?: ((record: FeatureConfigRecord<SdkConfig>) => FeatureConfigRecord<SdkConfig>) | undefined;
     create: (config: FeatureConfigRecord<SdkConfig>, runtime: SdkFeatureRuntime) => SdkFeature<ApiType>;
 };
 /**

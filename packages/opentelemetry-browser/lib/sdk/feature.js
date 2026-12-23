@@ -55,7 +55,7 @@
  * @template {FeatureApi} [ApiType=FeatureApi]
  * @template {object} [SdkConfig=BrowserSdkConfiguration] full SDK configuration object
  * @typedef {Object} SdkFeatureModule
- * @property {(record: FeatureConfigRecord<SdkConfig>) => FeatureConfigRecord<SdkConfig>} normalizeConfig
+ * @property {(record: FeatureConfigRecord<SdkConfig>) => FeatureConfigRecord<SdkConfig>} [normalizeConfig]
  * @property {(config: FeatureConfigRecord<SdkConfig>, runtime: SdkFeatureRuntime) => SdkFeature<ApiType>} create
  */
 

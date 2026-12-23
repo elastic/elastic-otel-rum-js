@@ -15,10 +15,6 @@ import {UserLogRecordProcessor, UserSpanProcessor} from './processors.js';
 
 /** @type {import('../sdk/feature.js').SdkFeatureModule<UserApi>} */
 export const userIdentityFeature = {
-    /** @param {import('../sdk/feature.js').BrowserSdkConfigRecord} config */
-    normalizeConfig(config) {
-        return {...config};
-    },
     create(_config, _runtime) {
         /** @type {UserManager | undefined} */
         let userManager = new UserManager();

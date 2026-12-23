@@ -14,10 +14,6 @@ const EDOT_SCOPE_NAME = '@elastic/opentelemetry-browser';
 
 /** @type {import('../sdk/feature.js').SdkFeatureModule<ActionApi>} */
 export const actionFeature = {
-    /** @param {import('../sdk/feature.js').BrowserSdkConfigRecord} config */
-    normalizeConfig(config) {
-        return {...config};
-    },
     create(_config, _runtime) {
         /** @type {import('@opentelemetry/api').Logger | undefined} */
         let resolvedLogger;
