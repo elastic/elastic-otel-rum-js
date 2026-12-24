@@ -1,9 +1,6 @@
-/**
- * @param {SessionConfig | undefined} config
- * @returns {import('../sdk/feature.js').SdkFeature<SessionApi>}
- */
-export function createSessionFeature(config: SessionConfig | undefined): import("../sdk/feature.js").SdkFeature<SessionApi>;
 export { NOOP_SESSION_API };
+/** @type {import('../sdk/feature.js').SdkFeatureModule<SessionApi>} */
+export const sessionFeature: import("../sdk/feature.js").SdkFeatureModule<SessionApi>;
 export type SessionConfig = import("./config.js").SessionConfig;
 export type SessionApi = import("./api.js").SessionApi;
 export type SdkComponents = import("../sdk/feature.js").SdkComponents;

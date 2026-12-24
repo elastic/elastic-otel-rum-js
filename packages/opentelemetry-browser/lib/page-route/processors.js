@@ -48,6 +48,9 @@ function addRoute(signal, manager) {
  * @implements {SpanProcessor}
  */
 export class PageRouteSpanProcessor {
+    /** @type {string} */
+    name = 'PageRouteSpanProcessor';
+
     /** @param {PageRouteSpanProcessorOptions} options */
     constructor(options) {
         this._manager = options.manager;
@@ -78,6 +81,9 @@ export class PageRouteSpanProcessor {
  * become read-only after all `onEmit` calls.
  */
 export class PageRouteLogRecordProcessor {
+    /** @type {string} */
+    name = 'PageRouteLogRecordProcessor';
+
     /** @param {PageRouteLogRecordProcessorOptions} options */
     constructor(options) {
         this._manager = options.manager;

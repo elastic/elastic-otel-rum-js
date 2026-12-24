@@ -1,8 +1,10 @@
 /**
- * @param {BrowserSdkConfiguration} cfg
- * @returns {BrowserSdk}
+ * @param {readonly SdkFeatureModule[]} featureModules
+ * @returns {(cfg?: BrowserSdkConfiguration) => BrowserSdk}
  */
-export function startBrowserSdk(cfg?: BrowserSdkConfiguration): BrowserSdk;
+export function createBrowserSdk(featureModules: readonly SdkFeatureModule[]): (cfg?: BrowserSdkConfiguration) => BrowserSdk;
+export type SdkFeatureModule = import("./feature.js").SdkFeatureModule;
+export type SdkFeatureBundle = import("./features.js").SdkFeatureBundle;
 export type InstrumentationsConfigMap = {
     "document-load": import("@opentelemetry/browser-instrumentation/experimental/document-load").DocumentLoadInstrumentationConfig;
     "long-animation-frame": import("@opentelemetry/browser-instrumentation/experimental/long-animation-frame").LongAnimationFrameInstrumentationConfig;
@@ -20,7 +22,7 @@ export type InstrumentationsConfigMap = {
  */
 export type SdkConfig = {
     disabled?: boolean | undefined;
-    logLevel?: "warn" | "error" | "none" | "info" | "debug" | "verbose" | "all" | undefined;
+    logLevel?: "warn" | "none" | "error" | "info" | "debug" | "verbose" | "all" | undefined;
     serviceName?: string | undefined;
     serviceVersion?: string | undefined;
     resourceAttributes?: import("@opentelemetry/api").Attributes | undefined;
@@ -36,20 +38,20 @@ export type SdkConfig = {
  */
 export type EdotConfig = {
     instrumentations?: Partial<InstrumentationsConfigMap> | undefined;
-    session?: import("./session/config.js").SessionConfig | undefined;
-    pageRoute?: import("./page-route/config.js").PageRouteConfig | undefined;
+    session?: import("../session/config.js").SessionConfig | undefined;
+    pageRoute?: import("../page-route/config.js").PageRouteConfig | undefined;
     ignoreFetchUrls?: (string | RegExp)[] | undefined;
     disableInstrumentations?: (keyof InstrumentationsConfigMap)[] | undefined;
 };
 export type BrowserSdkConfiguration = SdkConfig & EdotConfig;
 export type BrowserSdk = {
     shutdown: () => Promise<void>;
-    getSession: import("./session/api.js").SessionApi["getSession"];
-    observe: import("./session/api.js").SessionApi["observe"];
-    endSession: import("./session/api.js").SessionApi["endSession"];
-    setUser: import("./user-identity/api.js").UserApi["setUser"];
-    clearUser: import("./user-identity/api.js").UserApi["clearUser"];
-    setPageRoute: import("./page-route/api.js").PageRouteApi["setPageRoute"];
-    addAction: import("./action/api.js").ActionApi["addAction"];
+    getSession: import("../session/api.js").SessionApi["getSession"];
+    observe: import("../session/api.js").SessionApi["observe"];
+    endSession: import("../session/api.js").SessionApi["endSession"];
+    setUser: import("../user-identity/api.js").UserApi["setUser"];
+    clearUser: import("../user-identity/api.js").UserApi["clearUser"];
+    setPageRoute: import("../page-route/api.js").PageRouteApi["setPageRoute"];
+    addAction: import("../action/api.js").ActionApi["addAction"];
 };
 export type DefaultConfigProps = "logLevel" | "serviceName" | "resourceAttributes" | "exportConfig";

@@ -16,6 +16,9 @@
  * @implements {SpanProcessor}
  */
 export class UserSpanProcessor {
+    /** @type {string} */
+    name = 'UserSpanProcessor';
+
     /** @param {UserSpanProcessorOptions} options */
     constructor(options) {
         this._manager = options.manager;
@@ -46,6 +49,9 @@ export class UserSpanProcessor {
  * @implements {LogRecordProcessor}
  */
 export class UserLogRecordProcessor {
+    /** @type {string} */
+    name = 'UserLogRecordProcessor';
+
     /** @param {UserLogRecordProcessorOptions} options */
     constructor(options) {
         this._manager = options.manager;

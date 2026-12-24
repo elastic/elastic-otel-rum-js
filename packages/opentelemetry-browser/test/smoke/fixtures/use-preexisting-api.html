@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="traceparent" content="00-ab42124a3c573678d4d8b21ba52df3bf-d21f7bc17caa5aba-01">
+        <title>Use pre-existing API Test</title>
+        <!-- We use the API to register providers before EDOT loads -->
+        <script src="/assets/otel-api.min.js"></script>
+        <script>
+            // Global providers that do not export but keep in memory
+            globalThis.__preexistingLoggerRecords = [];
+            globalThis.__preexistingSpans = [];
+            const loggerProvider = {
+                getLogger() {
+                    return {
+                        enabled() {
+                            return true;
+                        },
+                        emit(record) {
+                            globalThis.__preexistingLoggerRecords.push(record);
+                        },
+                    };
+                },
+            };
+            const tracerProvider = {
+                getTracer() {
+                    const span = {
+                        spanContext() {
+                            return {
+                                traceId: '0'.repeat(32),
+                                spanId: '0'.repeat(16),
+                                traceFlags: 0,
+                            };
+                        },
+                        setAttribute() {
+                            return span;
+                        },
+                        setAttributes() {
+                            return span;
+                        },
+                        addEvent() {
+                            return span;
+                        },
+                        setStatus() {
+                            return span;
+                        },
+                        updateName() {
+                            return span;
+                        },
+                        end() {},
+                        isRecording() {
+                            return false;
+                        },
+                        recordException() {},
+                    };
+                    return {
+                        startSpan(name) {
+                            globalThis.__preexistingSpans.push({
+                                name,
+                                kind: 'startSpan',
+                            });
+                            return span;
+                        },
+                        startActiveSpan(name, options, fn) {
+                            globalThis.__preexistingSpans.push({
+                                name,
+                                kind: 'startActiveSpan',
+                            });
+                            if (typeof options === 'function') {
+                                return options(span);
+                            }
+                            return fn(span);
+                        },
+                    };
+                },
+            };
+            
+            // Register them before EDOT
+            const api = globalThis.OTEL_API;
+            api.setLoggerProvider(loggerProvider);
+            api.setTracerProvider(tracerProvider);
+        </script>
+        <!-- EDOT_PLACEHOLDER (DO NOT REMOVE)-->
+    </head>
+    <body>
+        <h1>Use pre-existing API Test</h1>
+    </body>
+</html>

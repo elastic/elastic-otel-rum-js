@@ -19,6 +19,9 @@ import {sessionToAttributes} from './state.js';
  * @implements {SpanProcessor}
  */
 export class SessionSpanProcessor {
+    /** @type {string} */
+    name = 'SessionSpanProcessor';
+
     /** @param {SessionSpanProcessorOptions} options */
     constructor(options) {
         this._manager = options.manager;
@@ -50,6 +53,9 @@ export class SessionSpanProcessor {
  * @implements {LogRecordProcessor}
  */
 export class SessionLogRecordProcessor {
+    /** @type {string} */
+    name = 'SessionLogRecordProcessor';
+
     /** @param {SessionLogRecordProcessorOptions} options */
     constructor(options) {
         this._manager = options.manager;
