@@ -18,3 +18,7 @@ playwright-report/
 blob-report/
 playwright/.cache/
 playwright/.auth/
+
+# IDEs
+.vscode
+.idea
