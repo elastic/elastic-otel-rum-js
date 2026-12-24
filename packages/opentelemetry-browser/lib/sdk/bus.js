@@ -11,6 +11,7 @@ import {diag} from '@opentelemetry/api';
  * @typedef {{
  *   'session:start': (current: SessionInfo, previous?: SessionInfo) => void;
  *   'session:end': (session: SessionInfo) => void;
+ *   'session:activity': (detail: {type: string}) => void;
  * }} SdkBusEvents
  */
 

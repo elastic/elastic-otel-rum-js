@@ -92,12 +92,14 @@ export function resolveActivityEvents(config) {
  * @param {{recordActivity: (opts?: {renew?: boolean}) => void}} manager
  * @param {readonly string[]} events
  * @param {(event: Event) => boolean} [isTrusted]
+ * @param {(event: Event) => void} [onUserActivity] called for trusted user input (not visibility)
  * @returns {() => void} stop tracking
  */
 export function trackUserActivity(
     manager,
     events,
-    isTrusted = (event) => event.isTrusted
+    isTrusted = (event) => event.isTrusted,
+    onUserActivity
 ) {
     const win = globalThis.window;
     if (!win) {
@@ -107,6 +109,7 @@ export function trackUserActivity(
     const onActivity = (/** @type {Event} */ event) => {
         if (isTrusted(event)) {
             manager.recordActivity();
+            onUserActivity?.(event);
         }
     };
     // Someone looking at the tab is presence, not intent: it can extend a

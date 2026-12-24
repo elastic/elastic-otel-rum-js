@@ -12,13 +12,14 @@ export function resolveActivityEvents(config: SessionConfig | null | undefined):
  * @param {{recordActivity: (opts?: {renew?: boolean}) => void}} manager
  * @param {readonly string[]} events
  * @param {(event: Event) => boolean} [isTrusted]
+ * @param {(event: Event) => void} [onUserActivity] called for trusted user input (not visibility)
  * @returns {() => void} stop tracking
  */
 export function trackUserActivity(manager: {
     recordActivity: (opts?: {
         renew?: boolean;
     }) => void;
-}, events: readonly string[], isTrusted?: (event: Event) => boolean): () => void;
+}, events: readonly string[], isTrusted?: (event: Event) => boolean, onUserActivity?: (event: Event) => void): () => void;
 /** @typedef {import('./config.js').SessionConfig} SessionConfig */
 /** @type {readonly string[]} */
 export const DEFAULT_ACTIVITY_EVENTS: readonly string[];

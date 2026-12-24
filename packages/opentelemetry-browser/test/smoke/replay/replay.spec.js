@@ -35,6 +35,66 @@ function replayLogs(logs) {
     return logs.filter((l) => l.scope?.name === REPLAY_SCOPE);
 }
 
+/** @param {{url: string; data: unknown}[]} requests */
+function requestsWithReplayPayload(requests) {
+    return requests.filter(
+        (req) =>
+            req.url.includes('/v1/logs') &&
+            JSON.stringify(req.data).includes(REPLAY_SCOPE)
+    );
+}
+
+/**
+ * @param {import('@playwright/test').Page} page
+ * @param {'hidden' | 'visible'} visibilityState
+ */
+async function emitDocumentVisibility(page, visibilityState) {
+    await page.evaluate((state) => {
+        Object.defineProperty(document, 'visibilityState', {
+            configurable: true,
+            writable: true,
+            value: state,
+        });
+        document.dispatchEvent(new Event('visibilitychange'));
+    }, visibilityState);
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function flushLogExportBatch(page) {
+    await page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', {
+            value: 'hidden',
+            configurable: true,
+        });
+        document.dispatchEvent(new Event('visibilitychange'));
+        Object.defineProperty(document, 'visibilityState', {
+            value: 'visible',
+            configurable: true,
+        });
+    });
+}
+
+/**
+ * DOM updates that rrweb would record when capture is running.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} label
+ */
+async function mutateReplaySurface(page, label) {
+    await page.evaluate((text) => {
+        // @ts-expect-error - element in fixture
+        document.getElementById('title').textContent = text;
+        // @ts-expect-error - element in fixture
+        document.getElementById('status').textContent = text;
+        let node = document.getElementById('replay-mutator');
+        if (!node) {
+            node = document.createElement('div');
+            node.id = 'replay-mutator';
+            document.body.appendChild(node);
+        }
+        node.textContent = text;
+    }, label);
+}
+
 test('replay bundle exports replay start and events with session attributes', async ({
     page,
 }) => {
@@ -69,6 +129,45 @@ test('replay bundle exports replay start and events with session attributes', as
     const start = replay.find((l) => l.eventName === EVENT_REPLAY_START);
     expect(start?.attributes['elastic.replay.format']).toBe('rrweb/2');
     expect(start?.attributes['elastic.replay.trigger']).toBe('sampled');
+});
+
+test('replay pauses when tab is hidden and resumes after visible user interaction', async ({
+    page,
+}) => {
+    const collector = await open(
+        page,
+        {
+            replay: {enabled: true},
+            session: {sampleRate: 1},
+        },
+        'replay'
+    );
+
+    await page.click('#tap');
+    const initial = replayLogs(await collector.getLogs());
+    expect(initial.length).toBeGreaterThan(0);
+    expect(initial.some((l) => l.eventName === EVENT_REPLAY_EVENT)).toBe(true);
+
+    collector.clear();
+    await emitDocumentVisibility(page, 'hidden');
+    await mutateReplaySurface(page, `hidden-${Date.now()}`);
+    await emitDocumentVisibility(page, 'visible');
+    await mutateReplaySurface(page, `visible-${Date.now()}`);
+
+    await flushLogExportBatch(page);
+    // Default log export interval is 5s; wait for a batch after flush.
+    await page.waitForTimeout(7500);
+    expect(requestsWithReplayPayload(collector.getRequests())).toHaveLength(0);
+
+    collector.clear();
+    await page.click('#tap');
+    await expect
+        .poll(
+            async () =>
+                replayLogs(await collector.getLogs({flush: true})).length,
+            {timeout: 15_000}
+        )
+        .toBeGreaterThan(0);
 });
 
 test('core bundle with replay enabled does not export replay logs', async ({
