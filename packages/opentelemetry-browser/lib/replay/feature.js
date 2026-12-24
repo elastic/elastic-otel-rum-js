@@ -41,8 +41,6 @@ export const replayFeature = {
          * @type {boolean}
          */
         let visibilityInteractionGate = false;
-        /** @type {boolean} */
-        let resumePending = false;
 
         const stopCapture = () => {
             if (!capture) {
@@ -61,13 +59,12 @@ export const replayFeature = {
         const tryResumeAfterActivity = () => {
             const doc = globalThis.document;
             if (
-                !resumePending ||
+                !visibilityInteractionGate ||
                 !currentSession?.sampled ||
                 doc?.visibilityState !== 'visible'
             ) {
                 return;
             }
-            resumePending = false;
             visibilityInteractionGate = false;
             startCapture();
         };
@@ -78,32 +75,16 @@ export const replayFeature = {
             }
             stopCapture();
             visibilityInteractionGate = true;
-            resumePending = false;
-        };
-
-        const onDocumentVisible = () => {
-            const doc = globalThis.document;
-            if (
-                !currentSession?.sampled ||
-                !visibilityInteractionGate ||
-                doc?.visibilityState !== 'visible'
-            ) {
-                return;
-            }
-            resumePending = true;
         };
 
         const attachVisibilityListeners = () => {
-            const win = globalThis.window;
             const doc = globalThis.document;
-            if (!win || !doc) {
+            if (!doc) {
                 return;
             }
             const onVisibilityChange = () => {
                 if (doc.visibilityState === 'hidden') {
                     onDocumentHidden();
-                } else {
-                    onDocumentVisible();
                 }
             };
             const hideOptions = {capture: true};
@@ -112,19 +93,11 @@ export const replayFeature = {
                 onVisibilityChange,
                 hideOptions
             );
-            win.addEventListener('pagehide', onDocumentHidden, hideOptions);
             stopVisibilityListeners = [
                 () => {
                     doc.removeEventListener(
                         'visibilitychange',
                         onVisibilityChange,
-                        hideOptions
-                    );
-                },
-                () => {
-                    win.removeEventListener(
-                        'pagehide',
-                        onDocumentHidden,
                         hideOptions
                     );
                 },
@@ -139,13 +112,14 @@ export const replayFeature = {
         };
 
         const beginSampledSession = () => {
-            resumePending = false;
+            if (visibilityInteractionGate) {
+                return;
+            }
             const doc = globalThis.document;
             if (doc?.visibilityState === 'hidden') {
                 visibilityInteractionGate = true;
                 return;
             }
-            visibilityInteractionGate = false;
             startCapture();
         };
 
@@ -168,8 +142,6 @@ export const replayFeature = {
          */
         const onSessionEnd = (_session) => {
             currentSession = undefined;
-            visibilityInteractionGate = false;
-            resumePending = false;
             stopCapture();
         };
 
@@ -216,7 +188,6 @@ export const replayFeature = {
                 detachVisibilityListeners();
                 currentSession = undefined;
                 visibilityInteractionGate = false;
-                resumePending = false;
                 if (!capture) {
                     return;
                 }

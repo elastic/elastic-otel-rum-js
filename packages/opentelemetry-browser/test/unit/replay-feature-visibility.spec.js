@@ -119,4 +119,46 @@ test('createReplayFeature - tab visibility recording gates', async (t) => {
             feature.shutdown();
         }
     );
+
+    await t.test(
+        'session rotation while gated waits for activity before recording',
+        () => {
+            captureStart.mock.resetCalls();
+            captureStop.mock.resetCalls();
+            const rt = mockFeatureRuntime();
+            const feature = replayFeature.create(config, rt);
+            const doc = stubDocument(t);
+            doc.visibilityState = 'visible';
+            feature.start(mockFeatureStartDeps());
+
+            rt.bus.publish('session:start', {
+                id: 'session-3',
+                startTimestamp: 3,
+                sampled: true,
+            });
+            assert.strictEqual(captureStart.mock.callCount(), 1);
+
+            doc.visibilityState = 'hidden';
+            doc.dispatchEvent(new Event('visibilitychange'));
+            doc.visibilityState = 'visible';
+            doc.dispatchEvent(new Event('visibilitychange'));
+            assert.strictEqual(captureStart.mock.callCount(), 1);
+
+            rt.bus.publish('session:end', {
+                id: 'session-3',
+                startTimestamp: 3,
+                sampled: true,
+            });
+            rt.bus.publish('session:start', {
+                id: 'session-4',
+                startTimestamp: 4,
+                sampled: true,
+            });
+            assert.strictEqual(captureStart.mock.callCount(), 1);
+
+            rt.bus.publish('session:activity', {type: 'click'});
+            assert.strictEqual(captureStart.mock.callCount(), 2);
+            feature.shutdown();
+        }
+    );
 });
