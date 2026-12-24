@@ -338,21 +338,33 @@ export function createBrowserSdk(featureModules) {
             ...featureApis,
             shutdown() {
                 const shutdowns = [
-                    ...features.shutdown(),
+                    // ...features.shutdown(),
                     tracesSdk.shutdown(),
                     logsSdk.shutdown(),
                 ];
                 instrEntries.forEach((e) => e.instr.disable());
-                return Promise.allSettled(shutdowns).then((results) => {
-                    restoreLoggerProvider();
-                    for (const res of results) {
-                        if (res.status === 'rejected') {
-                            diag.warn(
-                                `Error shutting down SDK. Reason: ${res.reason}`
-                            );
+                // Start with features to avoid a race with the SDK providers
+                return Promise.allSettled(features.shutdown())
+                    .then((results) => {
+                        for (const res of results) {
+                            if (res.status === 'rejected') {
+                                diag.warn(
+                                    `Error shutting down SDK features. Reason: ${res.reason}`
+                                );
+                            }
                         }
-                    }
-                });
+                        return Promise.allSettled(shutdowns);
+                    })
+                    .then((results) => {
+                        restoreLoggerProvider();
+                        for (const res of results) {
+                            if (res.status === 'rejected') {
+                                diag.warn(
+                                    `Error shutting down SDK. Reason: ${res.reason}`
+                                );
+                            }
+                        }
+                    });
             },
         };
     };
