@@ -59,6 +59,42 @@ async function emitDocumentVisibility(page, visibilityState) {
     }, visibilityState);
 }
 
+/** @param {import('@playwright/test').Page} page */
+async function flushLogExportBatch(page) {
+    await page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', {
+            value: 'hidden',
+            configurable: true,
+        });
+        document.dispatchEvent(new Event('visibilitychange'));
+        Object.defineProperty(document, 'visibilityState', {
+            value: 'visible',
+            configurable: true,
+        });
+    });
+}
+
+/**
+ * DOM updates that rrweb would record when capture is running.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} label
+ */
+async function mutateReplaySurface(page, label) {
+    await page.evaluate((text) => {
+        // @ts-expect-error - element in fixture
+        document.getElementById('title').textContent = text;
+        // @ts-expect-error - element in fixture
+        document.getElementById('status').textContent = text;
+        let node = document.getElementById('replay-mutator');
+        if (!node) {
+            node = document.createElement('div');
+            node.id = 'replay-mutator';
+            document.body.appendChild(node);
+        }
+        node.textContent = text;
+    }, label);
+}
+
 test('replay bundle exports replay start and events with session attributes', async ({
     page,
 }) => {
@@ -112,17 +148,16 @@ test('replay pauses when tab is hidden and resumes after visible user interactio
     expect(initial.length).toBeGreaterThan(0);
     expect(initial.some((l) => l.eventName === EVENT_REPLAY_EVENT)).toBe(true);
 
-    const exportsBeforeIdle = collector.getRequests().length;
+    collector.clear();
     await emitDocumentVisibility(page, 'hidden');
-    await page.waitForTimeout(500);
+    await mutateReplaySurface(page, `hidden-${Date.now()}`);
     await emitDocumentVisibility(page, 'visible');
-    await page.waitForTimeout(2000);
+    await mutateReplaySurface(page, `visible-${Date.now()}`);
 
-    expect(
-        requestsWithReplayPayload(
-            collector.getRequests().slice(exportsBeforeIdle)
-        )
-    ).toHaveLength(0);
+    await flushLogExportBatch(page);
+    // Default log export interval is 5s; wait for a batch after flush.
+    await page.waitForTimeout(7500);
+    expect(requestsWithReplayPayload(collector.getRequests())).toHaveLength(0);
 
     collector.clear();
     await page.click('#tap');
