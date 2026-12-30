@@ -5,6 +5,7 @@
 
 import {actionFeature} from './action/feature.js';
 import {browserDimensionsFeature} from './browser-dimensions/feature.js';
+import {clickLabelFeature} from './click-label/feature.js';
 import {frustrationFeature} from './frustration/feature.js';
 import {pageRouteFeature} from './page-route/feature.js';
 import {replayFeature} from './replay/feature.js';
@@ -20,6 +21,7 @@ export const startBrowserSdk = createBrowserSdk([
     pageRouteFeature,
     browserDimensionsFeature,
     actionFeature,
+    clickLabelFeature,
     frustrationFeature,
     sessionFeature,
     replayFeature,

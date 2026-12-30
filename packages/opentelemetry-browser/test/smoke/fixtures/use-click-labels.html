@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <title>Click Labels Test</title>
+        <!-- EDOT_PLACEHOLDER (DO NOT REMOVE)-->
+    </head>
+    <body>
+        <h1>Click Labels Test</h1>
+
+        <h2>Chosen by the developer</h2>
+        <button id="explicit" data-otel-action="checkout-start">Pay</button>
+        <button id="wrapped" data-otel-action="add-to-cart"><span class="icon">+</span></button>
+        <button id="long-explicit">Long</button>
+
+        <h2>Taken from the element</h2>
+        <button id="aria" aria-label="Close dialog" title="Close">x</button>
+        <button id="text">  Place
+            order </button>
+        <button id="long-text"></button>
+        <button id="title" title="Open menu"><svg width="10" height="10"><rect width="10" height="10"></rect></svg></button>
+        <a id="link" href="#cart">Cart (3)</a>
+        <div id="role-tab" role="tab">Overview</div>
+        <input id="submit" type="submit" value="Send">
+
+        <h2>No label</h2>
+        <div id="plain" style="cursor: pointer">Plain text that varies per user</div>
+        <input id="field" type="text" value="jane@example.com">
+        <input id="password" type="password" value="secret">
+        <button id="icon-only"></button>
+
+        <h2>Masked or blocked for replay</h2>
+        <div data-elastic-replay="mask"><button id="masked" aria-label="Account jane">jane@example.com</button></div>
+        <div data-elastic-replay="block"><button id="blocked-explicit" data-otel-action="reveal-card">4111 1111 1111 1111</button></div>
+        <button id="partly-masked">Pay <span data-elastic-replay="mask" hidden>4111 1111 1111 1111</span></button>
+        <div class="private"><a id="configured" href="#profile">Jane Doe</a></div>
+        <div data-elastic-replay="ignore"><button id="ignored">Save</button></div>
+
+        <h2>Listeners that interfere</h2>
+        <button id="stopper">Stops propagation</button>
+        <script>
+            document.getElementById('stopper').addEventListener('click', (e) => {
+                e.stopPropagation();
+            });
+            // Longer than the 128 and 64 character caps
+            document.getElementById('long-explicit').dataset.otelAction = 'e'.repeat(200);
+            document.getElementById('long-text').textContent = 't'.repeat(200);
+        </script>
+    </body>
+</html>

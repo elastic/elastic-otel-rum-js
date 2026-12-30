@@ -122,6 +122,7 @@ Configuration is passed as an object to `startBrowserSdk`. The following options
 | `pageRoute`           | `{ resolver?: ((url: URL, inferPageRoute: (url: URL \| string) => string \| undefined) => string \| undefined) \| false }` | Low-cardinality route of the current page, added as `url.template` on spans and log records. Defaults to inferred routes from the URL. Refer to [`pageRoute` details](#otel_browser_pageRoute-details) for more information. |
 | `ignoreFetchUrls`     | `(string \| RegExp)[]`   | URLs to exclude from fetch, XMLHttpRequest, and resource timing instrumentation. OTLP export URLs are always ignored. Refer to [`ignoreFetchUrls` details](#otel_browser_ignorefetchurls-details). Optional; defaults to `[]`. |
 | `frustration`         | `boolean \| { ignoreSelectors?: string[] }` | Reports rage, dead, and error clicks. Set to `false` to turn it off. Refer to [`frustration` details](#otel_browser_frustration-details). Optional; defaults to `true`. |
+| `clickLabels`         | `"auto" \| "attribute-only"` | How clicks are named in `browser.user_action.name`. With `auto`, a name comes from `data-otel-action`, then a label or the text of the clicked button or link, then the CSS selector. With `attribute-only`, only from `data-otel-action`, then the CSS selector. Refer to [`clickLabels` details](#otel_browser_clicklabels-details). Optional; defaults to `auto`. |
 | `replay`              | `{ enabled?: boolean; sampleRate?: number; errorSampleRate?: number; privacy?: object }` | **Experimental.** Session replay (rrweb DOM capture). Off by default. Requires the [replay bundle](#otel_browser_replay-bundle). Refer to [`replay` details](#otel_browser_replay-details). |
 | `exportConfig`    | `{ url?: string; tracesUrl?: string; logsUrl?: string; headers?: Record<string, string>}` | Configuration for exporters of the different signals. |
 | `exportConfig.url`    | `string` | Base URL of the OTLP export endpoint (reverse proxy). Do not include signal paths such as `/v1/traces`. Defaults to `http://localhost:4318`. |
@@ -370,6 +371,25 @@ startBrowserSdk({
 ```
 
 Invalid selectors are ignored with a warning.
+
+### `clickLabels` details [otel_browser_clicklabels-details]
+
+Each `browser.user_action.click` log record gets a readable name in `browser.user_action.name`, and its origin in `browser.user_action.name_source`. Refer to [Click names](telemetry.md#click-names) for the order of precedence and the privacy rules.
+
+By default (`auto`), a click is named from `data-otel-action`, then from the `aria-label`, text, or `title` of the clicked button or link, then from its CSS selector. Labels are never taken from form fields or from elements that session replay masks or blocks.
+
+Set `clickLabels` to `attribute-only` to name clicks only with `data-otel-action`, and with the CSS selector otherwise, so that no text of the page is read:
+
+```js
+import { startBrowserSdk } from '@elastic/opentelemetry-browser';
+
+startBrowserSdk({
+  serviceName: 'my-web-app',
+  clickLabels: 'attribute-only',
+});
+```
+
+Other values are ignored with a warning and `auto` is used.
 
 ### `replay` details [otel_browser_replay-details]
 

@@ -39,6 +39,8 @@ To check for security updates, go to [Security announcements for the Elastic sta
   Ref: https://github.com/elastic/elastic-otel-rum-js/issues/141
 * Add numeric `browser.screen.width` / `browser.screen.height` and `browser.viewport.width` / `browser.viewport.height` to every span and log record, in CSS pixels. Refer to [Screen and viewport dimensions](../reference/edot-browser/telemetry.md#screen-and-viewport).
   Ref: https://github.com/elastic/elastic-otel-rum-js/issues/207
+* Add a readable name to click log records. `browser.user_action.click` records carry `browser.user_action.name` and `browser.user_action.name_source`: the value of `data-otel-action`, otherwise the `aria-label`, text, or `title` of the clicked button or link, otherwise the CSS selector. Text is never taken from form fields or from elements that session replay masks or blocks. Set `clickLabels: 'attribute-only'` to use `data-otel-action` only. Refer to [Click names](../reference/edot-browser/telemetry.md#click-names).
+  Ref: https://github.com/elastic/elastic-otel-rum-js/issues/244
 
 ## 1.0.0 [edot-browser-1.0.0-release-notes]
 
