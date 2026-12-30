@@ -89,6 +89,8 @@ import {createSdkFeatureBundle} from './features.js';
  * @property {import('../session/api.js').SessionApi['endSession']} endSession
  * @property {import('../user-identity/api.js').UserApi['setUser']} setUser
  * @property {import('../user-identity/api.js').UserApi['clearUser']} clearUser
+ * @property {import('../user-identity/api.js').UserApi['setAttributes']} setAttributes
+ * @property {import('../user-identity/api.js').UserApi['clearAttributes']} clearAttributes
  * @property {import('../page-route/api.js').PageRouteApi['setPageRoute']} setPageRoute
  * @property {import('../action/api.js').ActionApi['addAction']} addAction
  */
