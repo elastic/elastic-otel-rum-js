@@ -74,7 +74,11 @@ export function resolveClickName(target, options) {
     if (options.mode !== 'auto' || !interactive) {
         return undefined;
     }
-    if (target.closest(FIELD_SELECTOR) || isMasked(target, options)) {
+    if (
+        target.closest(FIELD_SELECTOR) ||
+        isMasked(target, options) ||
+        holdsSensitiveContent(interactive, options)
+    ) {
         return undefined;
     }
 
@@ -83,7 +87,7 @@ export function resolveClickName(target, options) {
         return {name: ariaLabel, source: 'label'};
     }
 
-    const text = elementText(interactive, options);
+    const text = elementText(interactive);
     if (text !== undefined) {
         return {name: text, source: 'text'};
     }
@@ -115,21 +119,26 @@ function isMasked(target, options) {
 }
 
 /**
- * Text of an interactive element, unless it holds a field or a masked part.
+ * Whether an interactive element contains a form field or a masked part. No
+ * label of the element is used then, as `aria-label` and `title` can repeat
+ * what that part holds.
  * @param {Element} interactive
  * @param {ResolveClickNameOptions} options
+ */
+function holdsSensitiveContent(interactive, options) {
+    return Boolean(
+        interactive.querySelector(FIELD_SELECTOR) ||
+        (options.maskedSelector &&
+            interactive.querySelector(options.maskedSelector))
+    );
+}
+
+/**
+ * Text of an interactive element.
+ * @param {Element} interactive
  * @returns {string | undefined}
  */
-function elementText(interactive, options) {
-    if (interactive.querySelector(FIELD_SELECTOR)) {
-        return undefined;
-    }
-    if (
-        options.maskedSelector &&
-        interactive.querySelector(options.maskedSelector)
-    ) {
-        return undefined;
-    }
+function elementText(interactive) {
     if (interactive.localName === 'input') {
         return bounded(interactive.getAttribute('value'));
     }

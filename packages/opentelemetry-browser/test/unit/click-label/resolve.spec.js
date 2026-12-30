@@ -293,6 +293,24 @@ suite('resolveClickName - masked or blocked elements', () => {
         assert.strictEqual(resolveClickName(button, MASKED), undefined);
     });
 
+    test('no aria-label or title when a masked element is inside the clicked one', () => {
+        const button = el('button', {
+            attrs: {'aria-label': 'Pay 4111', title: 'Pay 4111 1111'},
+            innerText: 'Pay',
+        });
+        el('span', {parent: button, attrs: {'data-elastic-replay': 'mask'}});
+        assert.strictEqual(resolveClickName(button, MASKED), undefined);
+    });
+
+    test('no title when the text is held back by a field inside the clicked one', () => {
+        const button = el('button', {
+            attrs: {title: 'Pay 4111 1111'},
+            innerText: 'Pay',
+        });
+        el('input', {parent: button, attrs: {type: 'text'}});
+        assert.strictEqual(resolveClickName(button, AUTO), undefined);
+    });
+
     test('no label inside a configured selector', () => {
         const region = el('div', {attrs: {'data-private': '1'}});
         const link = el('a', {

@@ -21,7 +21,11 @@ export const clickLabelFeature = {
     },
     create(config, _runtime) {
         // No click records to name
-        if (config.disableInstrumentations?.includes('user-action')) {
+        // A value that is not a list is reported and ignored by the SDK factory
+        if (
+            Array.isArray(config.disableInstrumentations) &&
+            config.disableInstrumentations.includes('user-action')
+        ) {
             return {
                 name: 'click-label',
                 api: {},

@@ -34,25 +34,35 @@ const CLICK_EVENTS = ['click', 'auxclick', 'contextmenu'];
 export function createClickTracker() {
     /** @type {{element: Element, pageX: number, pageY: number} | undefined} */
     let current;
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let timer;
+
+    const forget = () => {
+        current = undefined;
+        if (timer !== undefined) {
+            clearTimeout(timer);
+            timer = undefined;
+        }
+    };
 
     /** @param {Event} event */
     const onClick = (event) => {
         const {target} = event;
+        forget();
         if (
             !isElement(target) ||
             !('pageX' in event && typeof event.pageX === 'number') ||
             !('pageY' in event && typeof event.pageY === 'number')
         ) {
-            current = undefined;
             return;
         }
         const entry = {element: target, pageX: event.pageX, pageY: event.pageY};
         current = entry;
         // The dispatch is synchronous, so the click is over by the next task.
         // This also drops the reference when a listener stops the propagation.
-        setTimeout(() => {
+        timer = setTimeout(() => {
             if (current === entry) {
-                current = undefined;
+                forget();
             }
         }, 0);
     };
@@ -67,7 +77,7 @@ export function createClickTracker() {
             for (const type of CLICK_EVENTS) {
                 globalThis.window?.removeEventListener(type, onClick, true);
             }
-            current = undefined;
+            forget();
         },
         targetOf(attributes) {
             if (!current) {
@@ -80,7 +90,12 @@ export function createClickTracker() {
                 attributes[ATTR_BROWSER_TAG_NAME] === element.tagName &&
                 attributes[ATTR_BROWSER_PAGE_X] === pageX &&
                 attributes[ATTR_BROWSER_PAGE_Y] === pageY;
-            return sameClick ? element : undefined;
+            if (!sameClick) {
+                return undefined;
+            }
+            // The click has its record: the element is not needed any more
+            forget();
+            return element;
         },
     };
 }
@@ -91,6 +106,7 @@ export function createClickTracker() {
  */
 function isElement(target) {
     return (
+        typeof target === 'object' &&
         target !== null &&
         'closest' in target &&
         typeof target.closest === 'function'

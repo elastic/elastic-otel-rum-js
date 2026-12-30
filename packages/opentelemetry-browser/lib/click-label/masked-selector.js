@@ -47,7 +47,8 @@ function blockClassSelector(blockClass) {
     if (typeof blockClass !== 'string' || blockClass.length === 0) {
         return [];
     }
-    return [`[class~="${blockClass.replace(/["\\]/g, '\\$&')}"]`];
+    const selector = `[class~="${blockClass.replace(/["\\]/g, '\\$&')}"]`;
+    return isValidSelector(selector) ? [selector] : [];
 }
 
 /** @param {string} selector */
@@ -55,7 +56,10 @@ function isValidSelector(selector) {
     if (selector.length === 0) {
         return false;
     }
-    if (typeof document === 'undefined') {
+    if (
+        typeof document === 'undefined' ||
+        typeof document.createDocumentFragment !== 'function'
+    ) {
         return true;
     }
     try {

@@ -123,6 +123,66 @@ suite('buildMaskedSelector', () => {
         );
     });
 
+    test('drops a block class that makes an invalid selector', () => {
+        const original = Object.getOwnPropertyDescriptor(
+            globalThis,
+            'document'
+        );
+        Object.defineProperty(globalThis, 'document', {
+            configurable: true,
+            value: {
+                createDocumentFragment: () => ({
+                    querySelector(/** @type {string} */ selector) {
+                        if (/[\n\r\f]/.test(selector)) {
+                            throw new SyntaxError('invalid selector');
+                        }
+                    },
+                }),
+            },
+        });
+        try {
+            assert.strictEqual(
+                buildMaskedSelector({blockClass: 'a\nb', blockSelector: '.ok'}),
+                '[data-elastic-replay="mask"],[data-elastic-replay="block"],.ok'
+            );
+            assert.ok(
+                buildMaskedSelector({blockClass: 'private'}).endsWith(
+                    '[class~="private"]'
+                )
+            );
+        } finally {
+            if (original) {
+                Object.defineProperty(globalThis, 'document', original);
+            } else {
+                // @ts-expect-error - restoring the Node environment
+                delete globalThis.document;
+            }
+        }
+    });
+
+    test('keeps the selectors when the document cannot validate them', () => {
+        const original = Object.getOwnPropertyDescriptor(
+            globalThis,
+            'document'
+        );
+        Object.defineProperty(globalThis, 'document', {
+            configurable: true,
+            value: {},
+        });
+        try {
+            assert.ok(
+                buildMaskedSelector({blockSelector: '.ok'}).endsWith('.ok')
+            );
+        } finally {
+            if (original) {
+                Object.defineProperty(globalThis, 'document', original);
+            } else {
+                // @ts-expect-error - restoring the Node environment
+                delete globalThis.document;
+            }
+        }
+    });
+
     test('ignores values of the wrong type', () => {
         assert.strictEqual(
             buildMaskedSelector(
@@ -186,6 +246,18 @@ suite('clickLabelFeature', () => {
         assert.strictEqual(listenerCount('click'), 0);
         feature.shutdown();
     });
+
+    for (const value of ['user-action', 123, {}]) {
+        test(`ignores a "disableInstrumentations" that is not a list (${JSON.stringify(value)})`, () => {
+            const feature = createFeature({
+                // @ts-expect-error - invalid configuration on purpose
+                disableInstrumentations: value,
+            });
+            feature.start(mockFeatureStartDeps());
+            assert.strictEqual(listenerCount('click'), 1);
+            feature.shutdown();
+        });
+    }
 
     test('names a click end to end', () => {
         const feature = createFeature();

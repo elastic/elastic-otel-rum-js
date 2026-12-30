@@ -267,7 +267,7 @@ Labels from 2 to 4 have whitespace collapsed and are cut to 64 characters, with 
 
 ```html
 <button data-otel-action="checkout-start">
-  <svg aria-hidden="true">…</svg> Pay now
+  <span class="icon" aria-hidden="true">💳</span> Pay now
 </button>
 ```
 
@@ -285,6 +285,7 @@ In those cases the name is the CSS selector. A `data-otel-action` value is still
 ### Known limitations of click names [click-names-limitations]
 
 - Derived labels follow the text of the page, so they change with the language and can be the same for different elements. Use `data-otel-action` for names that must be stable.
+- A click whose target is an SVG element, such as an inline icon, is not exported as a click record by the upstream instrumentation, so it has no name. Wrap the icon in an HTML element, or set `pointer-events: none` on the SVG so that the click lands on the button.
 - Names are added to `browser.user_action.click` log records only. Frustration signals keep reporting the CSS selector.
 - Names are a feature of the click log records, so turning off the `user-action` instrumentation with [`disableInstrumentations`](configuration.md#otel_browser_disableinstrumentations-details) also turns them off.
 

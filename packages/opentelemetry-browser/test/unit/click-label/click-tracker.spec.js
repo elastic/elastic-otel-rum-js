@@ -138,14 +138,58 @@ suite('createClickTracker', () => {
     });
 
     test('an old timer does not drop a newer click', (t) => {
-        t.mock.timers.enable({apis: ['setTimeout']});
+        /** @type {Array<() => void>} */
+        const timers = [];
+        t.mock.method(
+            globalThis,
+            'setTimeout',
+            (/** @type {() => void} */ cb) => {
+                timers.push(cb);
+                return timers.length;
+            }
+        );
+        t.mock.method(globalThis, 'clearTimeout', () => {});
         const tracker = createClickTracker();
         tracker.start();
         const first = el('button');
         dispatch('click', {target: first, pageX: 10, pageY: 20});
         const second = el('button');
         dispatch('click', {target: second, pageX: 10, pageY: 20});
+        assert.strictEqual(timers.length, 2);
+        // The timer of the first click fires after the second one was seen
+        timers[0]();
         assert.strictEqual(tracker.targetOf(ATTRS), second);
+        tracker.stop();
+    });
+
+    test('hands out the element once and cancels its timer', (t) => {
+        t.mock.timers.enable({apis: ['setTimeout']});
+        const cleared = t.mock.method(globalThis, 'clearTimeout');
+        const tracker = createClickTracker();
+        tracker.start();
+        const button = el('button');
+        dispatch('click', {target: button, pageX: 10, pageY: 20});
+        assert.strictEqual(tracker.targetOf(ATTRS), button);
+        assert.strictEqual(cleared.mock.callCount(), 1);
+        assert.strictEqual(tracker.targetOf(ATTRS), undefined);
+        tracker.stop();
+    });
+
+    test('cancels the timer of a click when the tracker stops', (t) => {
+        t.mock.timers.enable({apis: ['setTimeout']});
+        const cleared = t.mock.method(globalThis, 'clearTimeout');
+        const tracker = createClickTracker();
+        tracker.start();
+        dispatch('click', {target: el('button'), pageX: 10, pageY: 20});
+        tracker.stop();
+        assert.strictEqual(cleared.mock.callCount(), 1);
+    });
+
+    test('ignores an event without a target object', () => {
+        const tracker = createClickTracker();
+        tracker.start();
+        dispatch('click', {target: undefined, pageX: 10, pageY: 20});
+        assert.strictEqual(tracker.targetOf(ATTRS), undefined);
         tracker.stop();
     });
 

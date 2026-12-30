@@ -232,7 +232,7 @@ export const EVENT_BROWSER_USER_ACTION_CLICK: "browser.user_action.click";
  *
  * @example checkout
  *
- * @note Not defined in semantic conventions. EDOT specific so it cannot clash with the names the Browser SIG settles on.
+ * @note Not defined in semantic conventions yet. EDOT specific until the Browser SIG settles on a name.
  */
 export const ATTR_BROWSER_USER_ACTION_NAME: "browser.user_action.name";
 /**
@@ -242,7 +242,7 @@ export const ATTR_BROWSER_USER_ACTION_NAME: "browser.user_action.name";
  *
  * @example attribute
  *
- * @note Not defined in semantic conventions. EDOT specific so it cannot clash with the names the Browser SIG settles on.
+ * @note Not defined in semantic conventions yet. EDOT specific until the Browser SIG settles on a name.
  */
 export const ATTR_BROWSER_USER_ACTION_NAME_SOURCE: "browser.user_action.name_source";
 /**
