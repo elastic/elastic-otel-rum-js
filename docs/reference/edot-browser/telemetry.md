@@ -87,7 +87,7 @@ EDOT Browser configures the LoggerProvider automatically. Several instrumentatio
 
 Automatic log records include:
 
-- **User actions**: Click events are captured as `browser.user_action.click` log records. This replaces the former user interaction spans.
+- **User actions**: Click events are captured as `browser.user_action.click` log records, with a readable name in `browser.user_action.name`. Refer to [Click names](#click-names). This replaces the former user interaction spans.
 - **Navigation**: Initial page loads and in-page (SPA) navigations are captured as `browser.navigation` log records.
 - **Page and resource timing**: Navigation timing and resource timing are captured as log records, alongside the `documentLoad` span described in [Traces](#traces).
 - **Long animation frames**: Long main-thread jank is captured as `browser.long_animation_frame` log records from the `long-animation-frame` instrumentation (Chromium-based browsers).
@@ -241,6 +241,53 @@ Limits protect the page and the export payload. Anything outside them is ignored
 - Attribute names starting with `session.`, `user.`, `url.`, `elastic.`, or `event.` (in any letter case) are reserved and ignored.
 
 Actions are only exported for sampled sessions, like other telemetry. Don't pass personal data, such as the text a user typed in a form, unless you're allowed to collect it.
+
+## Click names [click-names]
+
+A click is identified by a CSS selector, which is hard to read and changes whenever the markup changes. EDOT Browser also gives each `browser.user_action.click` log record a name that a person can read, so product analytics such as funnels and journeys can show "checkout-start" instead of `#root > div:nth-child(3) > button`.
+
+| Attribute | Description |
+| --- | --- |
+| `browser.user_action.name` | Readable name of the clicked element. |
+| `browser.user_action.name_source` | Where the name comes from: `attribute`, `label`, `text`, or `selector`. |
+
+The source tells a name that a developer chose (`attribute`) from one that EDOT Browser derived (`label`, `text`, or `selector`), so a backend can treat derived names with more care.
+
+### How a name is chosen [click-names-precedence]
+
+The first of these that gives a value is used:
+
+1. `data-otel-action` on the clicked element, or on the closest button, link, or element with a `button`, `link`, `menuitem`, or `tab` role (source `attribute`). The value is trimmed and cut to 128 characters.
+2. `aria-label` of that interactive element (source `label`).
+3. The visible text of that interactive element (source `text`). For an `<input type="button">` or `<input type="submit">` it is the `value`.
+4. `title` of that interactive element (source `label`).
+5. The CSS selector, the same value as `browser.css_selector` (source `selector`).
+
+Labels from 2 to 4 have whitespace collapsed and are cut to 64 characters, with an ellipsis at the end when cut.
+
+```html
+<button data-otel-action="checkout-start">
+  <span class="icon" aria-hidden="true">💳</span> Pay now
+</button>
+```
+
+A click on this button, or on its icon, is exported with `browser.user_action.name` set to `checkout-start` and `browser.user_action.name_source` set to `attribute`. The upstream instrumentation also exports every `data-otel-*` attribute of the clicked element as `browser.element.attributes.<name>`, so any OpenTelemetry backend can read `data-otel-action` from there.
+
+### Privacy [click-names-privacy]
+
+Visible text can contain personal data, so labels from 2 to 4 are only taken from interactive elements, never from other elements such as paragraphs or headings. A label is never taken from:
+
+- A form field (`input`, `textarea`, `select`, or an editable element), or from an element that contains one.
+- An element that session replay masks or blocks, or from an element that contains one. That is an element, or a parent of it, matching `[data-elastic-replay="mask"]`, `[data-elastic-replay="block"]`, `replay.privacy.maskTextSelector`, `replay.privacy.blockSelector`, or `replay.privacy.blockClass`. These selectors count whether session replay is turned on or not.
+
+In those cases the name is the CSS selector. A `data-otel-action` value is still used, because the developer wrote it on purpose. To use `data-otel-action` only, set [`clickLabels`](configuration.md#otel_browser_clicklabels-details) to `attribute-only`.
+
+### Known limitations of click names [click-names-limitations]
+
+- Derived labels follow the text of the page, so they change with the language and can be the same for different elements. Use `data-otel-action` for names that must be stable.
+- A click whose target is an SVG element, such as an inline icon, is not exported as a click record by the upstream instrumentation, so it has no name. Wrap the icon in an HTML element, or set `pointer-events: none` on the SVG so that the click lands on the button.
+- Names are added to `browser.user_action.click` log records only. Frustration signals keep reporting the CSS selector.
+- Names are a feature of the click log records, so turning off the `user-action` instrumentation with [`disableInstrumentations`](configuration.md#otel_browser_disableinstrumentations-details) also turns them off.
 
 ## Session replay [session-replay]
 

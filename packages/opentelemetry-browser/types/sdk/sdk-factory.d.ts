@@ -41,6 +41,7 @@ export type EdotConfig = {
     session?: import("../session/config.js").SessionConfig | undefined;
     pageRoute?: import("../page-route/config.js").PageRouteConfig | undefined;
     frustration?: boolean | import("../frustration/config.js").FrustrationConfig | undefined;
+    clickLabels?: import("../click-label/config.js").ClickLabelsMode | undefined;
     replay?: import("../replay/types.js").ReplayConfig | undefined;
     ignoreFetchUrls?: (string | RegExp)[] | undefined;
     disableInstrumentations?: (keyof InstrumentationsConfigMap)[] | undefined;

@@ -72,6 +72,7 @@ import {createSdkFeatureBundle} from './features.js';
  * @property {import('../session/config.js').SessionConfig} [session]
  * @property {import('../page-route/config.js').PageRouteConfig} [pageRoute]
  * @property {boolean | import('../frustration/config.js').FrustrationConfig} [frustration]
+ * @property {import('../click-label/config.js').ClickLabelsMode} [clickLabels]
  * @property {import('../replay/types.js').ReplayConfig} [replay]
  * @property {Array<string | RegExp>} [ignoreFetchUrls]
  * @property {Array<keyof InstrumentationsConfigMap>} [disableInstrumentations]

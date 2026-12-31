@@ -222,6 +222,30 @@ export const ATTR_BROWSER_PAGE_X: "browser.page.x";
  */
 export const ATTR_BROWSER_PAGE_Y: "browser.page.y";
 /**
+ * Event name of the click log record of the `user-action` instrumentation.
+ */
+export const EVENT_BROWSER_USER_ACTION_CLICK: "browser.user_action.click";
+/**
+ * Readable name of a clicked element. It is the `data-otel-action` value when
+ * the element has one, otherwise a short label taken from the element, otherwise
+ * the CSS selector.
+ *
+ * @example checkout
+ *
+ * @note Not defined in semantic conventions yet. EDOT specific until the Browser SIG settles on a name.
+ */
+export const ATTR_BROWSER_USER_ACTION_NAME: "browser.user_action.name";
+/**
+ * Where `browser.user_action.name` comes from: `attribute` (chosen by the
+ * developer with `data-otel-action`), `label` (`aria-label` or `title`),
+ * `text` (visible text) or `selector` (the CSS selector, as a last resort).
+ *
+ * @example attribute
+ *
+ * @note Not defined in semantic conventions yet. EDOT specific until the Browser SIG settles on a name.
+ */
+export const ATTR_BROWSER_USER_ACTION_NAME_SOURCE: "browser.user_action.name_source";
+/**
  * @example TypeError
  */
 export const ATTR_EXCEPTION_TYPE: "exception.type";
