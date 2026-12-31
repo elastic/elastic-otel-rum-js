@@ -38,3 +38,28 @@ export function fakeRecord() {
         },
     };
 }
+
+/**
+ * In-memory `Storage`. With `failWrites` every write throws, like a full or
+ * blocked storage.
+ * @param {{failWrites?: boolean}} [options]
+ * @returns {Storage}
+ */
+export function fakeStorage({failWrites = false} = {}) {
+    /** @type {Map<string, string>} */
+    const items = new Map();
+    return /** @type {Storage} */ (
+        /** @type {unknown} */ ({
+            getItem: (/** @type {string} */ key) => items.get(key) ?? null,
+            setItem(/** @type {string} */ key, /** @type {string} */ value) {
+                if (failWrites) {
+                    throw new Error('QuotaExceededError');
+                }
+                items.set(key, value);
+            },
+            removeItem(/** @type {string} */ key) {
+                items.delete(key);
+            },
+        })
+    );
+}

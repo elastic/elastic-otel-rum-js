@@ -28,6 +28,8 @@ To check for security updates, go to [Security announcements for the Elastic sta
 
 * Add a user identity API. `startBrowserSdk` returns `setUser()` and `clearUser()` to add `user.id`, `user.email`, `user.full_name`, `elastic.user.account` and custom `elastic.user.attributes.*` attributes to spans and log records. Refer to [User identity](../reference/edot-browser/telemetry.md#user-identity).
   Ref: https://github.com/elastic/elastic-otel-rum-js/issues/124
+* Add custom attributes that are not tied to a user. `startBrowserSdk` returns `setAttributes()` and `clearAttributes()` to add `elastic.attributes.*` attributes to spans and log records. The identity set with `setUser()` and these attributes now survive page loads for the duration of the session. Refer to [Custom attributes](../reference/edot-browser/telemetry.md#custom-attributes).
+  Ref: https://github.com/elastic/elastic-otel-rum-js/issues/228
 * Add the `page-route` feature. Spans and log records include the low-cardinality route of the current page as the `url.template` attribute (for example `/product/{id}`). Configure routes with `pageRoute.resolver` on `startBrowserSdk` (URL inference by default, a custom resolver, or `false` to disable inference) or set them at runtime with `setPageRoute()` after router navigations. Refer to [Page routes](../reference/edot-browser/telemetry.md#page-routes) and [`pageRoute` details](../reference/edot-browser/configuration.md#otel_browser_pageRoute-details).
   Ref: https://github.com/elastic/elastic-otel-rum-js/issues/129
 * Add a `session.sequence` attribute to spans and log records. It grows monotonically within a session, is shared by all tabs, and resets when the session rotates. Refer to [Sessions](../reference/edot-browser/telemetry.md#sessions).

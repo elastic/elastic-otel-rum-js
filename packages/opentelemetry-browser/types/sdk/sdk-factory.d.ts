@@ -54,6 +54,8 @@ export type BrowserSdk = {
     endSession: import("../session/api.js").SessionApi["endSession"];
     setUser: import("../user-identity/api.js").UserApi["setUser"];
     clearUser: import("../user-identity/api.js").UserApi["clearUser"];
+    setAttributes: import("../user-identity/api.js").UserApi["setAttributes"];
+    clearAttributes: import("../user-identity/api.js").UserApi["clearAttributes"];
     setPageRoute: import("../page-route/api.js").PageRouteApi["setPageRoute"];
     addAction: import("../action/api.js").ActionApi["addAction"];
 };

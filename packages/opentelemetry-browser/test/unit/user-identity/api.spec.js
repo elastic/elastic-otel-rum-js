@@ -18,9 +18,18 @@ test('createUserApi - delegates to the manager and is a no-op without one', () =
     api.clearUser();
     assert.deepEqual(manager.getAttributes(), {});
 
+    api.setAttributes({brand: 'acme'});
+    assert.deepEqual(manager.getAttributes(), {
+        'elastic.attributes.brand': 'acme',
+    });
+    api.clearAttributes();
+    assert.deepEqual(manager.getAttributes(), {});
+
     assert.doesNotThrow(() => {
         NOOP_USER_API.setUser({id: 'u-1'});
         NOOP_USER_API.clearUser();
+        NOOP_USER_API.setAttributes({brand: 'acme'});
+        NOOP_USER_API.clearAttributes();
     });
 });
 

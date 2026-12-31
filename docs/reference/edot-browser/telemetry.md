@@ -206,11 +206,38 @@ Calling `setUser` replaces the whole identity. A call without a non-empty string
 
 If `startBrowserSdk` is called more than once, later calls return a no-op SDK. `setUser` and `clearUser` on that object have no effect, in the same way as the session API.
 
-User attributes are not added to metrics to avoid high-cardinality attributes. The identity is kept in memory only: it is not persisted across page loads, so call `setUser` again after a reload. It is not tied to sessions either, so ending a session does not clear it. Call `clearUser` explicitly, for example on logout.
+User attributes are not added to metrics to avoid high-cardinality attributes. Call `clearUser` explicitly, for example on logout. Refer to [Persistence across page loads](#custom-attributes-persistence) for how long the identity is kept.
 
 :::{important}
 `email` and `name` are personal data. EDOT Browser only sends what you pass to `setUser`, so pass only the fields you are allowed to collect.
 :::
+
+## Custom attributes [custom-attributes]
+
+Use custom attributes for context that is not tied to a signed-in user, such as a brand, a region or a team, and that also applies to anonymous traffic. Call `setAttributes` on the object returned by `startBrowserSdk` to add them, and `clearAttributes` to remove them:
+
+```js
+const sdk = startBrowserSdk({ /* ... */ });
+
+sdk.setAttributes({ brand: 'acme-outlet', region: 'eu-west' });
+sdk.clearAttributes();
+```
+
+Each key is added with the `elastic.attributes.` prefix, for example `elastic.attributes.brand`. The attributes are added to spans and log records created after the call, in the same way as the identity of `setUser`. Telemetry that was already created is not changed, and metrics never get them to avoid high-cardinality attributes.
+
+The same rules as for the custom attributes of `setUser` apply. Keys must not be empty, values must be non-empty strings, finite numbers or booleans, string values are truncated to 256 characters, and attributes beyond the first 20 are ignored. A warning lists the names of the ignored attributes, never their values. Calling `setAttributes` replaces the whole set, and calling it with an object that is not a plain object is ignored with a warning. `setUser` and `clearUser` never change these attributes, and `setAttributes` and `clearAttributes` never change the identity.
+
+If `startBrowserSdk` is called more than once, later calls return a no-op SDK. `setAttributes` and `clearAttributes` on that object have no effect.
+
+### Persistence across page loads [custom-attributes-persistence]
+
+While a session is active, the identity set with `setUser` and the attributes set with `setAttributes` survive full page loads and reloads, so every event of the session carries the same `user.*`, `elastic.user.*` and `elastic.attributes.*` attributes until you clear them. You don't need to call the APIs again after a page load. EDOT Browser stores them in `localStorage`, under the `elastic_otel_browser.context` key, together with the id of the session they belong to.
+
+- `clearUser` and `clearAttributes` remove what they cleared from storage as well.
+- When the session ends, because it expired or because you called `endSession()`, what is stored is removed and is not restored in the next session. Ending a session does not clear what is set on the current page: it stays in memory and is stored again for the next session. Call `clearUser` and `clearAttributes` when the user logs out.
+- Only the identity and the custom attributes are stored, and only as they are added to telemetry, including `email` and `name` when you pass them. Don't set values you can't keep in the browser storage of your users.
+- When `localStorage` is not available, they are kept in memory only, so they are lost on a page load. Sessions need `localStorage` too, so without it there is no session to tie them to.
+- Other tabs of the same session pick up the stored attributes when their page loads. A tab that is already open keeps its own until the next page load.
 
 ## Custom actions [custom-actions]
 

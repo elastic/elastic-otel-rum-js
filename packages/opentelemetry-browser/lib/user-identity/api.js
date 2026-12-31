@@ -5,11 +5,14 @@
 
 /** @typedef {import('./manager.js').UserManager} UserManager */
 /** @typedef {import('./manager.js').UserIdentity} UserIdentity */
+/** @typedef {import('./manager.js').CustomAttributes} CustomAttributes */
 
 /**
  * @typedef {Object} UserApi
  * @property {(user: UserIdentity) => void} setUser
  * @property {() => void} clearUser
+ * @property {(attributes: CustomAttributes) => void} setAttributes
+ * @property {() => void} clearAttributes
  */
 
 /**
@@ -23,6 +26,12 @@ function createUserApi(resolveManager) {
         },
         clearUser() {
             resolveManager()?.clearUser();
+        },
+        setAttributes(attributes) {
+            resolveManager()?.setAttributes(attributes);
+        },
+        clearAttributes() {
+            resolveManager()?.clearAttributes();
         },
     };
 }

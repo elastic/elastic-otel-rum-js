@@ -161,6 +161,14 @@ export const ATTR_ELASTIC_USER_ACCOUNT: "elastic.user.account";
  */
 export const ATTR_ELASTIC_USER_ATTRIBUTES_PREFIX: "elastic.user.attributes.";
 /**
+ * Prefix for custom attributes provided by the application that are not tied to a user, such as a brand or a region.
+ *
+ * @example elastic.attributes.brand
+ *
+ * @note Not defined in semantic conventions. EDOT specific so custom keys cannot clash with attributes added to semantic conventions later.
+ */
+export const ATTR_ELASTIC_ATTRIBUTES_PREFIX: "elastic.attributes.";
+/**
  * Monotonic counter of the spans and log records of a session, starting at 1.
  * Shared by all tabs of the session and reset when the session rotates.
  *
